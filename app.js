@@ -23,6 +23,8 @@ let reportEvents = [];
 let reportProfiles = [];
 let allEmployeeProfiles = [];
 let reportTotals = new Map();
+let scheduleRows = [];
+const WEEKDAYS = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 
 function toast(msg) {
   const t = $("toast");
@@ -145,35 +147,144 @@ async function loadReport() {
   const startDate = new Date(fromValue + "T00:00:00");
   const endDate = new Date(toValue + "T00:00:00");
   endDate.setDate(endDate.getDate() + 1);
-  const start = new Date(startDate.getTime() - 86400000).toISOString();
-  const end = endDate.toISOString();
+  const fetchStart = new Date(startDate);
+  fetchStart.setDate(fetchStart.getDate() - 1);
   const { data, error } = await db.from("attendance_events")
     .select("id, user_id, event_type, occurred_at")
-    .gte("occurred_at", start).lt("occurred_at", end)
+    .gte("occurred_at", fetchStart.toISOString()).lt("occurred_at", endDate.toISOString())
     .order("occurred_at", { ascending: true });
   if (error) throw error;
+
   reportEvents = data || [];
-  const inRange = reportEvents.filter(e => e.occurred_at >= startDate.toISOString() && e.occurred_at < end);
-  managerEvents = inRange;
-  const names = new Map(reportProfiles.map(p => [p.id, p.full_name]));
-  const totals = new Map(reportProfiles.map(p => [p.id, { minutes: 0, open: false, lastIn: null, shifts: 0 }]));
+  managerEvents = reportEvents.filter(e => {
+    const d = new Date(e.occurred_at);
+    return d >= startDate && d < endDate;
+  });
+  const { data: scheduleData, error: scheduleError } = await db
+    .from("employee_schedules")
+    .select("employee_id, weekday, is_working, start_time, end_time, break_minutes");
+  if (scheduleError) throw scheduleError;
+  scheduleRows = scheduleData || [];
+  const schedules = new Map(scheduleRows.map(s => [s.employee_id + ":" + s.weekday, s]));
+  const totals = new Map(reportProfiles.map(p => [p.id, { minutes: 0, shifts: 0, late: 0, open: false, days: 0 }]));
+  const dailyRows = [];
+  const byUser = new Map();
   for (const e of reportEvents) {
-    const t = totals.get(e.user_id);
-    if (!t) continue;
-    if (e.event_type === "check_in") { t.open = true; t.lastIn = new Date(e.occurred_at); }
-    else if (t.open && t.lastIn) {
-      const mins = Math.max(0, Math.round((new Date(e.occurred_at) - t.lastIn) / 60000));
-      t.minutes += mins; t.shifts += 1; t.open = false; t.lastIn = null;
+    if (!byUser.has(e.user_id)) byUser.set(e.user_id, []);
+    byUser.get(e.user_id).push(e);
+  }
+  const fmt = mins => Math.floor(mins / 60) + " ч " + String(mins % 60).padStart(2, "0") + " мин";
+  for (const p of reportProfiles) {
+    const events = byUser.get(p.id) || [];
+    let openIn = null;
+    const shiftsByDate = new Map();
+    for (const e of events) {
+      if (e.event_type === "check_in") {
+        openIn = e;
+      } else if (openIn) {
+        const start = new Date(openIn.occurred_at);
+        const finish = new Date(e.occurred_at);
+        const dayKey = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-");
+        if (start >= startDate && start < endDate) {
+          const mins = Math.max(0, Math.round((finish - start) / 60000));
+          const current = shiftsByDate.get(dayKey) || { minutes: 0, firstIn: start, shifts: 0, open: false };
+          current.minutes += mins;
+          current.shifts += 1;
+          shiftsByDate.set(dayKey, current);
+          const total = totals.get(p.id);
+          total.minutes += mins;
+          total.shifts += 1;
+        }
+        openIn = null;
+      }
+    }
+    if (openIn) {
+      const start = new Date(openIn.occurred_at);
+      if (start >= startDate && start < endDate) {
+        const dayKey = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-");
+        const mins = Math.max(0, Math.round((new Date() - start) / 60000));
+        shiftsByDate.set(dayKey, { minutes: mins, firstIn: start, shifts: 0, open: true });
+        totals.get(p.id).open = true;
+      }
+    }
+    for (const [dayKey, day] of shiftsByDate) {
+      const weekday = new Date(dayKey + "T12:00:00").getDay();
+      const plan = schedules.get(p.id + ":" + weekday);
+      let late = 0;
+      if (plan?.is_working && plan.start_time) {
+        const [h, m] = plan.start_time.split(":").map(Number);
+        const planned = new Date(dayKey + "T00:00:00");
+        planned.setHours(h, m, 0, 0);
+        late = Math.max(0, Math.round((day.firstIn - planned) / 60000));
+        totals.get(p.id).late += late;
+      }
+      dailyRows.push({ name: p.full_name, date: dayKey, minutes: day.minutes, shifts: day.shifts, late, open: day.open });
     }
   }
   reportTotals = totals;
-  const fmt = mins => Math.floor(mins/60) + " ч " + (mins%60) + " мин";
   $("reportSummary").textContent = fromValue === toValue ? "За " + fromValue : "За период " + fromValue + " — " + toValue;
   $("reportList").innerHTML = reportProfiles.length ? reportProfiles.map(p => {
     const t = totals.get(p.id);
-    return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${t.shifts} завершённых смен</small></div><span class="staff-status">${fmt(t.minutes)}${t.open ? " · смена открыта" : ""}</span></div>`;
+    return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${t.shifts} завершённых смен · опоздание ${t.late} мин</small></div><span class="staff-status">${fmt(t.minutes)}${t.open ? " · смена открыта" : ""}</span></div>`;
   }).join("") : '<div class="empty">Нет сотрудников</div>';
+  const rows = dailyRows.sort((a,b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+  $("timesheetTable").innerHTML = rows.length ? `
+    <table class="timesheet">
+      <thead><tr><th>Дата</th><th>Сотрудник</th><th>Часы</th><th>Опозд.</th><th>Статус</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${formatDate(r.date + "T12:00:00")}</td><td>${escapeHtml(r.name)}</td><td>${fmt(r.minutes)}</td><td>${r.late ? r.late + " мин" : "—"}</td><td>${r.open ? "Открыта" : "Закрыта"}</td></tr>`).join("")}</tbody>
+    </table>` : '<div class="empty">За выбранный период отметок нет</div>';
+  renderScheduleEditor();
 }
+
+function renderScheduleEditor() {
+  const select = $("scheduleEmployee");
+  if (!select) return;
+  const selected = select.value;
+  select.innerHTML = allEmployeeProfiles.map(p => `<option value="${p.id}">${escapeHtml(p.full_name)}${p.is_active ? "" : " (отключён)"}</option>`).join("");
+  if (selected && allEmployeeProfiles.some(p => p.id === selected)) select.value = selected;
+  const employeeId = select.value;
+  const grid = $("scheduleGrid");
+  if (!employeeId) {
+    grid.innerHTML = '<div class="empty">Сначала добавьте сотрудника</div>';
+    return;
+  }
+  grid.innerHTML = WEEKDAYS.map((day, weekday) => {
+    const row = scheduleRows.find(s => s.employee_id === employeeId && s.weekday === weekday);
+    const working = row ? row.is_working : weekday >= 1 && weekday <= 5;
+    return `<div class="schedule-day">
+      <label class="day-check"><input type="checkbox" class="schedule-working" data-day="${weekday}" ${working ? "checked" : ""}><span>${day}</span></label>
+      <input type="time" class="schedule-start" data-day="${weekday}" value="${row?.start_time?.slice(0,5) || "09:00"}" aria-label="Начало">
+      <input type="time" class="schedule-end" data-day="${weekday}" value="${row?.end_time?.slice(0,5) || "18:00"}" aria-label="Окончание">
+      <input type="number" class="schedule-break" data-day="${weekday}" min="0" max="600" step="5" value="${row?.break_minutes ?? 60}" aria-label="Перерыв, минут">
+    </div>`;
+  }).join("");
+}
+async function saveSchedule() {
+  const employeeId = $("scheduleEmployee").value;
+  if (!employeeId) return toast("Выберите сотрудника.");
+  const rows = WEEKDAYS.map(weekday => {
+    const working = document.querySelector(`.schedule-working[data-day="${weekday}"]`).checked;
+    const start = document.querySelector(`.schedule-start[data-day="${weekday}"]`).value;
+    const end = document.querySelector(`.schedule-end[data-day="${weekday}"]`).value;
+    const breakMinutes = Number(document.querySelector(`.schedule-break[data-day="${weekday}"]`).value || 0);
+    if (working && (!start || !end || start === end)) throw new Error("Проверьте время начала и окончания смены.");
+    if (breakMinutes < 0 || breakMinutes > 600) throw new Error("Перерыв должен быть от 0 до 600 минут.");
+    return { employee_id: employeeId, weekday, is_working: working, start_time: working ? start : null, end_time: working ? end : null, break_minutes: breakMinutes };
+  });
+  const button = $("saveScheduleBtn");
+  button.disabled = true;
+  try {
+    const { error } = await db.from("employee_schedules").upsert(rows, { onConflict: "employee_id,weekday" });
+    if (error) throw error;
+    toast("График сохранён.");
+    await loadReport();
+  } catch (error) {
+    toast(error.message || "Не удалось сохранить график.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function renderEmployeeAdmin() {
   const host = $("employeeAdminList");
   if (!allEmployeeProfiles.length) {
@@ -325,6 +436,8 @@ $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
+$("scheduleEmployee").addEventListener("change", renderScheduleEditor);
+$("saveScheduleBtn").addEventListener("click", () => saveSchedule().catch(e => toast(e.message)));
 $("exportXlsxBtn").addEventListener("click", exportExcel);
 $("reportFrom").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
 $("reportTo").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
