@@ -21,6 +21,8 @@ let managerProfiles = [];
 let managerEvents = [];
 let reportEvents = [];
 let reportProfiles = [];
+let allEmployeeProfiles = [];
+let reportTotals = new Map();
 
 function toast(msg) {
   const t = $("toast");
@@ -97,12 +99,13 @@ async function loadEmployeeView() {
 async function loadManagerView() {
   const { start, end } = localDayBounds();
   const [profilesResult, eventsResult] = await Promise.all([
-    db.from("profiles").select("id, full_name, role, is_active").eq("role", "employee").eq("is_active", true).order("full_name"),
+    db.from("profiles").select("id, full_name, role, is_active").eq("role", "employee").order("full_name"),
     db.from("attendance_events").select("id, user_id, event_type, occurred_at").gte("occurred_at", start).lt("occurred_at", end).order("occurred_at", { ascending: true })
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (eventsResult.error) throw eventsResult.error;
-  managerProfiles = profilesResult.data || [];
+  allEmployeeProfiles = profilesResult.data || [];
+  managerProfiles = allEmployeeProfiles.filter(p => p.is_active);
   managerEvents = eventsResult.data || [];
   const latestByUser = new Map();
   for (const e of managerEvents) latestByUser.set(e.user_id, e);
@@ -126,7 +129,8 @@ async function loadManagerView() {
   const dateValue = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
   $("reportFrom").value = dateValue(today);
   $("reportTo").value = dateValue(today);
-  reportProfiles = managerProfiles;
+  reportProfiles = allEmployeeProfiles;
+  renderEmployeeAdmin();
   await loadReport();
   show("managerView");
 }
@@ -162,12 +166,94 @@ async function loadReport() {
       t.minutes += mins; t.shifts += 1; t.open = false; t.lastIn = null;
     }
   }
+  reportTotals = totals;
   const fmt = mins => Math.floor(mins/60) + " ч " + (mins%60) + " мин";
   $("reportSummary").textContent = fromValue === toValue ? "За " + fromValue : "За период " + fromValue + " — " + toValue;
   $("reportList").innerHTML = reportProfiles.length ? reportProfiles.map(p => {
     const t = totals.get(p.id);
     return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${t.shifts} завершённых смен</small></div><span class="staff-status">${fmt(t.minutes)}${t.open ? " · смена открыта" : ""}</span></div>`;
   }).join("") : '<div class="empty">Нет сотрудников</div>';
+}
+function renderEmployeeAdmin() {
+  const host = $("employeeAdminList");
+  if (!allEmployeeProfiles.length) {
+    host.innerHTML = '<div class="empty">Сотрудников пока нет</div>';
+    return;
+  }
+  host.innerHTML = allEmployeeProfiles.map(p => `
+    <div class="staff-row">
+      <div><b>${escapeHtml(p.full_name)}</b><small>${p.is_active ? "Активен" : "Отключён"}</small></div>
+      <button class="secondary employee-toggle" data-id="${p.id}" data-active="${p.is_active ? "1" : "0}">${p.is_active ? "Отключить" : "Включить"}</button>
+    </div>`).join("");
+  host.querySelectorAll(".employee-toggle").forEach(button => {
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        const { error } = await db.rpc("manager_set_employee_active", {
+          p_employee_id: button.dataset.id,
+          p_is_active: button.dataset.active !== "1"
+        });
+        if (error) throw error;
+        toast(button.dataset.active === "1" ? "Сотрудник отключён." : "Сотрудник активирован.");
+        await loadManagerView();
+      } catch (error) {
+        toast(error.message || "Не удалось изменить сотрудника.");
+        button.disabled = false;
+      }
+    });
+  });
+}
+async function createEmployee() {
+  const fullName = $("newEmployeeName").value.trim();
+  const email = $("newEmployeeEmail").value.trim();
+  const password = $("newEmployeePassword").value;
+  if (!fullName || !email || password.length < 8) {
+    toast("Укажите ФИО, email и пароль не короче 8 символов.");
+    return;
+  }
+  const button = $("createEmployeeBtn");
+  button.disabled = true;
+  button.textContent = "Создаём…";
+  try {
+    const { data: sessionData } = await db.auth.getSession();
+    const { data, error } = await db.functions.invoke("create-employee", {
+      body: { full_name: fullName, email, password },
+      headers: { Authorization: "Bearer " + sessionData.session.access_token }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    $("newEmployeeName").value = "";
+    $("newEmployeeEmail").value = "";
+    $("newEmployeePassword").value = "";
+    toast("Сотрудник добавлен.");
+    await loadManagerView();
+  } catch (error) {
+    toast(error.message || "Не удалось создать сотрудника. Проверьте, что Edge Function опубликована.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Добавить сотрудника";
+  }
+}
+function exportExcel() {
+  if (!window.XLSX) return toast("Не удалось загрузить модуль Excel. Проверьте интернет и обновите страницу.");
+  const names = new Map(reportProfiles.map(p => [p.id, p.full_name]));
+  const attendanceRows = [["Сотрудник", "Событие", "Дата", "Время"]];
+  managerEvents.forEach(e => attendanceRows.push([
+    names.get(e.user_id) || e.user_id,
+    eventLabel(e.event_type),
+    formatDate(e.occurred_at),
+    formatTime(e.occurred_at)
+  ]));
+  const summaryRows = [["Сотрудник", "Завершённых смен", "Отработано часов", "Статус"]];
+  const fmt = mins => (mins / 60).toFixed(2).replace(".", ",");
+  reportProfiles.forEach(p => {
+    const t = reportTotals.get(p.id) || { minutes: 0, shifts: 0, open: false };
+    summaryRows.push([p.full_name, t.shifts, fmt(t.minutes), t.open ? "Смена открыта" : "Закрыта"]);
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(summaryRows), "Сводка");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(attendanceRows), "Отметки");
+  XLSX.writeFile(wb, "Рабочее_время_" + $("reportFrom").value + "_" + $("reportTo").value + ".xlsx");
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({
@@ -238,6 +324,8 @@ $("managerLogout").addEventListener("click", logout);
 $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
+$("createEmployeeBtn").addEventListener("click", createEmployee);
+$("exportXlsxBtn").addEventListener("click", exportExcel);
 $("reportFrom").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
 $("reportTo").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
 $("exportBtn").addEventListener("click", () => {
