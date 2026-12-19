@@ -54,7 +54,12 @@
       </div>
       <div class="section-title">Сотрудники</div>
       <div class="list-card" id="staffList"></div>
-      <div class="section-title">Отчётность</div>
+      <div class="manager-tabs" role="tablist" aria-label="Разделы руководителя">
+        <button class="manager-tab active" type="button" data-manager-tab="overview" role="tab" aria-selected="true">Обзор</button>
+        <button class="manager-tab" type="button" data-manager-tab="reports" role="tab" aria-selected="false">Табель и график</button>
+      </div>
+      <div id="managerOverview" class="manager-panel" data-manager-panel="overview">
+      <div class="list-card employee-admin">
       <div class="report-filters">
         <label>С даты<input type="date" id="reportFrom"></label>
         <label>По дату<input type="date" id="reportTo"></label>
@@ -78,8 +83,6 @@
         </div>
         <div class="timesheet-table-wrap" id="timesheetTable"><div class="empty">Выберите период</div></div>
       </div>
-      <div class="section-title">Управление сотрудниками</div>
-      <div class="list-card employee-admin">
         <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
         <label>Email для входа<input id="newEmployeeEmail" type="email" placeholder="employee@example.com" autocomplete="off"></label>
         <label>Временный пароль<input id="newEmployeePassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password"></label>
@@ -87,7 +90,9 @@
         <p class="hint">После создания передайте сотруднику email и временный пароль. Он войдёт на своём телефоне один раз.</p>
       </div>
       <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
-      <button class="text-button" id="managerLogout">Выйти из режима руководителя</button>
+      </div>
+      <div id="managerReports" class="manager-panel" data-manager-panel="reports" hidden>
+      <div class="section-title">Отчётность и табель</div>
     </section>
   </main>
 
