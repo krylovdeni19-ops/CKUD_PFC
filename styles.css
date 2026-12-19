@@ -5,3 +5,27 @@
 .export-actions{display:flex;gap:7px;flex-shrink:0}.export-actions .primary{padding:10px 12px;font-size:12px;border-radius:10px}.employee-admin{padding:12px 14px;margin-bottom:10px}.employee-admin label{margin:10px 0}.employee-admin input{padding:12px;font-size:15px}.employee-admin .hint{margin-bottom:3px!important}.employee-admin-list{margin-top:10px}.employee-toggle{font-size:11px;padding:8px 10px;flex-shrink:0}
 
 .schedule-card{padding:12px 14px}.schedule-card label{margin:8px 0}.schedule-card select{display:block;width:100%;margin-top:7px;border:1px solid #dce1e9;border-radius:12px;padding:12px;font-size:15px;background:#fff}.schedule-grid{display:grid;gap:7px;margin-top:12px}.schedule-day{display:grid;grid-template-columns:42px 1fr 1fr 68px;gap:6px;align-items:center}.schedule-day .day-check{display:flex;align-items:center;gap:4px;margin:0;font-size:12px}.schedule-day .day-check input{width:17px;height:17px;margin:0}.schedule-day input[type=time],.schedule-day input[type=number]{min-width:0;width:100%;margin:0;padding:9px 5px;font-size:13px;border-radius:9px}.schedule-card .hint{margin-bottom:3px!important}.timesheet-card{padding:10px 12px}.timesheet-head small{display:block;color:#7b8493;font-size:11px;margin-top:4px}.timesheet-table-wrap{overflow-x:auto;margin-top:10px}.timesheet{border-collapse:collapse;width:100%;font-size:11px;min-width:440px}.timesheet th,.timesheet td{text-align:left;padding:10px 7px;border-bottom:1px solid #edf0f4;white-space:nowrap}.timesheet th{color:#778295;font-weight:700;background:#f8f9fb}.timesheet td:nth-child(2){white-space:normal;min-width:105px}@media(max-width:380px){.schedule-day{grid-template-columns:36px 1fr 1fr 58px;gap:4px}.schedule-day input[type=time],.schedule-day input[type=number]{font-size:12px;padding:8px 3px}}
+
+
+/* Мобильная навигация панели руководителя */
+.manager-tabs{display:grid;grid-template-columns:1fr 1.4fr;gap:6px;padding:5px;margin:20px 0 16px;background:#e9edf3;border-radius:14px;position:sticky;top:0;z-index:5}
+.manager-tab{min-height:44px;border:0;border-radius:10px;background:transparent;color:#667286;font-size:13px;font-weight:750;padding:9px}
+.manager-tab.active{background:#fff;color:#245fe8;box-shadow:0 2px 8px #17203312}
+.manager-panel{min-width:0}
+.manager-panel[hidden]{display:none!important}
+.manager-panel .section-title:first-child{margin-top:8px}
+@media(max-width:420px){
+  main{padding:18px 14px}
+  .topbar{height:60px;padding:0 15px}
+  h1{font-size:25px}
+  .manager-tabs{margin-left:-2px;margin-right:-2px}
+  .manager-tab{font-size:12px}
+  .report-card{align-items:flex-start;flex-direction:column}
+  .export-actions{width:100%}
+  .export-actions button{flex:1}
+  .stats{gap:7px}
+  .stat{padding:12px 9px}
+  .stat b{font-size:22px}
+  .stat span{font-size:10px}
+  .schedule-day{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 62px}
+}
