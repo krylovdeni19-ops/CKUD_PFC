@@ -467,6 +467,20 @@ $("managerLogout").addEventListener("click", logout);
 $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
+document.querySelectorAll("[data-manager-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    const target = button.dataset.managerTab;
+    document.querySelectorAll("[data-manager-tab]").forEach(tab => {
+      const active = tab === button;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll("[data-manager-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.managerPanel !== target;
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+});
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
 $("saveScheduleBtn").addEventListener("click", () => saveSchedule().catch(e => toast(e.message)));
