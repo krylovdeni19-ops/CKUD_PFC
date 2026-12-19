@@ -29,3 +29,62 @@
   .stat span{font-size:10px}
   .schedule-day{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 62px}
 }
+
+
+/* Чистый мобильный интерфейс: сплошные цвета, крупные показатели, нижняя навигация */
+html{background:#f4f6f9} body{background:#f4f6f9}
+.app{max-width:680px;background:#f4f6f9;padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+.topbar{background:#172033}
+main{padding:22px 18px 30px}
+.manager-heading{margin-bottom:20px}
+.manager-heading h1{font-size:30px;font-weight:800;letter-spacing:-.9px;margin:5px 0}
+.manager-heading .date-line{font-size:14px;color:#667286}
+.stats-featured{grid-template-columns:1.25fr 1fr 1fr;gap:10px;margin:20px 0 25px}
+.stats-featured .stat{min-height:112px;padding:17px 14px;display:flex;flex-direction:column;justify-content:center;border:1px solid #e1e6ee;border-radius:18px}
+.stats-featured .stat b{font-size:32px;line-height:1;margin-bottom:10px;color:#172033}
+.stats-featured .stat span{font-size:12px;line-height:1.25;color:#667286;font-weight:650}
+.stats-featured .stat-main{background:#eaf1ff;border-color:#cddcff}
+.stats-featured .stat-main b{font-size:40px;color:#245fe8}
+.section-title{font-size:17px;margin:27px 0 12px;letter-spacing:-.2px}
+.list-card,.report-card,.metric,.stat{border-radius:17px;box-shadow:none}
+.list-card{padding:5px 16px}
+.staff-row{padding:16px 0}
+.staff-row b{font-size:14px}
+.staff-row small{font-size:12px}
+.staff-status{font-size:12px;padding:8px 10px}
+.report-filters{gap:9px;margin:8px 0 13px}
+.report-filters label{font-size:12px}
+.report-filters input{min-height:46px;padding:11px 10px;border-radius:12px}
+.report-card{padding:16px;align-items:flex-start;flex-direction:column}
+.report-card>div:first-child b{font-size:16px}
+.report-card small{font-size:12px}
+.export-actions{display:flex;width:100%;gap:9px}
+.export-actions button{flex:1;min-height:44px}
+.primary{background:#245fe8;border-radius:12px}
+.secondary{min-height:42px;border-radius:12px}
+.schedule-card,.employee-admin{padding:14px 16px}
+.schedule-card select,.employee-admin input{min-height:46px}
+.schedule-day{grid-template-columns:48px minmax(0,1fr) minmax(0,1fr) 64px;gap:7px;padding:3px 0}
+.schedule-day .day-check{font-size:13px}
+.schedule-day input[type=time],.schedule-day input[type=number]{min-height:42px;font-size:14px}
+.manager-page{min-height:45vh}
+.manager-page[hidden]{display:none!important}
+.manager-bottom-nav{position:fixed;z-index:20;left:50%;bottom:0;transform:translateX(-50%);width:min(680px,100%);display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2e6ed}
+.manager-bottom-nav[hidden]{display:none!important}
+.manager-nav-item{min-width:0;min-height:58px;border:0;border-radius:12px;background:transparent;color:#7a8494;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px}
+.manager-nav-item span{font-size:22px;line-height:1.1;font-weight:700}
+.manager-nav-item small{font-size:10px;font-weight:650}
+.manager-nav-item.active{color:#245fe8;background:#edf3ff}
+.manager-logout{margin:28px auto 10px}
+.toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.manager-bottom-nav{bottom:14px;border:1px solid #e2e6ed;border-radius:18px}.app{padding-bottom:115px}}
+@media(max-width:390px){
+ main{padding-left:14px;padding-right:14px}
+ .stats-featured{gap:7px}
+ .stats-featured .stat{padding:13px 10px;min-height:102px}
+ .stats-featured .stat b{font-size:28px}
+ .stats-featured .stat-main b{font-size:35px}
+ .stats-featured .stat span{font-size:10px}
+ .manager-nav-item small{font-size:9px}
+ .schedule-day{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 58px;gap:4px}
+}
