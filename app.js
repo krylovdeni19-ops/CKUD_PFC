@@ -183,7 +183,7 @@ function renderEmployeeAdmin() {
   host.innerHTML = allEmployeeProfiles.map(p => `
     <div class="staff-row">
       <div><b>${escapeHtml(p.full_name)}</b><small>${p.is_active ? "Активен" : "Отключён"}</small></div>
-      <button class="secondary employee-toggle" data-id="${p.id}" data-active="${p.is_active ? "1" : "0}">${p.is_active ? "Отключить" : "Включить"}</button>
+      <button class="secondary employee-toggle" data-id="${p.id}" data-active="${p.is_active ? "1" : "0"}">${p.is_active ? "Отключить" : "Включить"}</button>
     </div>`).join("");
   host.querySelectorAll(".employee-toggle").forEach(button => {
     button.addEventListener("click", async () => {
