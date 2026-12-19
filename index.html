@@ -59,11 +59,17 @@
         <label>С даты<input type="date" id="reportFrom"></label>
         <label>По дату<input type="date" id="reportTo"></label>
       </div>
-      <div class="report-card"><div><b>Рабочие смены</b><small id="reportSummary">Выберите период</small></div><button class="secondary" id="exportBtn">Экспорт CSV</button></div>
+      <div class="report-card"><div><b>Рабочие смены</b><small id="reportSummary">Выберите период</small></div><div class="export-actions"><button class="secondary" id="exportBtn">CSV</button><button class="primary" id="exportXlsxBtn">Excel</button></div></div>
       <div class="list-card report-list" id="reportList"><div class="empty">Выберите период для отчёта</div></div>
       <div class="section-title">Управление сотрудниками</div>
-      <div class="report-card"><div><b>Учётные записи</b><small>Добавление и отключение сотрудников</small></div><span class="staff-status">Следующий этап</span></div>
-      <p class="hint">Создание учётных записей подключим через защищённую серверную функцию, чтобы пароль и административный ключ не попадали в браузер.</p>
+      <div class="list-card employee-admin">
+        <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
+        <label>Email для входа<input id="newEmployeeEmail" type="email" placeholder="employee@example.com" autocomplete="off"></label>
+        <label>Временный пароль<input id="newEmployeePassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password"></label>
+        <button class="primary full" id="createEmployeeBtn">Добавить сотрудника</button>
+        <p class="hint">После создания передайте сотруднику email и временный пароль. Он войдёт на своём телефоне один раз.</p>
+      </div>
+      <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
       <button class="text-button" id="managerLogout">Выйти из режима руководителя</button>
     </section>
   </main>
@@ -75,6 +81,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
