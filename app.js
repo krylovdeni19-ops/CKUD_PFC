@@ -2,7 +2,16 @@
 // Безопасность данных обеспечивается RLS-политиками в базе.
 const SUPABASE_URL = "https://lyuyylmejmukcdgnugdg.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_dvNiMzz9AnqZdYB8zWQ-Rw_g3VyG2Sy";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    // Сохраняем вход на этом устройстве после закрытия Safari/вкладки.
+    persistSession: true,
+    // Обновляем токен автоматически, пока пользователь пользуется системой.
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    storage: window.localStorage
+  }
+});
 
 const $ = id => document.getElementById(id);
 let currentUser = null;
