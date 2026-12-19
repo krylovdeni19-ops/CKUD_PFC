@@ -137,9 +137,30 @@ async function openAccount(user) {
   }
   const action = new URLSearchParams(location.search).get("action");
   if (action === "check-in" || action === "check-out") {
-    toast(action === "check-in"
-      ? "Метка «ПРИХОД» считана. Фиксация отметки будет подключена следующим этапом."
-      : "Метка «УХОД» считана. Фиксация отметки будет подключена следующим этапом.");
+    if (currentProfile.role !== "employee") {
+      toast("NFC-отметки доступны только сотрудникам.");
+    } else {
+      await recordAttendance(action === "check-in" ? "check_in" : "check_out");
+      history.replaceState({}, "", location.pathname);
+    }
+  }
+}
+
+let attendanceBusy = false;
+async function recordAttendance(eventType) {
+  if (attendanceBusy) return;
+  attendanceBusy = true;
+  try {
+    const { data, error } = await db.rpc("record_attendance", {
+      p_event_type: eventType
+    });
+    if (error) throw error;
+    toast(eventType === "check_in" ? "Приход успешно записан." : "Уход успешно записан.");
+    await loadEmployeeView();
+  } catch (error) {
+    toast(error.message || "Не удалось записать отметку.");
+  } finally {
+    attendanceBusy = false;
   }
 }
 $("loginBtn").addEventListener("click", async () => {
