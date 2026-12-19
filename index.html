@@ -23,7 +23,7 @@
       <label>Электронная почта<input id="email" type="email" placeholder="name@example.com" autocomplete="username"></label>
       <label>Пароль<input id="password" type="password" placeholder="Пароль" autocomplete="current-password"></label>
       <button class="primary full" id="loginBtn">Войти</button>
-      <p class="hint" id="loginHint">Демо-режим: нажмите «Войти», чтобы посмотреть интерфейс. Реальная авторизация подключается через Supabase.</p>
+      <p class="hint" id="loginHint">Войдите под своей учётной записью. Если аккаунт ещё не создан, обратитесь к руководителю.</p>
     </section>
 
     <section id="employeeView" hidden>
@@ -67,6 +67,7 @@
   </nav>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 </body>
 </html>
