@@ -35,17 +35,18 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     const full_name = String(body.full_name || "").trim();
-    const email = String(body.email || "").trim().toLowerCase();
+    const username = String(body.username || "").trim().toLowerCase();
+    const email = username + "@employees.pfc.invalid";
     const password = String(body.password || "");
     if (full_name.length < 2 || full_name.length > 100) return json({ error: "Проверьте ФИО сотрудника" }, 400);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Проверьте email" }, 400);
+    if (!/^[a-z0-9._-]{3,24}$/.test(username)) return json({ error: "Логин: 3–24 символа, только латинские буквы, цифры, точка, дефис и _" }, 400);
     if (password.length < 8) return json({ error: "Пароль должен содержать минимум 8 символов" }, 400);
 
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
-      user_metadata: { full_name },
+      user_metadata: { full_name, username },
     });
     if (createError || !created.user) return json({ error: createError?.message || "Не удалось создать аккаунт" }, 400);
 
@@ -53,6 +54,7 @@ Deno.serve(async (req) => {
       id: created.user.id,
       full_name,
       role: "employee",
+      username,
       is_active: true,
     });
     if (profileError) {
@@ -60,7 +62,7 @@ Deno.serve(async (req) => {
       return json({ error: profileError.message }, 400);
     }
 
-    return json({ success: true, employee: { id: created.user.id, full_name, email } }, 200);
+    return json({ success: true, employee: { id: created.user.id, full_name, username } }, 200);
   } catch (error) {
     return json({ error: error?.message || "Внутренняя ошибка" }, 500);
   }
