@@ -55,8 +55,15 @@
       <div class="section-title">Сотрудники</div>
       <div class="list-card" id="staffList"></div>
       <div class="section-title">Отчётность</div>
-      <div class="report-card"><div><b>Рабочие смены</b><small>Данные за выбранный период</small></div><button class="secondary" id="exportBtn">Экспорт CSV</button></div>
-      <p class="hint">Список сотрудников и отметки загружаются из базы данных. Добавьте учётные записи сотрудников, чтобы они появились здесь.</p>
+      <div class="report-filters">
+        <label>С даты<input type="date" id="reportFrom"></label>
+        <label>По дату<input type="date" id="reportTo"></label>
+      </div>
+      <div class="report-card"><div><b>Рабочие смены</b><small id="reportSummary">Выберите период</small></div><button class="secondary" id="exportBtn">Экспорт CSV</button></div>
+      <div class="list-card report-list" id="reportList"><div class="empty">Выберите период для отчёта</div></div>
+      <div class="section-title">Управление сотрудниками</div>
+      <div class="report-card"><div><b>Учётные записи</b><small>Добавление и отключение сотрудников</small></div><span class="staff-status">Следующий этап</span></div>
+      <p class="hint">Создание учётных записей подключим через защищённую серверную функцию, чтобы пароль и административный ключ не попадали в браузер.</p>
       <button class="text-button" id="managerLogout">Выйти из режима руководителя</button>
     </section>
   </main>
