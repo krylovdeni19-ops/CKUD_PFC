@@ -37,6 +37,7 @@ function show(view) {
     $(id).hidden = id !== view;
   });
   $("bottomNav").hidden = true;
+  $("managerBottomNav").hidden = true;
 }
 function localDayBounds() {
   const start = new Date();
@@ -135,6 +136,8 @@ async function loadManagerView() {
   renderEmployeeAdmin();
   await loadReport();
   show("managerView");
+  $("managerBottomNav").hidden = false;
+  setManagerPage("today");
 }
 
 async function loadReport() {
@@ -467,19 +470,21 @@ $("managerLogout").addEventListener("click", logout);
 $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
-document.querySelectorAll("[data-manager-tab]").forEach(button => {
-  button.addEventListener("click", () => {
-    const target = button.dataset.managerTab;
-    document.querySelectorAll("[data-manager-tab]").forEach(tab => {
-      const active = tab === button;
-      tab.classList.toggle("active", active);
-      tab.setAttribute("aria-selected", String(active));
-    });
-    document.querySelectorAll("[data-manager-panel]").forEach(panel => {
-      panel.hidden = panel.dataset.managerPanel !== target;
-    });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+function setManagerPage(page) {
+  const titles = { today: "Сегодня", timesheet: "Табель", schedule: "График смен", employees: "Сотрудники" };
+  document.querySelectorAll("[data-manager-page]").forEach(panel => {
+    panel.hidden = panel.dataset.managerPage !== page;
   });
+  document.querySelectorAll("[data-manager-page-link]").forEach(button => {
+    const active = button.dataset.managerPageLink === page;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-current", active ? "page" : "false");
+  });
+  $("managerPageTitle").textContent = titles[page] || "Панель";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll("[data-manager-page-link]").forEach(button => {
+  button.addEventListener("click", () => setManagerPage(button.dataset.managerPageLink));
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
