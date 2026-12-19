@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#172033">
+  <title>Учёт времени — склад</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">В</div><div><b>Рабочее время</b><small>Склад · ПФЦ</small></div></div>
+    <button class="avatar" id="profileBtn" aria-label="Профиль">А</button>
+  </header>
+
+  <main>
+    <section id="loginView" class="login-view">
+      <div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ СОТРУДНИКА</div>
+      <h1>Вход в систему</h1>
+      <p class="muted">Войдите под своей учётной записью, чтобы отмечать начало и окончание смены.</p>
+      <label>Электронная почта<input id="email" type="email" placeholder="name@example.com" autocomplete="username"></label>
+      <label>Пароль<input id="password" type="password" placeholder="Пароль" autocomplete="current-password"></label>
+      <button class="primary full" id="loginBtn">Войти</button>
+      <p class="hint" id="loginHint">Демо-режим: нажмите «Войти», чтобы посмотреть интерфейс. Реальная авторизация подключается через Supabase.</p>
+    </section>
+
+    <section id="employeeView" hidden>
+      <div class="hello-row"><div><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1 id="employeeName">Алексей</h1></div><span class="status" id="statusPill">Не на смене</span></div>
+      <div class="hero-card">
+        <div class="muted-light">ТЕКУЩИЙ СТАТУС</div>
+        <div class="hero-status" id="heroStatus">Не на работе</div>
+        <div class="hero-time" id="heroTime">—</div>
+        <div class="muted-light" id="heroCaption">Отметьтесь у входа, чтобы начать смену</div>
+      </div>
+      <div class="two-cards">
+        <div class="metric"><span>Приход</span><b id="arrivalTime">—:—</b><small>Сегодня</small></div>
+        <div class="metric"><span>Уход</span><b id="departureTime">—:—</b><small>Сегодня</small></div>
+      </div>
+      <div class="section-title">Последние отметки</div>
+      <div class="list-card" id="historyList"><div class="empty">Пока нет отметок</div></div>
+      <div class="notice">Для отметки приложите телефон к NFC-метке «ПРИХОД» или «УХОД». Метка откроет нужную страницу автоматически.</div>
+      <button class="text-button" id="logoutBtn">Выйти из аккаунта</button>
+    </section>
+
+    <section id="managerView" hidden>
+      <div class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div><h1>Посещаемость</h1>
+      <div class="date-line" id="todayLabel"></div>
+      <div class="stats">
+        <div class="stat"><b id="workingCount">0</b><span>На работе</span></div>
+        <div class="stat"><b id="missingCount">0</b><span>Нет отметки</span></div>
+        <div class="stat"><b id="finishedCount">0</b><span>Завершили</span></div>
+      </div>
+      <div class="section-title">Сотрудники</div>
+      <div class="list-card" id="staffList"></div>
+      <div class="section-title">Отчётность</div>
+      <div class="report-card"><div><b>Рабочие смены</b><small>Данные за выбранный период</small></div><button class="secondary" id="exportBtn">Экспорт CSV</button></div>
+      <p class="hint">Демонстрационные записи. В рабочей версии список и отчёты будут загружаться из базы данных.</p>
+      <button class="text-button" id="managerLogout">Выйти из режима руководителя</button>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav" hidden>
+    <button class="nav-item active" data-view="employeeView"><span>◉</span>Сотрудник</button>
+    <button class="nav-item" data-view="managerView"><span>▦</span>Руководитель</button>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
