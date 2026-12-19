@@ -19,6 +19,8 @@ let currentProfile = null;
 let todayEvents = [];
 let managerProfiles = [];
 let managerEvents = [];
+let reportEvents = [];
+let reportProfiles = [];
 
 function toast(msg) {
   const t = $("toast");
@@ -120,7 +122,52 @@ async function loadManagerView() {
     const detail = last ? (eventLabel(last.event_type) + " · " + formatTime(last.occurred_at)) : "Отметка отсутствует";
     return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${detail}</small></div><span class="staff-status ${kind}">${state}</span></div>`;
   }).join("") : '<div class="empty">Пока нет активных сотрудников</div>';
+  const today = new Date();
+  const dateValue = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+  $("reportFrom").value = dateValue(today);
+  $("reportTo").value = dateValue(today);
+  reportProfiles = managerProfiles;
+  await loadReport();
   show("managerView");
+}
+
+async function loadReport() {
+  const fromValue = $("reportFrom").value;
+  const toValue = $("reportTo").value;
+  if (!fromValue || !toValue || fromValue > toValue) {
+    toast("Проверьте даты отчёта.");
+    return;
+  }
+  const startDate = new Date(fromValue + "T00:00:00");
+  const endDate = new Date(toValue + "T00:00:00");
+  endDate.setDate(endDate.getDate() + 1);
+  const start = new Date(startDate.getTime() - 86400000).toISOString();
+  const end = endDate.toISOString();
+  const { data, error } = await db.from("attendance_events")
+    .select("id, user_id, event_type, occurred_at")
+    .gte("occurred_at", start).lt("occurred_at", end)
+    .order("occurred_at", { ascending: true });
+  if (error) throw error;
+  reportEvents = data || [];
+  const inRange = reportEvents.filter(e => e.occurred_at >= startDate.toISOString() && e.occurred_at < end);
+  managerEvents = inRange;
+  const names = new Map(reportProfiles.map(p => [p.id, p.full_name]));
+  const totals = new Map(reportProfiles.map(p => [p.id, { minutes: 0, open: false, lastIn: null, shifts: 0 }]));
+  for (const e of reportEvents) {
+    const t = totals.get(e.user_id);
+    if (!t) continue;
+    if (e.event_type === "check_in") { t.open = true; t.lastIn = new Date(e.occurred_at); }
+    else if (t.open && t.lastIn) {
+      const mins = Math.max(0, Math.round((new Date(e.occurred_at) - t.lastIn) / 60000));
+      t.minutes += mins; t.shifts += 1; t.open = false; t.lastIn = null;
+    }
+  }
+  const fmt = mins => Math.floor(mins/60) + " ч " + (mins%60) + " мин";
+  $("reportSummary").textContent = fromValue === toValue ? "За " + fromValue : "За период " + fromValue + " — " + toValue;
+  $("reportList").innerHTML = reportProfiles.length ? reportProfiles.map(p => {
+    const t = totals.get(p.id);
+    return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${t.shifts} завершённых смен</small></div><span class="staff-status">${fmt(t.minutes)}${t.open ? " · смена открыта" : ""}</span></div>`;
+  }).join("") : '<div class="empty">Нет сотрудников</div>';
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({
@@ -191,8 +238,10 @@ $("managerLogout").addEventListener("click", logout);
 $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
+$("reportFrom").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
+$("reportTo").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
 $("exportBtn").addEventListener("click", () => {
-  const names = new Map(managerProfiles.map(p => [p.id, p.full_name]));
+  const names = new Map(reportProfiles.map(p => [p.id, p.full_name]));
   const rows = [["Сотрудник", "Событие", "Дата", "Время"]];
   managerEvents.forEach(e => rows.push([
     names.get(e.user_id) || e.user_id,
@@ -205,7 +254,7 @@ $("exportBtn").addEventListener("click", () => {
   ).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
-  a.download = "attendance-" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.download = "attendance-" + $("reportFrom").value + "_to_" + $("reportTo").value + ".csv";
   a.click();
   URL.revokeObjectURL(a.href);
 });
