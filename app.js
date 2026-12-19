@@ -1,28 +1,190 @@
-// ДЕМО-РЕЖИМ. Подключение Supabase добавляется после получения параметров проекта.
-const demoStaff=[
- {name:"Алексей Иванов",time:"08:57",state:"На работе",kind:"on"},
- {name:"Мария Петрова",time:"09:04",state:"На работе",kind:"on"},
- {name:"Дмитрий Смирнов",time:"09:26",state:"Опоздание",kind:"late"},
- {name:"Ольга Соколова",time:"17:02",state:"Смена закрыта",kind:""},
- {name:"Иван Кузнецов",time:"—",state:"Нет отметки",kind:""}
-];
-const $=id=>document.getElementById(id);
-function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
-function show(view){["loginView","employeeView","managerView"].forEach(id=>$(id).hidden=id!==view);$("bottomNav").hidden=view==="loginView";document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.view===view))}
-function renderManager(){
- $("todayLabel").textContent=new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(new Date());
- $("workingCount").textContent=demoStaff.filter(x=>x.kind==="on"||x.kind==="late").length;
- $("missingCount").textContent=demoStaff.filter(x=>x.state==="Нет отметки").length;
- $("finishedCount").textContent=demoStaff.filter(x=>x.state==="Смена закрыта").length;
- $("staffList").innerHTML=demoStaff.map(x=>`<div class="staff-row"><div><b>${x.name}</b><small>${x.state==="Нет отметки"?"Отметка отсутствует":(x.state==="Смена закрыта"?"Уход":"Приход")+" · "+x.time}</small></div><span class="staff-status ${x.kind}">${x.state}</span></div>`).join("");
+// Подключение Supabase. Publishable key предназначен для клиентского приложения.
+// Безопасность данных обеспечивается RLS-политиками в базе.
+const SUPABASE_URL = "https://lyuyylmejmukcdgnugdg.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_dvNiMzz9AnqZdYB8zWQ-Rw_g3VyG2Sy";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const $ = id => document.getElementById(id);
+let currentUser = null;
+let currentProfile = null;
+let todayEvents = [];
+let managerProfiles = [];
+let managerEvents = [];
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3200);
 }
-function csv(){const rows=[["Сотрудник","Время","Статус"],...demoStaff.map(x=>[x.name,x.time,x.state])];const content="\\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(";")).join("\\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([content],{type:"text/csv;charset=utf-8"}));a.download="attendance-demo.csv";a.click();URL.revokeObjectURL(a.href)}
-$("loginBtn").addEventListener("click",()=>{show("employeeView");toast("Демо-вход выполнен")});
-$("logoutBtn").addEventListener("click",()=>show("loginView"));
-$("managerLogout").addEventListener("click",()=>show("loginView"));
-$("profileBtn").addEventListener("click",()=>toast("Профиль сотрудника"));
-document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="managerView")renderManager();show(b.dataset.view)}));
-$("exportBtn").addEventListener("click",csv);
-const params=new URLSearchParams(location.search);
-if(params.get("action")==="check-in")toast("Открыта ссылка NFC: ПРИХОД. Авторизация и серверная проверка будут подключены на следующем этапе.");
-if(params.get("action")==="check-out")toast("Открыта ссылка NFC: УХОД. Авторизация и серверная проверка будут подключены на следующем этапе.");
+function show(view) {
+  ["loginView", "employeeView", "managerView"].forEach(id => {
+    $(id).hidden = id !== view;
+  });
+  $("bottomNav").hidden = true;
+}
+function localDayBounds() {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+function formatTime(value) {
+  return new Intl.DateTimeFormat("ru-RU", {
+    hour: "2-digit", minute: "2-digit"
+  }).format(new Date(value));
+}
+function formatDate(value) {
+  return new Intl.DateTimeFormat("ru-RU", {
+    day: "2-digit", month: "2-digit", year: "numeric"
+  }).format(new Date(value));
+}
+function eventLabel(type) {
+  return type === "check_in" ? "Приход" : "Уход";
+}
+async function loadProfile(user) {
+  const { data, error } = await db
+    .from("profiles")
+    .select("id, full_name, role, is_active")
+    .eq("id", user.id)
+    .single();
+  if (error) throw error;
+  if (!data.is_active) throw new Error("Учётная запись отключена. Обратитесь к руководителю.");
+  return data;
+}
+async function loadEmployeeView() {
+  const { start, end } = localDayBounds();
+  const { data, error } = await db
+    .from("attendance_events")
+    .select("id, event_type, occurred_at")
+    .eq("user_id", currentUser.id)
+    .order("occurred_at", { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  const history = data || [];
+  todayEvents = history.filter(e => e.occurred_at >= start && e.occurred_at < end);
+  const last = history[0];
+  const onShift = last?.event_type === "check_in";
+  $("employeeName").textContent = currentProfile.full_name;
+  $("statusPill").textContent = onShift ? "На смене" : "Не на смене";
+  $("statusPill").classList.toggle("on", onShift);
+  $("heroStatus").textContent = onShift ? "На работе" : "Не на работе";
+  $("heroTime").textContent = onShift ? formatTime(last.occurred_at) : "—";
+  $("heroCaption").textContent = onShift
+    ? "Смена началась. Не забудьте отметить уход."
+    : "Отметьтесь у входа, чтобы начать смену";
+  const firstIn = [...todayEvents].reverse().find(e => e.event_type === "check_in");
+  const lastOut = todayEvents.find(e => e.event_type === "check_out");
+  $("arrivalTime").textContent = firstIn ? formatTime(firstIn.occurred_at) : "—:—";
+  $("departureTime").textContent = lastOut ? formatTime(lastOut.occurred_at) : "—:—";
+  $("historyList").innerHTML = history.length
+    ? history.map(e => `<div class="history-row"><div><b>${eventLabel(e.event_type)}</b><small>${formatDate(e.occurred_at)}</small></div><strong>${formatTime(e.occurred_at)}</strong></div>`).join("")
+    : '<div class="empty">Пока нет отметок</div>';
+  show("employeeView");
+}
+async function loadManagerView() {
+  const { start, end } = localDayBounds();
+  const [profilesResult, eventsResult] = await Promise.all([
+    db.from("profiles").select("id, full_name, role, is_active").eq("role", "employee").eq("is_active", true).order("full_name"),
+    db.from("attendance_events").select("id, user_id, event_type, occurred_at").gte("occurred_at", start).lt("occurred_at", end).order("occurred_at", { ascending: true })
+  ]);
+  if (profilesResult.error) throw profilesResult.error;
+  if (eventsResult.error) throw eventsResult.error;
+  managerProfiles = profilesResult.data || [];
+  managerEvents = eventsResult.data || [];
+  const latestByUser = new Map();
+  for (const e of managerEvents) latestByUser.set(e.user_id, e);
+  const working = managerProfiles.filter(p => latestByUser.get(p.id)?.event_type === "check_in").length;
+  const finished = managerProfiles.filter(p => latestByUser.get(p.id)?.event_type === "check_out").length;
+  const missing = managerProfiles.length - working - finished;
+  $("todayLabel").textContent = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  }).format(new Date());
+  $("workingCount").textContent = working;
+  $("missingCount").textContent = missing;
+  $("finishedCount").textContent = finished;
+  $("staffList").innerHTML = managerProfiles.length ? managerProfiles.map(p => {
+    const last = latestByUser.get(p.id);
+    const state = !last ? "Нет отметки" : last.event_type === "check_in" ? "На работе" : "Смена закрыта";
+    const kind = state === "На работе" ? "on" : "";
+    const detail = last ? (eventLabel(last.event_type) + " · " + formatTime(last.occurred_at)) : "Отметка отсутствует";
+    return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${detail}</small></div><span class="staff-status ${kind}">${state}</span></div>`;
+  }).join("") : '<div class="empty">Пока нет активных сотрудников</div>';
+  show("managerView");
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[ch]);
+}
+async function openAccount(user) {
+  currentUser = user;
+  currentProfile = await loadProfile(user);
+  if (currentProfile.role === "manager") {
+    await loadManagerView();
+  } else {
+    await loadEmployeeView();
+  }
+  const action = new URLSearchParams(location.search).get("action");
+  if (action === "check-in" || action === "check-out") {
+    toast(action === "check-in"
+      ? "Метка «ПРИХОД» считана. Фиксация отметки будет подключена следующим этапом."
+      : "Метка «УХОД» считана. Фиксация отметки будет подключена следующим этапом.");
+  }
+}
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if (!email || !password) return toast("Введите электронную почту и пароль.");
+  $("loginBtn").disabled = true;
+  $("loginBtn").textContent = "Входим…";
+  try {
+    const { data, error } = await db.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    await openAccount(data.user);
+  } catch (error) {
+    toast(error.message || "Не удалось войти.");
+  } finally {
+    $("loginBtn").disabled = false;
+    $("loginBtn").textContent = "Войти";
+  }
+});
+async function logout() {
+  await db.auth.signOut();
+  currentUser = null;
+  currentProfile = null;
+  show("loginView");
+}
+$("logoutBtn").addEventListener("click", logout);
+$("managerLogout").addEventListener("click", logout);
+$("profileBtn").addEventListener("click", () => {
+  if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
+});
+$("exportBtn").addEventListener("click", () => {
+  const names = new Map(managerProfiles.map(p => [p.id, p.full_name]));
+  const rows = [["Сотрудник", "Событие", "Дата", "Время"]];
+  managerEvents.forEach(e => rows.push([
+    names.get(e.user_id) || e.user_id,
+    eventLabel(e.event_type),
+    formatDate(e.occurred_at),
+    formatTime(e.occurred_at)
+  ]));
+  const content = "\uFEFF" + rows.map(row =>
+    row.map(v => '"' + String(v).replaceAll('"', '""') + '"').join(";")
+  ).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+  a.download = "attendance-" + new Date().toISOString().slice(0, 10) + ".csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+(async function init() {
+  try {
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    if (data.session?.user) await openAccount(data.session.user);
+  } catch (error) {
+    toast("Ошибка подключения: " + (error.message || "проверьте настройки проекта"));
+  }
+})();
