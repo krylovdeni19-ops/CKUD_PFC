@@ -192,8 +192,6 @@ async function loadReport() {
           current.shifts += 1;
           shiftsByDate.set(dayKey, current);
           const total = totals.get(p.id);
-          total.minutes += mins;
-          total.shifts += 1;
         }
         openIn = null;
       }
@@ -210,6 +208,11 @@ async function loadReport() {
     for (const [dayKey, day] of shiftsByDate) {
       const weekday = new Date(dayKey + "T12:00:00").getDay();
       const plan = schedules.get(p.id + ":" + weekday);
+      // Перерыв вычитается один раз за день из фактически отмеченного времени.
+      const breakDeduction = plan?.is_working ? Math.min(Number(plan.break_minutes || 0), day.minutes) : 0;
+      day.minutes = Math.max(0, day.minutes - breakDeduction);
+      totals.get(p.id).minutes += day.minutes;
+      totals.get(p.id).days += 1;
       let late = 0;
       if (plan?.is_working && plan.start_time) {
         const [h, m] = plan.start_time.split(":").map(Number);
