@@ -61,6 +61,23 @@
       </div>
       <div class="report-card"><div><b>Рабочие смены</b><small id="reportSummary">Выберите период</small></div><div class="export-actions"><button class="secondary" id="exportBtn">CSV</button><button class="primary" id="exportXlsxBtn">Excel</button></div></div>
       <div class="list-card report-list" id="reportList"><div class="empty">Выберите период для отчёта</div></div>
+
+      <div class="section-title">График смен</div>
+      <div class="list-card schedule-card">
+        <label>Сотрудник
+          <select id="scheduleEmployee"></select>
+        </label>
+        <div class="schedule-grid" id="scheduleGrid"></div>
+        <button class="primary full" id="saveScheduleBtn">Сохранить график</button>
+        <p class="hint">Укажите рабочие дни, время начала и окончания смены и длительность перерыва. Для выходного отключите день.</p>
+      </div>
+      <div class="section-title">Табель рабочего времени</div>
+      <div class="list-card timesheet-card">
+        <div class="timesheet-head">
+          <div><b>Сводка за выбранный период</b><small>Часы, смены и опоздания по отметкам NFC</small></div>
+        </div>
+        <div class="timesheet-table-wrap" id="timesheetTable"><div class="empty">Выберите период</div></div>
+      </div>
       <div class="section-title">Управление сотрудниками</div>
       <div class="list-card employee-admin">
         <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
@@ -82,6 +99,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-2"></script>
+<script src="app.js?v=20261220-3"></script>
 </body>
 </html>
