@@ -20,10 +20,10 @@
       <div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ СОТРУДНИКА</div>
       <h1>Вход в систему</h1>
       <p class="muted">Войдите под своей учётной записью, чтобы отмечать начало и окончание смены.</p>
-      <label>Электронная почта<input id="email" type="email" placeholder="name@example.com" autocomplete="username"></label>
+      <label>Почта руководителя или логин сотрудника<input id="loginIdentifier" type="text" placeholder="Логин или name@example.com" autocomplete="username"></label>
       <label>Пароль<input id="password" type="password" placeholder="Пароль" autocomplete="current-password"></label>
       <button class="primary full" id="loginBtn">Войти</button>
-      <p class="hint" id="loginHint">Войдите под своей учётной записью. Если аккаунт ещё не создан, обратитесь к руководителю.</p>
+      <p class="hint" id="loginHint">Руководитель входит по электронной почте, сотрудник — по логину. Если аккаунт ещё не создан, обратитесь к руководителю.</p>
     </section>
 
     <section id="employeeView" hidden>
@@ -93,10 +93,10 @@
         <div class="section-title">Добавить сотрудника</div>
         <div class="list-card employee-admin">
           <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
-          <label>Email для входа<input id="newEmployeeEmail" type="email" placeholder="employee@example.com" autocomplete="off"></label>
+          <label>Логин для входа<input id="newEmployeeUsername" type="text" placeholder="Например, ivanov" autocomplete="off" autocapitalize="none"></label>
           <label>Временный пароль<input id="newEmployeePassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password"></label>
           <button class="primary full" id="createEmployeeBtn">Добавить сотрудника</button>
-          <p class="hint">После создания передайте сотруднику email и временный пароль.</p>
+          <p class="hint">Передайте сотруднику логин и временный пароль. Электронная почта не нужна.</p>
         </div>
         <div class="section-title">Список сотрудников</div>
         <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
@@ -119,6 +119,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-5"></script>
+<script src="app.js?v=20261220-6"></script>
 </body>
 </html>
