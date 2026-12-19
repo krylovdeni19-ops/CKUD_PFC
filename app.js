@@ -102,7 +102,7 @@ async function loadEmployeeView() {
 async function loadManagerView() {
   const { start, end } = localDayBounds();
   const [profilesResult, eventsResult] = await Promise.all([
-    db.from("profiles").select("id, full_name, role, is_active").eq("role", "employee").order("full_name"),
+    db.from("profiles").select("id, full_name, role, is_active, username").eq("role", "employee").order("full_name"),
     db.from("attendance_events").select("id, user_id, event_type, occurred_at").gte("occurred_at", start).lt("occurred_at", end).order("occurred_at", { ascending: true })
   ]);
   if (profilesResult.error) throw profilesResult.error;
@@ -328,7 +328,7 @@ function renderEmployeeAdmin() {
   }
   host.innerHTML = allEmployeeProfiles.map(p => `
     <div class="staff-row">
-      <div><b>${escapeHtml(p.full_name)}</b><small>${p.is_active ? "Активен" : "Отключён"}</small></div>
+      <div><b>${escapeHtml(p.full_name)}</b><small>${p.is_active ? "Активен" : "Отключён"}${p.username ? " · Логин: " + escapeHtml(p.username) : " · Логин не назначен"}</small></div>
       <button class="secondary employee-toggle" data-id="${p.id}" data-active="${p.is_active ? "1" : "0"}">${p.is_active ? "Отключить" : "Включить"}</button>
     </div>`).join("");
   host.querySelectorAll(".employee-toggle").forEach(button => {
@@ -351,10 +351,10 @@ function renderEmployeeAdmin() {
 }
 async function createEmployee() {
   const fullName = $("newEmployeeName").value.trim();
-  const email = $("newEmployeeEmail").value.trim();
+  const username = $("newEmployeeUsername").value.trim().toLowerCase();
   const password = $("newEmployeePassword").value;
-  if (!fullName || !email || password.length < 8) {
-    toast("Укажите ФИО, email и пароль не короче 8 символов.");
+  if (!fullName || !/^[a-z0-9._-]{3,24}$/.test(username) || password.length < 8) {
+    toast("Укажите ФИО, логин (3–24 символа: латинские буквы, цифры, точка, дефис или _) и пароль не короче 8 символов.");
     return;
   }
   const button = $("createEmployeeBtn");
@@ -363,13 +363,13 @@ async function createEmployee() {
   try {
     const { data: sessionData } = await db.auth.getSession();
     const { data, error } = await db.functions.invoke("create-employee", {
-      body: { full_name: fullName, email, password },
+      body: { full_name: fullName, username, password },
       headers: { Authorization: "Bearer " + sessionData.session.access_token }
     });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     $("newEmployeeName").value = "";
-    $("newEmployeeEmail").value = "";
+    $("newEmployeeUsername").value = "";
     $("newEmployeePassword").value = "";
     toast("Сотрудник добавлен.");
     await loadManagerView();
@@ -443,9 +443,12 @@ async function recordAttendance(eventType) {
   }
 }
 $("loginBtn").addEventListener("click", async () => {
-  const email = $("email").value.trim();
+  const identifier = $("loginIdentifier").value.trim();
   const password = $("password").value;
-  if (!email || !password) return toast("Введите электронную почту и пароль.");
+  if (!identifier || !password) return toast("Введите логин или электронную почту и пароль.");
+  const email = identifier.includes("@")
+    ? identifier.toLowerCase()
+    : identifier.toLowerCase() + "@employees.pfc.invalid";
   $("loginBtn").disabled = true;
   $("loginBtn").textContent = "Входим…";
   try {
