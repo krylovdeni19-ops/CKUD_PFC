@@ -263,17 +263,46 @@ function renderScheduleEditor() {
   }).join("");
 }
 async function saveSchedule() {
-  const employeeId = $("scheduleEmployee").value;
+  const employeeId = $("scheduleEmployee")?.value;
   if (!employeeId) return toast("Выберите сотрудника.");
-  const rows = WEEKDAYS.map(weekday => {
-    const working = document.querySelector(`.schedule-working[data-day="${weekday}"]`).checked;
-    const start = document.querySelector(`.schedule-start[data-day="${weekday}"]`).value;
-    const end = document.querySelector(`.schedule-end[data-day="${weekday}"]`).value;
-    const breakMinutes = Number(document.querySelector(`.schedule-break[data-day="${weekday}"]`).value || 0);
-    if (working && (!start || !end || start === end)) throw new Error("Проверьте время начала и окончания смены.");
-    if (breakMinutes < 0 || breakMinutes > 600) throw new Error("Перерыв должен быть от 0 до 600 минут.");
-    return { employee_id: employeeId, weekday, is_working: working, start_time: working ? start : null, end_time: working ? end : null, break_minutes: breakMinutes };
-  });
+
+  // Читаем поля внутри редактора графика и проверяем их наличие,
+  // чтобы Safari не завершал сохранение ошибкой null.checked.
+  const grid = $("scheduleGrid");
+  if (!grid) return toast("Не найден блок графика. Обновите страницу.");
+
+  const rows = [];
+  for (const weekday of WEEKDAYS.keys()) {
+    const workingInput = grid.querySelector(`.schedule-working[data-day="${weekday}"]`);
+    const startInput = grid.querySelector(`.schedule-start[data-day="${weekday}"]`);
+    const endInput = grid.querySelector(`.schedule-end[data-day="${weekday}"]`);
+    const breakInput = grid.querySelector(`.schedule-break[data-day="${weekday}"]`);
+
+    if (!workingInput || !startInput || !endInput || !breakInput) {
+      throw new Error("Не удалось прочитать день " + WEEKDAYS[weekday] + ". Перезагрузите страницу и попробуйте снова.");
+    }
+
+    const working = workingInput.checked;
+    const start = startInput.value;
+    const end = endInput.value;
+    const breakMinutes = Number(breakInput.value || 0);
+
+    if (working && (!start || !end || start === end)) {
+      throw new Error("Проверьте время начала и окончания смены (" + WEEKDAYS[weekday] + ").");
+    }
+    if (!Number.isFinite(breakMinutes) || breakMinutes < 0 || breakMinutes > 600) {
+      throw new Error("Перерыв должен быть от 0 до 600 минут (" + WEEKDAYS[weekday] + ").");
+    }
+    rows.push({
+      employee_id: employeeId,
+      weekday,
+      is_working: working,
+      start_time: working ? start : null,
+      end_time: working ? end : null,
+      break_minutes: breakMinutes
+    });
+  }
+
   const button = $("saveScheduleBtn");
   button.disabled = true;
   try {
