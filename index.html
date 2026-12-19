@@ -52,47 +52,52 @@
         <div class="stat"><b id="missingCount">0</b><span>Нет отметки</span></div>
         <div class="stat"><b id="finishedCount">0</b><span>Завершили</span></div>
       </div>
-      <div class="section-title">Сотрудники</div>
+      <div class="section-title">Сотрудники сегодня</div>
       <div class="list-card" id="staffList"></div>
+
       <div class="manager-tabs" role="tablist" aria-label="Разделы руководителя">
         <button class="manager-tab active" type="button" data-manager-tab="overview" role="tab" aria-selected="true">Обзор</button>
         <button class="manager-tab" type="button" data-manager-tab="reports" role="tab" aria-selected="false">Табель и график</button>
       </div>
-      <div id="managerOverview" class="manager-panel" data-manager-panel="overview">
-      <div class="list-card employee-admin">
-      <div class="report-filters">
-        <label>С даты<input type="date" id="reportFrom"></label>
-        <label>По дату<input type="date" id="reportTo"></label>
-      </div>
-      <div class="report-card"><div><b>Рабочие смены</b><small id="reportSummary">Выберите период</small></div><div class="export-actions"><button class="secondary" id="exportBtn">CSV</button><button class="primary" id="exportXlsxBtn">Excel</button></div></div>
-      <div class="list-card report-list" id="reportList"><div class="empty">Выберите период для отчёта</div></div>
 
-      <div class="section-title">График смен</div>
-      <div class="list-card schedule-card">
-        <label>Сотрудник
-          <select id="scheduleEmployee"></select>
-        </label>
-        <div class="schedule-grid" id="scheduleGrid"></div>
-        <button class="primary full" id="saveScheduleBtn">Сохранить график</button>
-        <p class="hint">Укажите рабочие дни, время начала и окончания смены и длительность перерыва. Для выходного отключите день.</p>
-      </div>
-      <div class="section-title">Табель рабочего времени</div>
-      <div class="list-card timesheet-card">
-        <div class="timesheet-head">
-          <div><b>Сводка за выбранный период</b><small>Часы, смены и опоздания по отметкам NFC</small></div>
+      <div id="managerOverview" class="manager-panel" data-manager-panel="overview">
+        <div class="section-title">Управление сотрудниками</div>
+        <div class="list-card employee-admin">
+          <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
+          <label>Email для входа<input id="newEmployeeEmail" type="email" placeholder="employee@example.com" autocomplete="off"></label>
+          <label>Временный пароль<input id="newEmployeePassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password"></label>
+          <button class="primary full" id="createEmployeeBtn">Добавить сотрудника</button>
+          <p class="hint">После создания передайте сотруднику email и временный пароль. Он войдёт на своём телефоне один раз.</p>
         </div>
-        <div class="timesheet-table-wrap" id="timesheetTable"><div class="empty">Выберите период</div></div>
+        <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
       </div>
-        <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
-        <label>Email для входа<input id="newEmployeeEmail" type="email" placeholder="employee@example.com" autocomplete="off"></label>
-        <label>Временный пароль<input id="newEmployeePassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password"></label>
-        <button class="primary full" id="createEmployeeBtn">Добавить сотрудника</button>
-        <p class="hint">После создания передайте сотруднику email и временный пароль. Он войдёт на своём телефоне один раз.</p>
-      </div>
-      <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
-      </div>
+
       <div id="managerReports" class="manager-panel" data-manager-panel="reports" hidden>
-      <div class="section-title">Отчётность и табель</div>
+        <div class="section-title">Табель рабочего времени</div>
+        <div class="report-filters">
+          <label>С даты<input type="date" id="reportFrom"></label>
+          <label>По дату<input type="date" id="reportTo"></label>
+        </div>
+        <div class="report-card"><div><b>Рабочие смены</b><small id="reportSummary">Выберите период</small></div><div class="export-actions"><button class="secondary" id="exportBtn">CSV</button><button class="primary" id="exportXlsxBtn">Excel</button></div></div>
+        <div class="list-card report-list" id="reportList"><div class="empty">Выберите период для отчёта</div></div>
+
+        <div class="section-title">График смен</div>
+        <div class="list-card schedule-card">
+          <label>Сотрудник
+            <select id="scheduleEmployee"></select>
+          </label>
+          <div class="schedule-grid" id="scheduleGrid"></div>
+          <button class="primary full" id="saveScheduleBtn">Сохранить график</button>
+          <p class="hint">Укажите рабочие дни, время начала и окончания смены и длительность перерыва. Для выходного отключите день.</p>
+        </div>
+
+        <div class="section-title">Детализация по дням</div>
+        <div class="list-card timesheet-card">
+          <div class="timesheet-head"><div><b>Часы, смены и опоздания</b><small>По отметкам NFC за выбранный период</small></div></div>
+          <div class="timesheet-table-wrap" id="timesheetTable"><div class="empty">Выберите период</div></div>
+        </div>
+      </div>
+      <button class="text-button" id="managerLogout">Выйти из режима руководителя</button>
     </section>
   </main>
 
