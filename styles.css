@@ -1052,3 +1052,12 @@ label{color:#40564a;font-size:12px;font-weight:700}
 
 /* Фильтры оперативного списка сотрудников */
 .today-filter-bar{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;margin-top:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.today-filter-bar::-webkit-scrollbar{display:none}.today-filter-bar button{flex:none;min-height:34px;padding:7px 12px;border:1px solid #e0e9df;border-radius:999px;background:#fff;color:#65766b;font-size:11px;font-weight:800;white-space:nowrap}.today-filter-bar button.active{background:#e8f3e9;border-color:#b9d2bc;color:#176247}.today-staff-row[hidden]{display:none!important}
+
+/* Gantt attendance states */
+.legend-planned{background:#83a8cb}.legend-missed{background:#dc7770}.legend-working{background:#e5b75e}.legend-worked{background:#6eaa7a}.legend-excused{background:#a5a9b0}
+.gantt-state-planned{background:#c9dced;color:#244b6b}
+.gantt-state-missed{background:#e6aaa5;color:#6d2420}
+.gantt-state-working{background:#f1d38b;color:#654914}
+.gantt-state-worked{background:#91c49a;color:#174b2b}
+.gantt-state-excused-sick,.gantt-state-excused-timeoff{background:#c5c8ce;color:#41464d}
+.gantt-person-state{display:block;color:#879187;font-size:8px;font-weight:500;margin-top:2px}
