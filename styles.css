@@ -695,3 +695,39 @@ label{color:#40564a;font-size:12px;font-weight:700}
  #managerSchedule .schedule-calendar{padding:6px;gap:3px}
  #managerSchedule .calendar-day{border-radius:8px}
 }
+
+
+/* Сотрудники — панель управления командой */
+.employees-overview{padding:19px;margin:0 0 18px;border:1px solid #dce8da;border-radius:21px;background:linear-gradient(145deg,#fffefa 0%,#edf5eb 100%);box-shadow:var(--shadow-card)}
+.employees-overview-kicker{font-size:9px;font-weight:850;letter-spacing:1.4px;color:#819184}
+.employees-overview h2{margin:5px 0 4px;font-size:23px;letter-spacing:-.6px;color:#204b39}
+.employees-overview p{margin:0;color:#7a897e;font-size:11px;line-height:1.5;max-width:330px}
+.employees-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.employees-stat{min-width:0;padding:10px 11px;border:1px solid #e1eade;border-radius:13px;background:#ffffffc9}
+.employees-stat span{display:block;color:#819087;font-size:9px;line-height:1.3}
+.employees-stat b{display:block;margin-top:4px;color:#24563f;font-size:21px;line-height:1.1}
+.employees-section-title{display:flex;align-items:center;gap:8px;margin-top:22px}
+.employees-section-title:before{content:"";width:4px;height:17px;border-radius:5px;background:#c5a35b}
+.employee-create-card{padding:16px;border:1px solid #e2eae0;border-radius:17px;background:#fff;box-shadow:0 5px 17px rgba(25,57,41,.04)}
+.employee-create-card label{display:block;margin:10px 0;color:#536458;font-size:11px;font-weight:700}
+.employee-create-card input{width:100%;margin-top:6px;padding:12px 13px;border:1px solid #e0e7df;border-radius:11px;background:#fbfdfb;font-size:15px}
+.employee-create-card input:focus{border-color:#9bbda0;outline:0;box-shadow:0 0 0 3px #dcebdd}
+.employee-create-card .primary{margin-top:7px;min-height:45px}
+.employee-create-card .hint{font-size:10px;line-height:1.5;color:#829087;margin-bottom:2px!important}
+.employee-admin-list{padding:5px 14px;border:1px solid #e2eae0;border-radius:17px;background:#fff;box-shadow:0 5px 17px rgba(25,57,41,.04)}
+.employee-admin-list .staff-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;border-bottom:1px solid #edf1eb}
+.employee-admin-list .staff-row:last-child{border-bottom:0}
+.employee-admin-list .staff-row>div:first-child{min-width:0}
+.employee-admin-list .staff-row b{display:block;color:#294c38;font-size:13px;line-height:1.3}
+.employee-admin-list .staff-row small{display:block;margin-top:4px;color:#829087;font-size:10px;line-height:1.4;overflow-wrap:anywhere}
+.employee-admin-list .employee-actions{display:flex;flex-direction:column;align-items:stretch;gap:5px;flex-shrink:0}
+.employee-admin-list .employee-actions button{min-height:32px;padding:7px 9px;border-radius:9px;font-size:10px}
+.employee-admin-list .employee-toggle[data-active="1"]{color:#9a5a4a;background:#fff5f1;border-color:#f0d8cf}
+@media(max-width:600px){
+ .employees-overview{padding:16px;border-radius:18px}
+ .employees-stats{gap:6px}
+ .employees-stat{padding:9px 8px}
+ .employees-stat b{font-size:19px}
+ .employee-admin-list{padding:4px 11px}
+ .employee-admin-list .staff-row{gap:7px}
+}
