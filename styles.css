@@ -1049,3 +1049,6 @@ label{color:#40564a;font-size:12px;font-weight:700}
 .manager-nav-item.active{color:#176b49;background:#eaf4ed;}
 .manager-nav-item.active svg{stroke-width:2.1;}
 @media(max-width:390px){.manager-nav-item{min-height:56px;gap:3px}.manager-nav-item svg{width:20px;height:20px}.manager-nav-item small{font-size:8.5px;}}
+
+/* Фильтры оперативного списка сотрудников */
+.today-filter-bar{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;margin-top:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.today-filter-bar::-webkit-scrollbar{display:none}.today-filter-bar button{flex:none;min-height:34px;padding:7px 12px;border:1px solid #e0e9df;border-radius:999px;background:#fff;color:#65766b;font-size:11px;font-weight:800;white-space:nowrap}.today-filter-bar button.active{background:#e8f3e9;border-color:#b9d2bc;color:#176247}.today-staff-row[hidden]{display:none!important}
