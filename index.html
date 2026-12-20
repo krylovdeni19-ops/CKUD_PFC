@@ -92,7 +92,7 @@
           </div>
           <div id="scheduleCycle" class="schedule-form-grid" hidden><label>Первый рабочий день<input type="date" id="cycleAnchor"></label></div>
           <div id="scheduleTimes" class="schedule-form-grid">
-            <label>Начало смены<input type="time" id="patternStart" value="09:00"></label><label>Окончание смены<input type="time" id="patternEnd" value="18:00"></label><label>Перерыв, минут<input type="number" id="patternBreak" min="0" max="600" step="5" value="60"></label>
+            <label>Начало смены<input type="time" id="patternStart" value="09:00"></label><label>Окончание смены<input type="time" id="patternEnd" value="21:00"></label><label>Перерыв, минут<input type="number" id="patternBreak" min="0" max="600" step="5" value="60"></label>
           </div>
           <div class="schedule-form-grid"><label>Действует с<input type="date" id="patternFrom"></label><label>Действует по<input type="date" id="patternTo"></label></div>
           <button class="primary full" id="savePatternBtn">Сохранить шаблон</button>
@@ -109,8 +109,8 @@
           <input type="hidden" id="manualShiftId">
           <div class="manual-shift-heading"><b id="manualShiftHeading">Добавить смену</b><button type="button" class="text-button" id="cancelShiftEdit" hidden>Отмена</button></div>
           <label>Сотрудник<select id="manualShiftEmployee"></select></label>
-          <div class="schedule-form-grid"><label>Дата смены<input type="date" id="manualShiftDate"></label><label>Перерыв, минут<input type="number" id="manualShiftBreak" min="0" max="600" step="5" value="0"></label></div>
-          <div class="schedule-form-grid"><label>Начало<input type="time" id="manualShiftStart" value="09:00"></label><label>Окончание<input type="time" id="manualShiftEnd" value="18:00"></label></div>
+          <div class="schedule-form-grid"><label>Дата смены<input type="date" id="manualShiftDate"></label><label>Перерыв, минут<input type="number" id="manualShiftBreak" min="0" max="600" step="5" value="60"></label></div>
+          <div class="schedule-form-grid"><label>Начало<input type="time" id="manualShiftStart" value="09:00"></label><label>Окончание<input type="time" id="manualShiftEnd" value="21:00"></label></div>
           <label>Комментарий<input type="text" id="manualShiftNote" maxlength="160" placeholder="Например: подработка, замена"></label>
           <div class="manual-shift-actions"><button class="primary" id="saveManualShift">Добавить смену</button><button class="secondary danger-button" id="deleteManualShift" hidden>Удалить</button></div>
           <p class="hint">Можно назначать несколько смен одному сотруднику в один день. Ручная смена не меняет его основной шаблон.</p>
