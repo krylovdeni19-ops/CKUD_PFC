@@ -277,3 +277,42 @@ button,a{-webkit-tap-highlight-color:transparent}
 .timesheet th:nth-child(8),.timesheet td:nth-child(8){width:13%!important}
 .timesheet th:nth-child(9),.timesheet td:nth-child(9){width:18%!important}
 .timesheet td:first-child small{font-size:8px;line-height:1.15}
+
+
+/* Новогоднее оформление СКУД ПФЦ — зимняя ель, клюква и тёплое золото */
+:root{color-scheme:light}
+html,body{background:#edf3ef}
+.app{background:linear-gradient(180deg,#f3f7f3 0%,#f7f8f6 230px)}
+.topbar{position:relative;overflow:hidden;background:linear-gradient(110deg,#123d32 0%,#185343 58%,#28634b 100%);box-shadow:0 4px 18px #123d321c}
+.topbar:after{content:"✦  ❄  ✧  ❄  ✦";position:absolute;right:62px;top:8px;color:#f4e8bd66;font-size:19px;letter-spacing:9px;pointer-events:none;white-space:nowrap}
+.brand-mark{background:#f4e8c6;color:#185343;box-shadow:0 2px 8px #081f1933}
+.avatar{background:#f4e8c6;color:#185343}
+.manager-heading{position:relative;padding:15px 16px 17px;margin:0 -4px 18px;border:1px solid #e3e8dc;border-radius:19px;background:linear-gradient(135deg,#fffdf5 0%,#f1f7f0 100%);box-shadow:0 5px 18px #173e3010}
+.manager-heading:after{content:"❄  С наступающим Новым годом!  ✨";display:block;margin-top:10px;color:#9a762e;font-size:11px;font-weight:750;letter-spacing:.25px}
+.manager-heading .eyebrow{color:#648477}
+.manager-heading h1{color:#173e32}
+.manager-heading .date-line{color:#718078}
+.hero-card{position:relative;overflow:hidden;background:linear-gradient(135deg,#123d32 0%,#1d5b45 72%,#28704f 100%);border:1px solid #2b7157;box-shadow:0 9px 24px #123d3222}
+.hero-card:after{content:"✦";position:absolute;right:18px;top:12px;color:#f4e8bd55;font-size:66px;line-height:1;pointer-events:none}
+.primary{background:linear-gradient(135deg,#1d674d,#15523e);box-shadow:0 3px 8px #15523e20}
+.primary:active{filter:brightness(.93);transform:translateY(1px)}
+.secondary{border-color:#d8e2d9;background:#fbfdf9;color:#315b48}
+.section-title{color:#234b3c}
+.list-card,.metric,.stat,.report-card{border-color:#e3e9e1;background:#fffefa}
+.stats-featured .stat-main{background:linear-gradient(145deg,#e9f3e9,#f4f7e9);border-color:#d4e4d3}
+.stats-featured .stat-main b{color:#1d674d}
+.staff-status.on,.status.on{background:#e5f3e8;color:#1c754c}
+.manager-bottom-nav{background:#fffefa;border-top-color:#e1e8df}
+.manager-nav-item.active{color:#1d674d;background:#eaf3e9}
+.sheet-link{border-color:#d8e5d4;background:#edf5eb;color:#236447}
+.notice{background:#eef5e9;color:#41644d;border:1px solid #dce9d5}
+.login-view{background:#fffefa;border-color:#e3e9e1;box-shadow:0 10px 32px #173e3010}
+input,.schedule-card select,.schedule-card input,.correction-card select,.correction-card input,.correction-card textarea{border-color:#dce5dc}
+input:focus,.schedule-card select:focus,.schedule-card input:focus{outline:2px solid #b8d5bd;border-color:#75a889}
+.calendar-day.is-today>header b{background:#1d674d}
+.calendar-toolbar .active{background:#eaf3e9;border-color:#cfe0d0;color:#1d674d}
+.calendar-shift{background:#eaf3e9}
+.calendar-shift span{color:#456b54}
+.status-open{background:#e4f3e7;color:#18713b;border-color:#b9e6c8}
+.toast{background:#173e32}
+@media(max-width:600px){.manager-heading{margin-left:0;margin-right:0;padding:14px}.topbar:after{right:52px;font-size:16px;letter-spacing:5px}}
