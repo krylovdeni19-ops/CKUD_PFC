@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-14">
+  <link rel="stylesheet" href="styles.css?v=20261220-15">
 </head>
 <body>
 <div class="app">
@@ -115,6 +115,13 @@
           <div class="manual-shift-actions"><button class="primary" id="saveManualShift">Добавить смену</button><button class="secondary danger-button" id="deleteManualShift" hidden>Удалить</button></div>
           <p class="hint">Можно назначать несколько смен одному сотруднику в один день. Ручная смена не меняет его основной шаблон.</p>
         </div>
+        <div class="section-title">Согласованные отсутствия</div>
+        <div class="list-card schedule-card absence-card">
+          <label>Сотрудник<select id="dayStatusEmployee"></select></label>
+          <div class="schedule-form-grid"><label>Тип<select id="dayStatusType"><option value="time_off">Отгул</option><option value="sick_leave">Больничный</option></select></label><label>Комментарий (необязательно)<input type="text" id="dayStatusComment" maxlength="240" placeholder="Например: согласовано"></label></div>
+          <div class="schedule-form-grid"><label>С даты<input type="date" id="dayStatusFrom"></label><label>По дату<input type="date" id="dayStatusTo"></label></div>
+          <button class="primary full" id="saveDayStatusBtn">Назначить отсутствие</button><div class="hint">Комментарий необязателен. Руководитель и время внесения сохраняются автоматически.</div><div id="dayStatusList"></div>
+        </div>
         <div class="section-title">Календарь сотрудников</div>
         <div class="calendar-toolbar"><div class="calendar-range"><button type="button" class="secondary active" data-calendar-days="7">7 дней</button><button type="button" class="secondary" data-calendar-days="14">14 дней</button><button type="button" class="secondary" data-calendar-days="30">Месяц</button></div><button type="button" class="secondary" id="calendarPrev">‹</button><button type="button" class="secondary" id="calendarToday">Сегодня</button><button type="button" class="secondary" id="calendarNext">›</button></div>
         <div class="calendar-summary" id="calendarSummary"></div>
@@ -172,6 +179,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-14"></script>
+<script src="app.js?v=20261220-15"></script>
 </body>
 </html>
