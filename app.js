@@ -171,6 +171,7 @@ async function loadReport(){
  const statusFor=(id,d)=>reportDayStatuses.find(s=>s.employee_id===id&&s.from_date<=d&&s.to_date>=d);
  const fmt=n=>{const v=Math.abs(n);return(n<0?"−":"")+Math.floor(v/60)+" ч "+String(v%60).padStart(2,"0")+" мин";};
  const keys=new Set([...plans.keys(),...facts.keys()]);
+ for(const employee of reportProfiles){for(let d=new Date(from+"T12:00:00");d<=new Date(to+"T12:00:00");d.setDate(d.getDate()+1))keys.add(key(employee.id,localDateInput(d)));}
  for(const s of reportDayStatuses){const f=s.from_date>from?s.from_date:from,t=s.to_date<to?s.to_date:to;for(let d=new Date(f+"T12:00:00");d<=new Date(t+"T12:00:00");d.setDate(d.getDate()+1))keys.add(key(s.employee_id,localDateInput(d)));}
  const rows=[];
  for(const k of keys){const [id,date]=k.split(":"),p=plans.get(k)||{planned:0,break:0,starts:[],ends:[],count:0},f=facts.get(k)||{minutes:0,first:null,last:null,count:0,open:false},t=totals.get(id);if(!t)continue;
