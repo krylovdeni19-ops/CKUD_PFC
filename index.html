@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-9">
+  <link rel="stylesheet" href="styles.css?v=20261220-10">
 </head>
 <body>
 <div class="app">
@@ -80,13 +80,34 @@
       </div>
 
       <div id="managerSchedule" class="manager-page" data-manager-page="schedule" hidden>
-        <div class="section-title">Настройка графика</div>
+        <div class="section-title">Шаблон графика сотрудника</div>
         <div class="list-card schedule-card">
           <label>Сотрудник<select id="scheduleEmployee"></select></label>
-          <div class="schedule-grid" id="scheduleGrid"></div>
-          <button class="primary full" id="saveScheduleBtn">Сохранить график</button>
-          <p class="hint">Задайте рабочие дни, время начала и окончания смены и длительность перерыва.</p>
+          <label>Режим работы<select id="scheduleType"><option value="5_2">5/2 — выбранные дни недели</option><option value="2_2">2/2 — цикл</option><option value="3_3">3/3 — цикл</option><option value="flexible">Гибкий — смены вручную</option></select></label>
+          <div id="scheduleWeekdays" class="schedule-weekdays">
+            <div class="hint">Рабочие дни недели</div>
+            <div class="weekday-picks">
+              <label><input type="checkbox" value="1" checked> Пн</label><label><input type="checkbox" value="2" checked> Вт</label><label><input type="checkbox" value="3" checked> Ср</label><label><input type="checkbox" value="4" checked> Чт</label><label><input type="checkbox" value="5" checked> Пт</label><label><input type="checkbox" value="6"> Сб</label><label><input type="checkbox" value="0"> Вс</label>
+            </div>
+          </div>
+          <div id="scheduleCycle" class="schedule-form-grid" hidden><label>Первый рабочий день<input type="date" id="cycleAnchor"></label></div>
+          <div id="scheduleTimes" class="schedule-form-grid">
+            <label>Начало смены<input type="time" id="patternStart" value="09:00"></label><label>Окончание смены<input type="time" id="patternEnd" value="18:00"></label><label>Перерыв, минут<input type="number" id="patternBreak" min="0" max="600" step="5" value="60"></label>
+          </div>
+          <div class="schedule-form-grid"><label>Действует с<input type="date" id="patternFrom"></label><label>Действует по<input type="date" id="patternTo"></label></div>
+          <button class="primary full" id="savePatternBtn">Сохранить шаблон</button>
+          <p class="hint">Шаблон задаёт повторяющиеся правила. Исключения и дополнительные смены будут добавляться отдельно.</p>
         </div>
+        <div class="section-title">Построить график</div>
+        <div class="list-card schedule-card">
+          <div class="schedule-form-grid"><label>С даты<input type="date" id="generateFrom"></label><label>По дату<input type="date" id="generateTo"></label></div>
+          <button class="primary full" id="generateScheduleBtn">Сформировать смены</button>
+          <p class="hint">Пересчитываются только автоматически созданные смены выбранного сотрудника. Ручные смены сохраняются.</p>
+        </div>
+        <div class="section-title">Календарь сотрудников</div>
+        <div class="calendar-toolbar"><div class="calendar-range"><button type="button" class="secondary active" data-calendar-days="7">7 дней</button><button type="button" class="secondary" data-calendar-days="14">14 дней</button><button type="button" class="secondary" data-calendar-days="30">Месяц</button></div><button type="button" class="secondary" id="calendarPrev">‹</button><button type="button" class="secondary" id="calendarToday">Сегодня</button><button type="button" class="secondary" id="calendarNext">›</button></div>
+        <div class="calendar-summary" id="calendarSummary"></div>
+        <div id="scheduleCalendar" class="schedule-calendar"><div class="empty">Загрузка графика…</div></div>
       </div>
 
       <div id="managerCorrections" class="manager-page" data-manager-page="corrections" hidden>
@@ -140,6 +161,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-8"></script>
+<script src="app.js?v=20261220-10"></script>
 </body>
 </html>
