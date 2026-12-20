@@ -452,6 +452,7 @@ function renderScheduleCoverage(){
  const keys=days.map(localDateInput);
  if(!keys.includes(coverageSelectedDate))coverageSelectedDate=keys.includes(localDateInput())?localDateInput():keys[0];
  const WINDOW_START=9*60,WINDOW_END=21*60,WINDOW_LENGTH=WINDOW_END-WINDOW_START;
+ const DISPLAY_START=7*60,DISPLAY_END=24*60,DISPLAY_LENGTH=DISPLAY_END-DISPLAY_START;
  const eventsByPersonDay=new Map();
  coverageEvents.forEach(e=>{const key=e.user_id+":"+localDateInput(new Date(e.occurred_at));if(!eventsByPersonDay.has(key))eventsByPersonDay.set(key,[]);eventsByPersonDay.get(key).push(e);});
  const attendanceState=(employeeId,date,shift)=>{
@@ -487,23 +488,23 @@ function renderScheduleCoverage(){
  const all=days.map(d=>dayInfo(localDateInput(d))),selected=dayInfo(coverageSelectedDate);
  const totalGap=all.reduce((n,x)=>n+x.gap,0),problemDays=all.filter(x=>x.gap>0).length,totalCovered=all.reduce((n,x)=>n+x.covered,0);
  const fmtClock=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
- const tickValues=[9,12,15,18,21],tickLabels=tickValues.map(h=>'<span style="left:'+((h*60-WINDOW_START)/WINDOW_LENGTH*100)+'%">'+String(h).padStart(2,"0")+':00</span>').join("");
+ const tickValues=[7,9,12,15,18,21,24],tickLabels=tickValues.map(h=>'<span style="left:'+((h*60-DISPLAY_START)/DISPLAY_LENGTH*100)+'%">'+(h===24?"00:00":String(h).padStart(2,"0")+":00")+'</span>').join("");
  const selectedName=new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(new Date(coverageSelectedDate+"T12:00:00"));
  const employeeRows=active.map((p,index)=>{
   const own=selected.shifts.filter(s=>s.employee_id===p.id).sort((a,b)=>a.start_time.localeCompare(b.start_time));
   const bars=own.map(s=>{
    const rawStart=coverageMinutes(s.start_time),rawEnd=coverageMinutes(s.end_time);
-   const a=Math.max(WINDOW_START,rawStart),b=Math.min(WINDOW_END,rawEnd<=rawStart?1440:rawEnd);
-   if(b<=a)return "";
+   const displayA=Math.max(DISPLAY_START,rawStart),displayB=Math.min(DISPLAY_END,rawEnd<=rawStart?1440:rawEnd);
+   if(displayB<=displayA)return "";
    const state=attendanceState(p.id,coverageSelectedDate,s);
-   const left=(a-WINDOW_START)/WINDOW_LENGTH*100,width=(b-a)/WINDOW_LENGTH*100;
+   const left=(displayA-DISPLAY_START)/DISPLAY_LENGTH*100,width=(displayB-displayA)/DISPLAY_LENGTH*100;
    const labels={planned:"Запланирована",missed:"Не вышел",working:"На работе",worked:"Отработал", "excused-sick":"Больничный","excused-timeoff":"Согласованный выходной"};
    return '<div class="gantt-shift gantt-state-'+state+'" style="left:'+left+'%;width:'+width+'%" title="'+labels[state]+' · '+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'"><b>'+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'</b></div>';
   }).join("");
   const hasAny=own.length>0;
   const states=own.map(s=>attendanceState(p.id,coverageSelectedDate,s));
   const label=states.includes("worked")?"Отработал":states.includes("working")?"На работе":states.includes("missed")?"Не вышел":states.includes("excused-sick")?"Больничный":states.includes("excused-timeoff")?"Отгул":"По плану";
-  return '<div class="gantt-row"><div class="gantt-person">'+escapeHtml(p.full_name)+'<small class="gantt-person-state">'+(hasAny?label:"Нет смены")+'</small></div><div class="gantt-track">'+[0,1,2,3,4].map(n=>'<i style="left:'+(n/4*100)+'%"></i>').join("")+bars+(hasAny?"":'<span class="gantt-no-shift">Нет смены</span>')+'</div></div>';
+   return '<div class="gantt-row"><div class="gantt-person">'+escapeHtml(p.full_name)+'<small class="gantt-person-state">'+(hasAny?label:"Нет смены")+'</small></div><div class="gantt-track">'+tickValues.map(h=>'<i style="left:'+((h*60-DISPLAY_START)/DISPLAY_LENGTH*100)+'%"></i>').join("")+bars+(hasAny?"":'<span class="gantt-no-shift">Нет смены</span>')+'</div></div>';
  }).join("");
  const dayRows=all.map(x=>{
   const dateObj=new Date(x.date+"T12:00:00"),label=new Intl.DateTimeFormat("ru-RU",{weekday:"short",day:"numeric",month:"short"}).format(dateObj);
@@ -516,7 +517,7 @@ function renderScheduleCoverage(){
  '<div class="coverage-legend"><span><i class="legend-planned"></i>Запланировано</span><span><i class="legend-missed"></i>Не вышел</span><span><i class="legend-working"></i>На работе</span><span><i class="legend-worked"></i>Отработал</span><span><i class="legend-excused"></i>Согласованное отсутствие</span></div>'+
  '<div class="gantt-scroll"><div class="gantt-time-ruler"><span class="gantt-ruler-label">Сотрудник</span><div>'+tickLabels+'</div></div>'+
  (employeeRows||'<div class="empty">Добавьте сотрудников, чтобы построить диаграмму.</div>')+'</div>'+
- '<p class="coverage-note">Покрытие рассчитывается только в рабочем окне 09:00–21:00 (12 часов). Цвет смены показывает отметки сотрудника: запланировано, не вышел, на работе или отработал. Согласованные отсутствия не считаются нехваткой покрытия.</p></section>'+
+  '<p class="coverage-note">Шкала графика показана с 07:00 до 00:00. Покрытие рассчитывается только в рабочем окне 09:00–21:00 (12 часов). Цвет смены показывает отметки сотрудника: запланировано, не вышел, на работе или отработал. Согласованные отсутствия не считаются нехваткой покрытия.</p></section>'+
  '<section class="coverage-period-card"><div class="coverage-period-heading"><div><small>ОБЗОР ПО ДНЯМ</small><h3>'+(calendarDays===30?"Покрытие за месяц":"Покрытие по дням")+'</h3></div><span>Нажмите на день для подробностей</span></div><div class="coverage-days-list">'+dayRows+'</div></section>';
  host.querySelectorAll("[data-coverage-date]").forEach(b=>b.addEventListener("click",()=>{coverageSelectedDate=b.dataset.coverageDate;renderScheduleCoverage();}));
 }
