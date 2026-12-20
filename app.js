@@ -39,6 +39,7 @@ let calendarDays = 30;
 let scheduleViewMode = "calendar";
 let coverageSelectedDate = "";
 let scheduleDayStatuses = [];
+let managerPageDataLoaded = {};
 let calendarStart = new Date();
 let reportDayStatuses = [];
 let employeePayTerms = [];
@@ -122,21 +123,50 @@ async function loadEmployeeView() {
 }
 async function loadManagerView() {
   const { start, end } = localDayBounds(), todayKey = localDateInput();
-  const [profilesResult, eventsResult, dayStatusResult] = await Promise.all([
+  const [profilesResult, eventsResult, dayStatusResult, shiftsResult] = await Promise.all([
     db.from("profiles").select("id, full_name, role, is_active, username").eq("role", "employee").order("full_name"),
     db.from("attendance_events").select("id, user_id, event_type, occurred_at").gte("occurred_at", start).lt("occurred_at", end).order("occurred_at", { ascending: true }),
-    db.from("employee_day_statuses").select("id,employee_id,status,from_date,to_date,comment").lte("from_date", todayKey).gte("to_date", todayKey)
+    db.from("employee_day_statuses").select("id,employee_id,status,from_date,to_date,comment").lte("from_date", todayKey).gte("to_date", todayKey),
+    db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes").eq("shift_date", todayKey)
   ]);
-  if(profilesResult.error)throw profilesResult.error;if(eventsResult.error)throw eventsResult.error;if(dayStatusResult.error)throw dayStatusResult.error;
-  allEmployeeProfiles=profilesResult.data||[];managerProfiles=allEmployeeProfiles.filter(p=>p.is_active);
-  const payTermsResult=await db.from("employee_pay_terms").select("*").order("effective_from",{ascending:false});if(payTermsResult.error)throw payTermsResult.error;
-  employeePayTerms=payTermsResult.data||[];setupPayTermsEditor();await loadScheduleData();setScheduleDefaults();setupDayStatusForm();
-  managerEvents=eventsResult.data||[];renderTodayDashboard(managerEvents,calendarShifts||[],dayStatusResult.data||[],todayKey);
+  for (const result of [profilesResult,eventsResult,dayStatusResult,shiftsResult]) if(result.error) throw result.error;
+  allEmployeeProfiles=profilesResult.data||[];
+  managerProfiles=allEmployeeProfiles.filter(p=>p.is_active);
+  reportProfiles=allEmployeeProfiles;
+  managerEvents=eventsResult.data||[];
+  calendarShifts=shiftsResult.data||[];
+  managerPageDataLoaded={today:true};
+  renderTodayDashboard(managerEvents,calendarShifts,dayStatusResult.data||[],todayKey);
   const today=new Date(),dateValue=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
   $("todayLabel").textContent=new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(today);
-  setPayrollMonthDefaults();$("reportFrom").value=dateValue(today);$("reportTo").value=dateValue(today);reportProfiles=allEmployeeProfiles;
-  renderEmployeeAdmin();await loadReport();if(!$("correctionDate").value)$("correctionDate").value=localDateInput();await loadCorrectionDay();
-  show("managerView");$("managerBottomNav").hidden=false;setManagerPage("today");
+  if(!$("reportFrom").value)$("reportFrom").value=dateValue(today);
+  if(!$("reportTo").value)$("reportTo").value=dateValue(today);
+  setPayrollMonthDefaults();
+  if(!$("correctionDate").value)$("correctionDate").value=localDateInput();
+  show("managerView");
+  $("managerBottomNav").hidden=false;
+  await setManagerPage("today");
+}
+async function ensureManagerPageData(page) {
+  if(managerPageDataLoaded[page]) return;
+  if(page==="employees") {
+    renderEmployeeAdmin();
+  } else if(page==="schedule") {
+    await loadScheduleData();
+    setScheduleDefaults();
+    setupDayStatusForm();
+  } else if(page==="timesheet") {
+    await loadReport();
+    setupDayStatusForm();
+  } else if(page==="corrections") {
+    await loadCorrectionDay();
+  } else if(page==="payroll") {
+    const {data,error}=await db.from("employee_pay_terms").select("*").order("effective_from",{ascending:false});
+    if(error) throw error;
+    employeePayTerms=data||[];
+    setupPayTermsEditor();
+  }
+  managerPageDataLoaded[page]=true;
 }
 function renderTodayDashboard(events,shifts,dayStatuses,todayKey){
   const now=new Date(),eventsByUser=new Map(),shiftsByUser=new Map();
@@ -591,7 +621,7 @@ async function saveAttendanceCorrection() {
     toast(eventId ? "Отметка исправлена." : "Отметка добавлена.");
     resetCorrectionForm();
     await loadManagerView();
-    setManagerPage("corrections");
+    await setManagerPage("corrections");
   } finally {
     button.disabled = false;
   }
@@ -911,22 +941,18 @@ $("managerLogout").addEventListener("click", logout);
 $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
-function setManagerPage(page) {
+async function setManagerPage(page) {
   const titles = { today: "Сегодня", timesheet: "Табель", schedule: "График смен", employees: "Сотрудники", corrections: "Корректировки", payroll: "Зарплата" };
-  document.querySelectorAll("[data-manager-page]").forEach(panel => {
-    panel.hidden = panel.dataset.managerPage !== page;
-  });
+  document.querySelectorAll("[data-manager-page]").forEach(panel => { panel.hidden = panel.dataset.managerPage !== page; });
   document.querySelectorAll("[data-today-filter]").forEach(button => {
   button.addEventListener("click", () => {
     const filter = button.dataset.todayFilter;
     document.querySelectorAll("[data-today-filter]").forEach(item => item.classList.toggle("active", item === button));
     document.querySelectorAll("#staffList .today-staff-row").forEach(row => {
       const kind = row.dataset.todayKind;
-      const visible = filter === "all"
-        || (filter === "on" && kind === "on")
+      const visible = filter === "all" || (filter === "on" && kind === "on")
         || (filter === "missing" && ["missing","absent"].includes(kind))
-        || (filter === "expected" && kind === "expected")
-        || (filter === "done" && kind === "done")
+        || (filter === "expected" && kind === "expected") || (filter === "done" && kind === "done")
         || (filter === "off" && ["off","sick","timeoff"].includes(kind));
       row.hidden = !visible;
     });
@@ -939,6 +965,12 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
   });
   $("managerPageTitle").textContent = titles[page] || "Панель";
   window.scrollTo({ top: 0, behavior: "smooth" });
+  try {
+    await ensureManagerPageData(page);
+  } catch(error) {
+    managerPageDataLoaded[page]=false;
+    toast(error.message || "Не удалось загрузить раздел.");
+  }
 }
 document.querySelectorAll("[data-manager-page-link]").forEach(button => {
   button.addEventListener("click", () => setManagerPage(button.dataset.managerPageLink));
