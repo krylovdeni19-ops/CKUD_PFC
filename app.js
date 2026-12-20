@@ -135,6 +135,7 @@ async function loadManagerView() {
   reportProfiles = allEmployeeProfiles;
   renderEmployeeAdmin();
   await loadReport();
+  if (!$("correctionDate").value) $("correctionDate").value = localDateInput();
   await loadCorrectionDay();
   show("managerView");
   $("managerBottomNav").hidden = false;
@@ -427,8 +428,6 @@ async function saveAttendanceCorrection() {
     if (error) throw error;
     toast(eventId ? "Отметка исправлена." : "Отметка добавлена.");
     resetCorrectionForm();
-    await loadCorrectionDay();
-    await loadReport();
     await loadManagerView();
     setManagerPage("corrections");
   } finally {
@@ -636,10 +635,10 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
-$("correctionEmployee").addEventListener("change", () => loadCorrectionDay().catch(e => toast(e.message)));
-$("correctionDate").addEventListener("change", () => loadCorrectionDay().catch(e => toast(e.message)));
+$("correctionEmployee").addEventListener("change", () => { resetCorrectionForm(); loadCorrectionDay().catch(e => toast(e.message)); });
+$("correctionDate").addEventListener("change", () => { resetCorrectionForm(); loadCorrectionDay().catch(e => toast(e.message)); });
 $("correctionSaveBtn").addEventListener("click", () => saveAttendanceCorrection().catch(e => toast(e.message)));
-$("correctionResetBtn").addEventListener("click", resetCorrectionForm);
+$("correctionCancelBtn").addEventListener("click", resetCorrectionForm);
 $("saveScheduleBtn").addEventListener("click", () => saveSchedule().catch(e => toast(e.message)));
 $("exportXlsxBtn").addEventListener("click", exportExcel);
 $("reportFrom").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
