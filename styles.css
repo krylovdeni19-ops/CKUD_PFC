@@ -1061,3 +1061,22 @@ label{color:#40564a;font-size:12px;font-weight:700}
 .gantt-state-worked{background:#91c49a;color:#174b2b}
 .gantt-state-excused-sick,.gantt-state-excused-timeoff{background:#c5c8ce;color:#41464d}
 .gantt-person-state{display:block;color:#879187;font-size:8px;font-weight:500;margin-top:2px}
+
+/* Личный кабинет сотрудника */
+.employee-personal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.employee-personal-card{min-width:0;padding:15px;border:1px solid #e5ebe4;border-radius:17px;background:#fff;box-shadow:0 5px 16px rgba(25,57,41,.035)}
+.employee-personal-card .section-title{margin:0 0 12px;font-size:14px}
+.employee-next-shift{display:flex;flex-direction:column;gap:7px;min-height:54px;justify-content:center}
+.employee-next-shift b{font-size:12px;color:#7a887c}
+.employee-next-shift strong{font-size:21px;color:#245a40}
+.employee-week-list{display:grid;gap:0}
+.employee-week-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #eff2ee;font-size:11px}
+.employee-week-row:last-child{border-bottom:0}
+.employee-week-row span{color:#69796d}
+.employee-week-row b{color:#315b43;white-space:nowrap}
+.employee-month-card{grid-column:1/-1}
+.employee-month-stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+.employee-month-stats>div{min-width:0;padding:10px 8px;border-radius:11px;background:#f5f8f4}
+.employee-month-stats small{display:block;color:#78877b;font-size:9px}
+.employee-month-stats b{display:block;margin-top:5px;color:#245a40;font-size:17px;overflow-wrap:anywhere}
+@media(max-width:600px){.employee-personal-grid{gap:9px}.employee-personal-card{padding:12px}.employee-month-stats{grid-template-columns:1fr}.employee-month-stats>div{display:flex;justify-content:space-between;align-items:center;gap:8px}.employee-month-stats b{font-size:14px;margin:0}}
