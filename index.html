@@ -164,6 +164,21 @@
         <div class="section-title">Список сотрудников</div>
         <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
       </div>
+      <div id="managerPayroll" class="manager-page" data-manager-page="payroll" hidden>
+        <div class="section-title">Условия оплаты сотрудников</div>
+        <div class="list-card schedule-card">
+          <label>Сотрудник<select id="payEmployee"></select></label>
+          <label>Часовая ставка, ₽<input id="payHourlyRate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Например, 250"></label>
+          <label class="pay-checkbox"><input id="payLunchPaid" type="checkbox"> Обед оплачивается</label>
+          <label>Действует с<input id="payEffectiveFrom" type="date"></label>
+          <button class="primary full" id="savePayTermsBtn">Сохранить условия оплаты</button>
+          <p class="hint">При изменении ставки укажите дату, с которой она действует. Предыдущие условия сохраняются в истории.</p>
+        </div>
+        <div class="section-title">История ставок</div>
+        <div class="list-card" id="payTermsHistory"><div class="empty">Выберите сотрудника</div></div>
+        <div class="notice">Переработка пока рассчитывается по обычной часовой ставке. Отгулы и больничные не оплачиваются. Коэффициенты добавим отдельно, если понадобится.</div>
+      </div>
+
       <button class="text-button manager-logout" id="managerLogout">Выйти из режима руководителя</button>
     </section>
   </main>
@@ -174,6 +189,7 @@
     <button class="manager-nav-item" type="button" data-manager-page-link="schedule"><span>▦</span><small>График</small></button>
     <button class="manager-nav-item" type="button" data-manager-page-link="employees"><span>♙</span><small>Сотрудники</small></button>
     <button class="manager-nav-item" type="button" data-manager-page-link="corrections"><span>✎</span><small>Правки</small></button>
+    <button class="manager-nav-item" type="button" data-manager-page-link="payroll"><span>₽</span><small>Зарплата</small></button>
   </nav>
   <nav class="bottom-nav" id="bottomNav" hidden>
     <button class="nav-item active" data-view="employeeView"><span>◉</span>Сотрудник</button>
@@ -183,6 +199,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-27"></script>
+<script src="app.js?v=20261220-28"></script>
 </body>
 </html>
