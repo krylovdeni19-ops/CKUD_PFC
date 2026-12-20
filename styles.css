@@ -244,3 +244,25 @@ button,a{-webkit-tap-highlight-color:transparent}
  .payroll-table th,.payroll-table td{display:table-cell!important;white-space:nowrap!important;padding:9px 8px!important;border-bottom:1px solid #edf0f4!important;vertical-align:middle}
  .payroll-table td:before{display:none!important;content:none!important}
 }
+
+
+/* Табель: компактная таблица без карточек и горизонтальной прокрутки */
+.timesheet-table-wrap{overflow-x:hidden!important;width:100%;margin-top:10px}
+.timesheet{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:collapse;font-size:10px!important}
+.timesheet th,.timesheet td{white-space:normal!important;overflow-wrap:anywhere;word-break:normal;padding:6px 3px!important;text-align:center;vertical-align:middle}
+.timesheet th{font-size:9px!important;line-height:1.15}
+.timesheet th:nth-child(1),.timesheet td:nth-child(1){width:13%}
+.timesheet th:nth-child(2),.timesheet td:nth-child(2){width:17%;text-align:left}
+.timesheet th:nth-child(3),.timesheet td:nth-child(3),.timesheet th:nth-child(4),.timesheet td:nth-child(4),.timesheet th:nth-child(5),.timesheet td:nth-child(5),.timesheet th:nth-child(6),.timesheet td:nth-child(6){width:10%}
+.timesheet th:nth-child(7),.timesheet td:nth-child(7){width:16%}
+.timesheet th:nth-child(8),.timesheet td:nth-child(8){width:14%}
+@media(max-width:600px){
+ .timesheet{display:table!important;min-width:0!important;width:100%!important}
+ .timesheet thead{display:table-header-group!important}
+ .timesheet tbody{display:table-row-group!important}
+ .timesheet tr{display:table-row!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+ .timesheet th,.timesheet td{display:table-cell!important;min-width:0!important;font-size:9px!important;padding:6px 2px!important}
+ .timesheet td:before{display:none!important;content:none!important}
+ .timesheet td:last-child{grid-column:auto!important}
+ .timesheet .report-status{white-space:normal;font-size:8px;padding:3px 4px;line-height:1.1}
+}
