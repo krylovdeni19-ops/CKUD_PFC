@@ -789,3 +789,169 @@ label{color:#40564a;font-size:12px;font-weight:700}
 #managerPayroll .payroll-table-wrap{max-width:100%;overflow-x:auto;border-radius:10px}
 #managerPayroll .payroll-table{font-size:10px}
 @media(max-width:600px){.payroll-overview{padding:16px;border-radius:18px}.payroll-principles{gap:5px}.payroll-principles span{font-size:8px;padding:7px 8px}#managerPayroll .payroll-settings-card,#managerPayroll .payroll-calc-card{padding:12px}#managerPayroll .payroll-settings-card input:not([type=checkbox]),#managerPayroll .payroll-settings-card select{font-size:16px}.payroll-rules{padding:10px}}
+
+
+/* =========================================================
+   DESKTOP WORKSPACE — панель руководителя для ноутбука/ПК
+   На телефонах и планшетах до 1000px остаётся мобильная
+   навигация; на широком экране появляется боковая панель.
+   ========================================================= */
+@media (min-width:1000px){
+  html,body{min-height:100%;background:#edf3ef}
+  .app{max-width:none;min-height:100vh;padding:0 0 30px;background:linear-gradient(180deg,#f3f7f2 0,#f6f8f5 260px)}
+  .topbar{height:76px;padding:0 34px;position:sticky;top:0;z-index:40}
+  .topbar .brand b{font-size:16px}
+  .topbar .avatar{width:42px;height:42px}
+  .app:has(#managerView:not([hidden])) main{margin-left:270px;padding:30px 38px 55px;max-width:1800px}
+  #managerView{width:100%;max-width:1680px;margin:0 auto}
+  .manager-heading{padding:22px 26px;margin:0 0 26px;border-radius:22px}
+  .manager-heading h1{font-size:32px}
+  .manager-heading .date-line{font-size:14px}
+  .sheet-link{min-height:40px}
+  .manager-page{min-height:0}
+  .manager-page[hidden]{display:none!important}
+
+  /* Боковая навигация */
+  .manager-bottom-nav{
+    position:fixed;z-index:35;left:20px;top:94px;bottom:20px;
+    transform:none;width:224px;height:auto;
+    display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
+    gap:6px;padding:14px 10px;
+    overflow-y:auto;border:1px solid #dfe8de;border-radius:20px;
+    background:rgba(255,254,250,.97);box-shadow:0 12px 32px rgba(25,57,41,.09);
+  }
+  .manager-bottom-nav[hidden]{display:none!important}
+  .manager-nav-item{
+    width:100%;min-height:48px;flex:none;display:flex;flex-direction:row;
+    justify-content:flex-start;align-items:center;gap:13px;
+    padding:0 14px;border-radius:12px;text-align:left;
+    color:#65766b;transition:background .16s ease,color .16s ease,transform .16s ease;
+  }
+  .manager-nav-item span{width:24px;flex:none;font-size:19px;line-height:1;text-align:center}
+  .manager-nav-item small{font-size:13px;font-weight:750;letter-spacing:.05px}
+  .manager-nav-item.active{background:#e8f2e9;color:#176247;box-shadow:inset 3px 0 #c5a35b}
+  .manager-nav-item:hover{background:#f0f5ef;color:#174e39}
+  .manager-logout{margin:34px 0 0 auto}
+
+  /* Рабочий стол «Сегодня» */
+  .today-overview{padding:24px;border-radius:22px}
+  .today-overview-head h2{font-size:23px}
+  .today-overview-head p{font-size:13px}
+  .today-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+  .today-stat{padding:18px;border-radius:17px}
+  .today-stat span{font-size:12px}
+  .today-stat b{font-size:34px}
+  .today-stat small{font-size:10px}
+  .today-attention{padding:14px 16px}
+  .today-attention b{font-size:13px}
+  .today-attention small{font-size:11px}
+  .today-list-heading{margin-top:30px}
+  .today-list-heading h2{font-size:21px}
+  .today-staff-list{padding:5px 22px}
+  .today-staff-row{padding:18px 4px;align-items:center}
+  .today-staff-name{font-size:14px}
+  .today-staff-detail{font-size:12px}
+  .today-staff-times{font-size:11px}
+  .today-status{font-size:11px;padding:8px 12px}
+
+  /* Табель */
+  #managerTimesheet .report-filters{max-width:620px;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px}
+  #managerTimesheet .report-filters label{font-size:12px}
+  #managerTimesheet .report-filters input{min-height:44px;font-size:14px}
+  #managerTimesheet .report-card{padding:18px 20px}
+  #managerTimesheet .report-list{padding:6px 22px}
+  #managerTimesheet .report-list .staff-row{padding:16px 2px}
+  #managerTimesheet .timesheet-card{padding:18px;overflow:hidden}
+  #managerTimesheet .timesheet-table-wrap{overflow-x:auto!important}
+  #managerTimesheet .timesheet{font-size:12px!important}
+  #managerTimesheet .timesheet th{font-size:11px!important;padding:13px 10px!important}
+  #managerTimesheet .timesheet td{font-size:12px!important;padding:13px 10px!important}
+  #managerTimesheet .timesheet td b{font-size:12px}
+  #managerTimesheet .timesheet td small{font-size:10px}
+
+  /* График: широкая календарная сетка и двухколоночные формы */
+  .schedule-overview,.employees-overview,.corrections-overview,.payroll-overview{padding:24px 26px;border-radius:22px}
+  .schedule-overview h2,.employees-overview h2,.corrections-overview h2,.payroll-overview h2{font-size:27px}
+  .schedule-overview p,.employees-overview p,.corrections-overview p,.payroll-overview p{font-size:13px;max-width:650px}
+  .schedule-insights,.employees-stats{max-width:650px;gap:12px}
+  .schedule-insight,.employees-stat{padding:13px 15px}
+  .schedule-insight span,.employees-stat span{font-size:11px}
+  .schedule-insight b,.employees-stat b{font-size:25px}
+  #managerSchedule .calendar-toolbar{display:flex;gap:9px;padding:13px}
+  #managerSchedule .calendar-range{width:auto;margin:0 12px 0 0;gap:7px}
+  #managerSchedule .calendar-range button{min-width:84px;font-size:12px}
+  #managerSchedule .calendar-toolbar>.secondary{min-width:48px}
+  #managerSchedule .schedule-calendar{gap:7px;padding:13px}
+  #managerSchedule .calendar-day{min-height:145px;padding:9px 7px;border-radius:12px}
+  #managerSchedule .schedule-calendar.month-view .calendar-day{min-height:125px}
+  #managerSchedule .calendar-day>header{flex-direction:row;justify-content:space-between;align-items:center;padding:0 2px 8px}
+  #managerSchedule .calendar-day>header b{width:28px;height:28px;font-size:13px}
+  #managerSchedule .calendar-day>header span{font-size:10px}
+  #managerSchedule .calendar-shift{padding:6px 7px;border-radius:7px}
+  #managerSchedule .calendar-shift b{font-size:10px}
+  #managerSchedule .calendar-shift span{font-size:9px}
+  #managerSchedule .calendar-more{font-size:9px}
+  #managerSchedule .schedule-card{padding:20px}
+  #managerSchedule .schedule-form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  #managerSchedule .schedule-card label{font-size:12px}
+  #managerSchedule .schedule-card input,#managerSchedule .schedule-card select{min-height:44px;font-size:14px}
+  #managerSchedule .weekday-picks{grid-template-columns:repeat(7,minmax(0,1fr))}
+  #managerSchedule .manual-shift-actions{max-width:460px}
+  #managerSchedule #dayStatusList{margin-top:12px}
+
+  /* Сотрудники: создание слева, список команды справа */
+  #managerEmployees{display:grid;grid-template-columns:minmax(320px,.78fr) minmax(0,1.22fr);gap:0 24px;align-items:start}
+  #managerEmployees .employees-overview{grid-column:1/-1}
+  #managerEmployees .employees-section-title:nth-of-type(1){grid-column:1}
+  #managerEmployees .employee-create-card{grid-column:1;grid-row:3}
+  #managerEmployees .employees-section-title:nth-of-type(2){grid-column:2;grid-row:2}
+  #managerEmployees .employee-admin-list{grid-column:2;grid-row:3;min-height:160px;padding:8px 20px}
+  #managerEmployees .employee-create-card{padding:20px}
+  #managerEmployees .employee-create-card label{font-size:12px}
+  #managerEmployees .employee-create-card input{min-height:45px;font-size:14px}
+
+  /* Правки: выбор/события слева, форма/аудит справа */
+  #managerCorrections{display:grid;grid-template-columns:minmax(280px,.8fr) minmax(360px,1.2fr);gap:0 24px;align-items:start}
+  #managerCorrections .corrections-overview{grid-column:1/-1}
+  #managerCorrections .corrections-section-title:nth-of-type(1){grid-column:1;grid-row:2}
+  #managerCorrections .corrections-filter-card{grid-column:1;grid-row:3}
+  #managerCorrections .corrections-section-title:nth-of-type(2){grid-column:1;grid-row:4}
+  #managerCorrections .corrections-events-card{grid-column:1;grid-row:5}
+  #managerCorrections .corrections-section-title:nth-of-type(3){grid-column:2;grid-row:2}
+  #managerCorrections .corrections-edit-card{grid-column:2;grid-row:3/6}
+  #managerCorrections .corrections-section-title:nth-of-type(4){grid-column:1/-1;grid-row:6}
+  #managerCorrections .corrections-audit-card{grid-column:1/-1;grid-row:7}
+  #managerCorrections .correction-card,#managerCorrections .corrections-events-card,#managerCorrections .corrections-audit-card{padding:19px}
+  #managerCorrections label{font-size:12px}
+  #managerCorrections input:not([type=hidden]),#managerCorrections select{min-height:44px;font-size:14px}
+  #managerCorrections textarea{font-size:14px}
+
+  /* Зарплата: настройки и история рядом; расчёт на всю ширину */
+  #managerPayroll{display:grid;grid-template-columns:minmax(320px,.85fr) minmax(360px,1.15fr);gap:0 24px;align-items:start}
+  #managerPayroll .payroll-overview{grid-column:1/-1}
+  #managerPayroll .payroll-section-title:nth-of-type(1){grid-column:1;grid-row:2}
+  #managerPayroll .payroll-settings-card{grid-column:1;grid-row:3}
+  #managerPayroll .payroll-section-title:nth-of-type(2){grid-column:2;grid-row:2}
+  #managerPayroll .payroll-history-card{grid-column:2;grid-row:3}
+  #managerPayroll .payroll-section-title:nth-of-type(3){grid-column:1/-1;grid-row:4}
+  #managerPayroll .payroll-calc-card{grid-column:1/-1;grid-row:5}
+  #managerPayroll .payroll-section-title:nth-of-type(4){grid-column:1/-1;grid-row:6}
+  #managerPayroll .payroll-summary-card{grid-column:1/-1;grid-row:7}
+  #managerPayroll .payroll-section-title:nth-of-type(5){grid-column:1/-1;grid-row:8}
+  #managerPayroll .payroll-details-card{grid-column:1/-1;grid-row:9}
+  #managerPayroll .payroll-settings-card,#managerPayroll .payroll-calc-card{padding:20px}
+  #managerPayroll .payroll-settings-card label{font-size:12px}
+  #managerPayroll .payroll-settings-card input:not([type=checkbox]),#managerPayroll .payroll-settings-card select{min-height:44px;font-size:14px}
+  #managerPayroll .payroll-table-wrap{overflow-x:auto}
+  #managerPayroll .payroll-table{min-width:900px;font-size:12px}
+  #managerPayroll .payroll-table th,#managerPayroll .payroll-table td{padding:12px 10px}
+}
+@media(min-width:1000px) and (max-width:1250px){
+  .app:has(#managerView:not([hidden])) main{margin-left:250px;padding-left:24px;padding-right:24px}
+  .manager-bottom-nav{left:14px;width:210px}
+  #managerSchedule .calendar-day{min-height:118px}
+  #managerSchedule .calendar-shift b{font-size:9px}
+}
+@media(min-width:1000px) and (prefers-reduced-motion:reduce){
+  .manager-nav-item{transition:none}
+}
