@@ -1,3 +1,9 @@
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
 // Подключение Supabase. Publishable key предназначен для клиентского приложения.
 // Безопасность данных обеспечивается RLS-политиками в базе.
 const SUPABASE_URL = "https://lyuyylmejmukcdgnugdg.supabase.co";
