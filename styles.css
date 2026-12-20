@@ -731,3 +731,31 @@ label{color:#40564a;font-size:12px;font-weight:700}
  .employee-admin-list{padding:4px 11px}
  .employee-admin-list .staff-row{gap:7px}
 }
+
+
+/* Правки — защищённый журнал операций */
+.corrections-overview{position:relative;overflow:hidden;padding:19px;margin:0 0 18px;border:1px solid #dce8da;border-radius:21px;background:linear-gradient(145deg,#fffefa 0%,#edf5eb 100%);box-shadow:var(--shadow-card)}
+.corrections-overview:after{content:"✦";position:absolute;right:17px;top:10px;font-size:43px;color:#d9c58f;opacity:.5}
+.corrections-kicker{font-size:9px;font-weight:850;letter-spacing:1.4px;color:#819184}
+.corrections-overview h2{margin:5px 0 4px;font-size:23px;letter-spacing:-.6px;color:#204b39}
+.corrections-overview p{margin:0;color:#7a897e;font-size:11px;line-height:1.55;max-width:330px}
+.corrections-security{display:flex;align-items:center;gap:10px;margin-top:15px;padding:11px 12px;border:1px solid #dce8da;border-radius:13px;background:#ffffffc9}
+.corrections-security>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#e8f2e8;font-size:16px}
+.corrections-security b,.corrections-security small{display:block}
+.corrections-security b{color:#315b43;font-size:11px}
+.corrections-security small{margin-top:3px;color:#829087;font-size:9px;line-height:1.4}
+.corrections-section-title{display:flex;align-items:center;gap:8px;margin-top:21px}
+.corrections-section-title:before{content:"";width:4px;height:17px;border-radius:5px;background:#c5a35b}
+#managerCorrections .correction-card,#managerCorrections .corrections-events-card,#managerCorrections .corrections-audit-card{padding:15px;border:1px solid #e2eae0;border-radius:17px;background:#fff;box-shadow:0 5px 17px rgba(25,57,41,.04)}
+#managerCorrections label{display:block;margin:9px 0;color:#536458;font-size:11px;font-weight:700}
+#managerCorrections input:not([type=hidden]),#managerCorrections select,#managerCorrections textarea{width:100%;margin-top:6px;padding:11px 12px;border:1px solid #e0e7df;border-radius:11px;background:#fbfdfb;color:#294c38;font-size:14px}
+#managerCorrections input:focus,#managerCorrections select:focus,#managerCorrections textarea:focus{border-color:#9bbda0;outline:0;box-shadow:0 0 0 3px #dcebdd}
+#managerCorrections textarea{resize:vertical;min-height:82px}
+#managerCorrections .correction-subtitle{margin:17px 0 8px;font-size:12px}
+#managerCorrections #correctionSaveBtn{min-height:45px;margin-top:7px}
+#managerCorrections #correctionCancelBtn{display:block;margin:9px auto 0}
+#managerCorrections .hint{font-size:10px;line-height:1.5;color:#829087;margin-bottom:1px}
+#managerCorrections #correctionEvents>*,#managerCorrections #correctionAudit>*{border-bottom:1px solid #edf1eb}
+#managerCorrections #correctionEvents>*:last-child,#managerCorrections #correctionAudit>*:last-child{border-bottom:0}
+#managerCorrections .corrections-events-card,#managerCorrections .corrections-audit-card{padding:5px 14px}
+@media(max-width:600px){.corrections-overview{padding:16px;border-radius:18px}#managerCorrections .correction-card,#managerCorrections .corrections-events-card,#managerCorrections .corrections-audit-card{padding:12px}#managerCorrections input:not([type=hidden]),#managerCorrections select,#managerCorrections textarea{font-size:16px}}
