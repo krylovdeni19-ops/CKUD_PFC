@@ -365,6 +365,12 @@ function renderScheduleCalendar(){
   const total=calendarDays===30?42:calendarDays;
   const days=Array.from({length:total},(_,i)=>addDays(range.from,i));
   const active=allEmployeeProfiles.filter(p=>p.is_active);
+  const fromKey=localDateInput(days[0]),toKey=localDateInput(days[days.length-1]);
+  const periodShifts=calendarShifts.filter(s=>s.shift_date>=fromKey&&s.shift_date<=toKey);
+  const scheduledPeople=new Set(periodShifts.map(s=>s.employee_id)).size;
+  const manualCount=periodShifts.filter(s=>s.shift_source!=='generated').length;
+  const insights=$('scheduleInsights');
+  if(insights)insights.innerHTML=`<div class="schedule-insight"><span>Смен в периоде</span><b>${periodShifts.length}</b></div><div class="schedule-insight"><span>Сотрудников</span><b>${scheduledPeople}</b></div><div class="schedule-insight"><span>Вручную</span><b>${manualCount}</b></div>`;
   const grouped=new Map();
   calendarShifts.forEach(s=>{if(!grouped.has(s.shift_date))grouped.set(s.shift_date,[]);grouped.get(s.shift_date).push(s);});
   let personDays=0;
