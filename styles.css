@@ -632,3 +632,23 @@ label{color:#40564a;font-size:12px;font-weight:700}
 .today-status.on{background:#e3f3e7;color:#176b43}.today-status.done{background:#eaf0f6;color:#53677b}.today-status.expected{background:#edf3fb;color:#58718e}.today-status.missing,.today-status.absent{background:#fff0df;color:#a35c25}.today-status.off,.today-status.timeoff{background:#f0f3ed;color:#788477}.today-status.sick{background:#f8eaea;color:#a64e4e}
 .today-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px 12px}.today-empty span{font-size:27px}.today-empty b{margin-top:7px;color:#34533f;font-size:13px}.today-empty small{margin-top:4px;color:#8a978c;font-size:10px}
 @media(max-width:390px){.today-overview{padding:15px}.today-stat{padding:11px}.today-stat b{font-size:24px}.today-status{font-size:8px;padding:6px 7px}.today-staff-list{padding-left:11px;padding-right:11px}}
+
+
+/* Профессиональная детализация табеля — единая компактная таблица */
+.timesheet-card{padding:14px 12px 12px;background:linear-gradient(180deg,#fffefa,#ffffff);border:1px solid #e3ebe1;box-shadow:0 7px 22px rgba(25,57,41,.045)}
+.timesheet-table-wrap{margin-top:0!important;overflow:hidden!important;border:1px solid #e7eee5;border-radius:13px;background:#fff}
+.timesheet{width:100%!important;min-width:0!important;table-layout:fixed!important;border-collapse:separate!important;border-spacing:0!important;font-size:10px!important}
+.timesheet thead{display:table-header-group!important}.timesheet tbody{display:table-row-group!important}
+.timesheet tr{display:table-row!important;background:#fff!important}.timesheet tbody tr:nth-child(even){background:#fbfdf9!important}
+.timesheet th{padding:9px 4px!important;background:#edf4eb!important;color:#496452!important;font-size:9px!important;font-weight:800!important;line-height:1.2!important;text-align:left!important;border-bottom:1px solid #dfe9dc!important}
+.timesheet td{display:table-cell!important;padding:9px 4px!important;color:#30483a!important;font-size:10px!important;line-height:1.25!important;text-align:left!important;vertical-align:middle!important;border-bottom:1px solid #edf1eb!important;overflow-wrap:anywhere!important;white-space:normal!important}
+.timesheet tbody tr:last-child td{border-bottom:0!important}
+.timesheet th:nth-child(1),.timesheet td:nth-child(1){width:23%}.timesheet th:nth-child(2),.timesheet td:nth-child(2){width:18%}.timesheet th:nth-child(3),.timesheet td:nth-child(3){width:18%}.timesheet th:nth-child(4),.timesheet td:nth-child(4){width:20%}.timesheet th:nth-child(5),.timesheet td:nth-child(5){width:21%}
+.timesheet td b{display:block;color:#284b39;font-size:10px;font-weight:800;line-height:1.25}.timesheet td small{display:block;margin-top:4px;color:#87948a;font-size:8px;line-height:1.25}.timesheet td .ts-name{color:#66796b;font-size:9px;font-weight:650}
+.timesheet td .report-status{display:inline-flex;max-width:100%;padding:4px 5px;font-size:8px;line-height:1.1;white-space:normal}.timesheet td .ts-deviation{color:#a46b32}.timesheet td:first-child .ts-date{font-size:10px}
+@media(max-width:600px){.timesheet{display:table!important;width:100%!important;min-width:0!important;table-layout:fixed!important}.timesheet thead{display:table-header-group!important}.timesheet tbody{display:table-row-group!important}.timesheet tr{display:table-row!important;grid-template:none!important;padding:0!important;border:0!important;border-radius:0!important}.timesheet th,.timesheet td{display:table-cell!important;padding:8px 3px!important;font-size:9px!important}.timesheet th{font-size:8px!important}.timesheet td b{font-size:9px}.timesheet td small{font-size:8px}.timesheet td:before{display:none!important;content:none!important}.timesheet td .report-status{font-size:7px;padding:4px}}
+@media(max-width:370px){.timesheet th,.timesheet td{padding-left:2px!important;padding-right:2px!important}.timesheet th{font-size:7px!important}.timesheet td b{font-size:8px}.timesheet td small{font-size:7px}}
+.report-filters{padding:12px;background:#fff;border:1px solid #e5ece2;border-radius:15px;box-shadow:0 4px 15px rgba(25,57,41,.035)}
+.report-card{border:1px solid #e3ebe1;background:linear-gradient(135deg,#fffefa,#f5f8f2);box-shadow:var(--shadow-card)}
+.report-list{padding:4px 15px;border:1px solid #e3ebe1}.report-list .staff-row{gap:10px}.report-list .staff-row small{font-size:10px;line-height:1.55}.report-list .staff-status{font-size:10px;padding:7px 9px;border-radius:10px;background:#eef5ed;color:#315d45}
+@media(max-width:600px){.report-filters{padding:10px;gap:8px}.report-filters input{min-width:0;font-size:13px}.timesheet-card{padding:10px 8px}}
