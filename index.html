@@ -176,7 +176,7 @@
         </div>
         <div class="section-title">История ставок</div>
         <div class="list-card" id="payTermsHistory"><div class="empty">Выберите сотрудника</div></div>
-        <div class="notice">Переработка пока рассчитывается по обычной часовой ставке. Отгулы и больничные не оплачиваются. Коэффициенты добавим отдельно, если понадобится.</div>
+        <div class="section-title">Расчёт зарплаты</div><div class="list-card schedule-card"><div class="report-filters"><label>С даты<input type="date" id="payrollFrom"></label><label>По дату<input type="date" id="payrollTo"></label></div><button class="primary full" id="payrollCalculateBtn">Рассчитать зарплату</button><p class="hint">Переработка оплачивается по обычной ставке. Неоплачиваемый обед вычитается из факта. Отгулы и больничные не оплачиваются. Открытая смена предварительная.</p></div><div class="section-title">Итог по сотрудникам</div><div class="list-card" id="payrollSummary"><div class="empty">Выберите период и нажмите «Рассчитать зарплату»</div></div><div class="section-title">По дням</div><div class="list-card" id="payrollDetails"><div class="empty">Расчёт ещё не выполнен</div></div>
       </div>
 
       <button class="text-button manager-logout" id="managerLogout">Выйти из режима руководителя</button>
@@ -199,6 +199,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-28"></script>
+<script src="app.js?v=20261220-29"></script>
 </body>
 </html>
