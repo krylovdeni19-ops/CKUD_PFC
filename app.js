@@ -972,8 +972,6 @@ $("correctionCancelBtn").addEventListener("click", resetCorrectionForm);
 const legacySaveScheduleButton = $("saveScheduleBtn");
 if (legacySaveScheduleButton) legacySaveScheduleButton.addEventListener("click", () => saveSchedule().catch(e => toast(e.message)));
 $("exportXlsxBtn").addEventListener("click", exportExcel);
-$("reportFrom").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
-$("reportTo").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
 $("exportBtn").addEventListener("click", () => {
   const names = new Map(reportProfiles.map(p => [p.id, p.full_name]));
   const rows = [["Сотрудник", "Событие", "Дата", "Время"]];
