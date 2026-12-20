@@ -548,6 +548,11 @@ async function saveAttendanceCorrection() {
 
 function renderEmployeeAdmin() {
   const host = $("employeeAdminList");
+  const total=allEmployeeProfiles.length;
+  const active=allEmployeeProfiles.filter(p=>p.is_active).length;
+  const withLogin=allEmployeeProfiles.filter(p=>!!p.username).length;
+  const stats=$("employeeStats");
+  if(stats)stats.innerHTML=`<div class="employees-stat"><span>Всего</span><b>${total}</b></div><div class="employees-stat"><span>Активны</span><b>${active}</b></div><div class="employees-stat"><span>С доступом</span><b>${withLogin}</b></div>`;
   if (!allEmployeeProfiles.length) {
     host.innerHTML = '<div class="empty">Сотрудников пока нет</div>';
     return;
