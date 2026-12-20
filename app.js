@@ -93,33 +93,42 @@ async function loadProfile(user) {
   return data;
 }
 async function loadEmployeeView() {
-  const { start, end } = localDayBounds();
-  const { data, error } = await db
-    .from("attendance_events")
-    .select("id, event_type, occurred_at")
-    .eq("user_id", currentUser.id)
-    .order("occurred_at", { ascending: false })
-    .limit(50);
-  if (error) throw error;
-  const history = data || [];
-  todayEvents = history.filter(e => e.occurred_at >= start && e.occurred_at < end);
-  const last = history[0];
-  const onShift = last?.event_type === "check_in";
-  $("employeeName").textContent = currentProfile.full_name;
-  $("statusPill").textContent = onShift ? "На смене" : "Не на смене";
-  $("statusPill").classList.toggle("on", onShift);
-  $("heroStatus").textContent = onShift ? "На работе" : "Не на работе";
-  $("heroTime").textContent = onShift ? formatTime(last.occurred_at) : "—";
-  $("heroCaption").textContent = onShift
-    ? "Смена началась. Не забудьте отметить уход."
-    : "Отметьтесь у входа, чтобы начать смену";
-  const firstIn = [...todayEvents].reverse().find(e => e.event_type === "check_in");
-  const lastOut = todayEvents.find(e => e.event_type === "check_out");
-  $("arrivalTime").textContent = firstIn ? formatTime(firstIn.occurred_at) : "—:—";
-  $("departureTime").textContent = lastOut ? formatTime(lastOut.occurred_at) : "—:—";
-  $("historyList").innerHTML = history.length
-    ? history.map(e => `<div class="history-row"><div><b>${eventLabel(e.event_type)}</b><small>${formatDate(e.occurred_at)}</small></div><strong>${formatTime(e.occurred_at)}</strong></div>`).join("")
-    : '<div class="empty">Пока нет отметок</div>';
+  const now=new Date(),today=localDateInput(now),monthStart=new Date(now.getFullYear(),now.getMonth(),1),from=localDateInput(monthStart);
+  const until=localDateInput(addDays(now,14));
+  const [eventsResult,shiftsResult]=await Promise.all([
+    db.from("attendance_events").select("id,event_type,occurred_at").eq("user_id",currentUser.id).gte("occurred_at",new Date(monthStart.getTime()-86400000).toISOString()).order("occurred_at",{ascending:true}),
+    db.from("employee_shifts").select("id,shift_date,start_time,end_time,break_minutes").eq("employee_id",currentUser.id).gte("shift_date",from).lte("shift_date",until).order("shift_date")
+  ]);
+  if(eventsResult.error)throw eventsResult.error;if(shiftsResult.error)throw shiftsResult.error;
+  const history=eventsResult.data||[],shifts=shiftsResult.data||[];
+  const {start,end}=localDayBounds();todayEvents=history.filter(e=>e.occurred_at>=start&&e.occurred_at<end);
+  const last=history[history.length-1],onShift=last?.event_type==="check_in";
+  $("employeeName").textContent=currentProfile.full_name;
+  $("statusPill").textContent=onShift?"На смене":"Не на смене";$("statusPill").classList.toggle("on",onShift);
+  $("heroStatus").textContent=onShift?"На работе":"Не на работе";$("heroTime").textContent=onShift?formatTime(last.occurred_at):"—";
+  $("heroCaption").textContent=onShift?"Смена открыта. Не забудьте отметить уход.":"Отметьтесь у входа, чтобы начать смену";
+  const firstIn=todayEvents.find(e=>e.event_type==="check_in"),lastOut=[...todayEvents].reverse().find(e=>e.event_type==="check_out");
+  $("arrivalTime").textContent=firstIn?formatTime(firstIn.occurred_at):"—:—";$("departureTime").textContent=lastOut?formatTime(lastOut.occurred_at):"—:—";
+  const upcoming=shifts.filter(s=>s.shift_date>=today&&s.shift_date+"T"+s.start_time>today+"T"+now.toTimeString().slice(0,8)).sort((a,b)=>(a.shift_date+a.start_time).localeCompare(b.shift_date+b.start_time));
+  const next=upcoming[0];
+  $("employeeNextShift").innerHTML=next?`<b>${formatDate(next.shift_date+"T12:00:00")}</b><strong>${next.start_time.slice(0,5)}–${next.end_time.slice(0,5)}</strong>`:'<span class="empty">Следующая смена пока не назначена</span>';
+  const weekEnd=localDateInput(addDays(now,6)),week=shifts.filter(s=>s.shift_date>=today&&s.shift_date<=weekEnd);
+  $("employeeWeekSchedule").innerHTML=week.length?week.map(s=>`<div class="employee-week-row"><span>${new Intl.DateTimeFormat("ru-RU",{weekday:"short",day:"numeric",month:"short"}).format(new Date(s.shift_date+"T12:00:00"))}</span><b>${s.start_time.slice(0,5)}–${s.end_time.slice(0,5)}</b></div>`).join(""):'<div class="empty">На ближайшие 7 дней смен нет</div>';
+  const shiftByDay=new Map();for(const s of shifts){if(s.shift_date>=from&&s.shift_date<=today){if(!shiftByDay.has(s.shift_date))shiftByDay.set(s.shift_date,[]);shiftByDay.get(s.shift_date).push(s);}}
+  const eventsByDay=new Map();let open=null,totalMinutes=0;
+  for(const e of history){const d=localDateInput(new Date(e.occurred_at));if(e.event_type==="check_in"){open=e;if(!eventsByDay.has(d))eventsByDay.set(d,[]);eventsByDay.get(d).push({in:e,out:null});}else if(open){const st=new Date(open.occurred_at),en=new Date(e.occurred_at);totalMinutes+=Math.max(0,Math.round((en-st)/60000));const day=localDateInput(st),arr=eventsByDay.get(day)||[];const pair=[...arr].reverse().find(x=>x.in.id===open.id);if(pair)pair.out=e;open=null;}}
+  if(open)totalMinutes+=Math.max(0,Math.round((now-new Date(open.occurred_at))/60000));
+  const minsFmt=n=>Math.floor(n/60)+" ч "+String(n%60).padStart(2,"0")+" мин";
+  let lateCount=0,earlyCount=0;const deviations=[];
+  for(const [day,dayShifts] of shiftByDay){const pairs=eventsByDay.get(day)||[];for(const s of dayShifts){const planStart=new Date(day+"T"+s.start_time),planEnd=new Date(day+"T"+s.end_time),pair=pairs.find(x=>x.in&&!x._used);if(pair)pair._used=true;
+    const arrival=pair?new Date(pair.in.occurred_at):null,departure=pair?.out?new Date(pair.out.occurred_at):null;
+    const late=arrival?Math.max(0,Math.round((arrival-planStart)/60000)):0,early=departure?Math.max(0,Math.round((planEnd-departure)/60000)):0;
+    if(late>=15){lateCount++;deviations.push({day,label:"Опоздание",minutes:late});}
+    if(early>=15){earlyCount++;deviations.push({day,label:"Ранний уход",minutes:early});}
+  }}
+  $("employeeMonthHours").textContent=minsFmt(totalMinutes);$("employeeLateCount").textContent=lateCount;$("employeeEarlyCount").textContent=earlyCount;
+  $("employeeDeviationHistory").innerHTML=deviations.length?deviations.sort((a,b)=>b.day.localeCompare(a.day)).map(d=>`<div class="employee-week-row"><span>${formatDate(d.day+"T12:00:00")} · ${d.label}</span><b>${minsFmt(d.minutes)}</b></div>`).join(""):'<div class="empty">Опозданий и ранних уходов нет</div>';
+  $("historyList").innerHTML=history.length?[...history].reverse().slice(0,20).map(e=>`<div class="history-row"><div><b>${eventLabel(e.event_type)}</b><small>${formatDate(e.occurred_at)}</small></div><strong>${formatTime(e.occurred_at)}</strong></div>`).join(""):'<div class="empty">В этом месяце отметок пока нет</div>';
   show("employeeView");
 }
 async function loadManagerView() {
