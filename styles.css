@@ -224,3 +224,7 @@ button,a{-webkit-tap-highlight-color:transparent}
   .schedule-day{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 48px;gap:3px}
   .weekday-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Настройки оплаты */
+.pay-checkbox{display:flex;align-items:center;gap:10px;padding:12px 0}.pay-checkbox input{width:20px;height:20px;margin:0}.manager-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:390px){.manager-nav-item small{font-size:8px}.manager-nav-item span{font-size:19px}}
