@@ -12,10 +12,11 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, 
   auth: {
     // Сохраняем вход на этом устройстве после закрытия Safari/вкладки.
     persistSession: true,
-    // Обновляем токен автоматически, пока пользователь пользуется системой.
+    // Явное постоянное хранилище для установленного веб-приложения iOS.
+    storage: window.localStorage,
+    storageKey: "ckud-pfc-auth-v1",
     autoRefreshToken: true,
-    detectSessionInUrl: true,
-    storage: window.localStorage
+    detectSessionInUrl: false
   }
 });
 
@@ -784,8 +785,19 @@ $("exportBtn").addEventListener("click", () => {
   try {
     const { data, error } = await db.auth.getSession();
     if (error) throw error;
-    if (data.session?.user) await openAccount(data.session.user);
+    if (data.session?.user) {
+      try {
+        await openAccount(data.session.user);
+      } catch (accountError) {
+        console.error("Сессия восстановлена, но не удалось открыть профиль:", accountError);
+        toast("Вход сохранён, но профиль не загрузился: " + (accountError.message || "ошибка доступа к данным"));
+      }
+    } else {
+      show("loginView");
+    }
   } catch (error) {
-    toast("Ошибка подключения: " + (error.message || "проверьте настройки проекта"));
+    console.error("Не удалось восстановить сессию:", error);
+    show("loginView");
+    toast("Не удалось восстановить вход: " + (error.message || "ошибка хранилища"));
   }
 })();
