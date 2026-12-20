@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-nav1">
+  <link rel="stylesheet" href="styles.css?v=20261220-today1">
 </head>
 <body>
 <div class="app">
@@ -60,7 +60,14 @@
           <div class="today-stats"><div class="today-stat primary-stat"><span>На работе</span><b id="workingCount">0</b><small>открытые смены</small></div><div class="today-stat"><span>По графику</span><b id="scheduledCount">0</b><small>запланировано</small></div><div class="today-stat"><span>Ожидаются</span><b id="expectedCount">0</b><small>время выхода ещё не наступило</small></div><div class="today-stat"><span>Завершили</span><b id="finishedCount">0</b><small>смены закрыты</small></div></div>
           <div class="today-attention" id="todayAttention"><span class="today-attention-dot calm"></span><span><b>Загрузка сводки…</b><small>Проверяем отметки и график</small></span></div></div>
         <div class="today-list-heading"><div><h2>Команда</h2><p>Статус, план и фактические отметки</p></div><span id="offCount" class="today-off-count">0 выходных</span></div>
-        <div class="list-card today-staff-list" id="staffList"></div>
+        <div class="today-filter-bar" role="group" aria-label="Фильтр сотрудников">
+          <button type="button" class="active" data-today-filter="all">Все</button>
+          <button type="button" data-today-filter="on">На работе</button>
+          <button type="button" data-today-filter="missing">Внимание</button>
+          <button type="button" data-today-filter="expected">Ожидаются</button>
+          <button type="button" data-today-filter="done">Завершили</button>
+          <button type="button" data-today-filter="off">Выходные</button>
+        </div><div class="list-card today-staff-list" id="staffList"></div>
       </div>
 
       <div id="managerTimesheet" class="manager-page" data-manager-page="timesheet" hidden>
@@ -239,6 +246,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-gantt2"></script>
+<script src="app.js?v=20261220-today2"></script>
 </body>
 </html>
