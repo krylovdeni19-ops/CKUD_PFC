@@ -794,8 +794,24 @@ async function createEmployee() {
     button.textContent = "Добавить сотрудника";
   }
 }
-function exportExcel() {
-  if (!window.XLSX) return toast("Не удалось загрузить модуль Excel. Проверьте интернет и обновите страницу.");
+let xlsxLoadPromise = null;
+function loadXlsx() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!xlsxLoadPromise) {
+    xlsxLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error("Модуль Excel не загрузился."));
+      script.onerror = () => reject(new Error("Не удалось загрузить модуль Excel. Проверьте интернет."));
+      document.head.appendChild(script);
+    }).catch(error => { xlsxLoadPromise = null; throw error; });
+  }
+  return xlsxLoadPromise;
+}
+async function exportExcel() {
+  let XLSX;
+  try { XLSX = await loadXlsx(); }
+  catch (error) { return toast(error.message || "Не удалось загрузить модуль Excel."); }
   const names = new Map(reportProfiles.map(p => [p.id, p.full_name]));
   const attendanceRows = [["Сотрудник", "Событие", "Дата", "Время"]];
   managerEvents.forEach(e => attendanceRows.push([
