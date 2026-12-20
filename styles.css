@@ -121,3 +121,33 @@ main{padding:22px 18px 30px}
 .calendar-shift:last-child{border-bottom:0}
 .calendar-shift small{grid-column:1/-1;color:#8993a2;font-size:10px}
 @media(max-width:390px){.schedule-form-grid{gap:7px}}
+
+/* Календарная сетка в стиле календаря iPhone */
+.schedule-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calendar-weekday{font-size:10px;text-align:center;color:#7b8493;font-weight:750;padding:5px 0}
+.calendar-day{min-width:0;min-height:88px;padding:6px 4px;border-radius:10px;overflow:hidden}
+.calendar-day>header{display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 0 5px;border:0;font-size:11px}
+.calendar-day>header b{width:25px;height:25px;display:grid;place-items:center;border-radius:50%;font-size:12px}
+.calendar-day>header span{font-size:9px;line-height:1;color:#245fe8}
+.calendar-day.is-today>header b{background:#245fe8;color:#fff}
+.calendar-day.outside-month{opacity:.35;background:#f7f8fa}
+.calendar-day-shifts{display:grid;gap:3px}
+.calendar-shift{display:block;min-width:0;padding:3px 4px;margin:0;border:0;border-radius:5px;background:#eaf1ff;font-size:9px;line-height:1.2;overflow:hidden}
+.calendar-shift b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px}
+.calendar-shift span{display:block;color:#52627d;font-size:8px;margin-top:2px}
+.calendar-more{display:block;font-size:8px;color:#667286;padding:1px 3px}
+.calendar-empty{font-size:10px;color:#c0c6d0;text-align:center}
+.schedule-calendar.month-view .calendar-day{min-height:82px}
+.schedule-calendar.week-view .calendar-day{min-height:115px;padding:8px 5px}
+.schedule-calendar.week-view .calendar-shift{padding:5px;font-size:10px}
+.schedule-calendar.week-view .calendar-shift b{font-size:10px}
+@media(max-width:390px){
+ .schedule-calendar{gap:3px}
+ .calendar-day{min-height:76px;padding:5px 2px}
+ .schedule-calendar.month-view .calendar-day{min-height:72px}
+ .calendar-day>header b{width:22px;height:22px;font-size:11px}
+ .calendar-day>header span{font-size:8px}
+ .calendar-shift{padding:3px 2px}
+ .calendar-shift b{font-size:8px}
+ .calendar-shift span{font-size:7px}
+}
