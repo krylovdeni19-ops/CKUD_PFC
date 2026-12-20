@@ -329,8 +329,37 @@ function renderEmployeeAdmin() {
   host.innerHTML = allEmployeeProfiles.map(p => `
     <div class="staff-row">
       <div><b>${escapeHtml(p.full_name)}</b><small>${p.is_active ? "Активен" : "Отключён"}${p.username ? " · Логин: " + escapeHtml(p.username) : " · Логин не назначен"}</small></div>
-      <button class="secondary employee-toggle" data-id="${p.id}" data-active="${p.is_active ? "1" : "0"}">${p.is_active ? "Отключить" : "Включить"}</button>
+      <div class="employee-actions">
+        ${!p.username ? `<button class="secondary employee-assign-login" data-id="${p.id}" data-name="${escapeHtml(p.full_name)}">Назначить логин</button>` : ""}
+        <button class="secondary employee-toggle" data-id="${p.id}" data-active="${p.is_active ? "1" : "0"}">${p.is_active ? "Отключить" : "Включить"}</button>
+      </div>
     </div>`).join("");
+  host.querySelectorAll(".employee-assign-login").forEach(button => {
+    button.addEventListener("click", async () => {
+      const username = prompt("Введите логин для сотрудника " + button.dataset.name + " (латиница, 3–24 символа):");
+      if (username === null) return;
+      const normalized = username.trim().toLowerCase();
+      if (!/^[a-z0-9._-]{3,24}$/.test(normalized)) {
+        toast("Логин: 3–24 символа, только латинские буквы, цифры, точка, дефис и _.");
+        return;
+      }
+      button.disabled = true;
+      try {
+        const { data: sessionData } = await db.auth.getSession();
+        const { data, error } = await db.functions.invoke("migrate-employee-login", {
+          body: { employee_id: button.dataset.id, username: normalized },
+          headers: { Authorization: "Bearer " + sessionData.session.access_token }
+        });
+        if (error) throw error;
+        if (data?.error) throw new Error(data.error);
+        toast("Логин " + normalized + " назначен. История отметок сохранена.");
+        await loadManagerView();
+      } catch (error) {
+        toast(error.message || "Не удалось назначить логин.");
+        button.disabled = false;
+      }
+    });
+  });
   host.querySelectorAll(".employee-toggle").forEach(button => {
     button.addEventListener("click", async () => {
       button.disabled = true;
