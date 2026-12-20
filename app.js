@@ -790,10 +790,15 @@ $("exportBtn").addEventListener("click", () => {
   URL.revokeObjectURL(a.href);
 });
 (async function init() {
+  const hint = $("loginHint");
+  if (hint) hint.textContent = "Проверка сохранённого входа… (версия диагностики 21)";
   try {
+    const rawBefore = window.localStorage.getItem("ckud-pfc-auth-v1");
+    if (hint) hint.textContent = "Хранилище: " + (rawBefore ? "данные найдены" : "данных нет") + ". Проверяем сессию…";
     const { data, error } = await db.auth.getSession();
     if (error) throw error;
     if (data.session?.user) {
+      if (hint) hint.textContent = "Сессия найдена. Загружаем профиль…";
       try {
         await openAccount(data.session.user);
       } catch (accountError) {
@@ -803,6 +808,9 @@ $("exportBtn").addEventListener("click", () => {
     } else {
       show("loginView");
       const storedAuth = window.localStorage.getItem("ckud-pfc-auth-v1");
+      if (hint) hint.textContent = storedAuth
+        ? "Диагностика: данные авторизации есть, но Supabase не восстановил сессию."
+        : "Диагностика: iPhone не сохранил данные авторизации. Версия 21.";
       console.info("СКУД auth diagnostic on startup", {
         sessionReturned: false,
         storageEntryExists: !!storedAuth,
