@@ -168,3 +168,5 @@ main{padding:22px 18px 30px}
 .status-closed{background:#e5f7eb;color:#18713b;border:1px solid #b9e6c8}
 .status-absent{background:#fde8e7;color:#b42318;border:1px solid #f4c7c3}
 .status-neutral{background:#eef1f5;color:#596579;border:1px solid #dce2ea}
+
+.status-excused{background:#e8efff;color:#2856a8;border:1px solid #cbd9ff}.status-pending{background:#fff4d9;color:#94620c;border:1px solid #f1dfaa}.absence-card{margin-bottom:16px}.absence-card select,.absence-card input{display:block;width:100%;margin-top:7px;border:1px solid #dce1e9;border-radius:12px;padding:12px;font:inherit;font-size:15px;background:#fff;color:#172033}.absence-entry{padding:10px 0;border-bottom:1px solid #edf0f4;font-size:12px}.absence-entry small{display:block;color:#788396;margin-top:3px}.timesheet{min-width:560px}
