@@ -269,7 +269,14 @@ async function loadScheduleData(){
   ]);
   if(pr.error)throw pr.error;if(sr.error)throw sr.error;
   schedulePatterns=pr.data||[];calendarShifts=sr.data||[];
-  renderScheduleEditor();renderScheduleCalendar();
+  renderScheduleEditor();
+  const manualSelect=$("manualShiftEmployee");
+  if(manualSelect){
+    const previous=manualSelect.value;
+    manualSelect.innerHTML=allEmployeeProfiles.filter(p=>p.is_active).map(p=>`<option value="${p.id}">${escapeHtml(p.full_name)}</option>`).join("");
+    if(previous&&allEmployeeProfiles.some(p=>p.id===previous&&p.is_active))manualSelect.value=previous;
+  }
+  renderScheduleCalendar();
 }
 function renderScheduleEditor(){
   const select=$("scheduleEmployee");if(!select)return;
@@ -326,6 +333,74 @@ async function generateSchedule(){
     if(error)throw error;toast("Создано смен: "+data);await loadScheduleData();
   }finally{button.disabled=false;}
 }
+function resetManualShiftForm(){
+  $("manualShiftId").value="";
+  $("manualShiftHeading").textContent="Добавить смену";
+  $("saveManualShift").textContent="Добавить смену";
+  $("deleteManualShift").hidden=true;
+  $("cancelShiftEdit").hidden=true;
+  $("manualShiftDate").value=localDateInput();
+  $("manualShiftStart").value="09:00";
+  $("manualShiftEnd").value="18:00";
+  $("manualShiftBreak").value="0";
+  $("manualShiftNote").value="";
+}
+function openManualShiftForm(dateValue){
+  if(dateValue)$("manualShiftDate").value=dateValue;
+  $("manualShiftId").value="";
+  $("manualShiftHeading").textContent="Добавить смену";
+  $("saveManualShift").textContent="Добавить смену";
+  $("deleteManualShift").hidden=true;
+  $("cancelShiftEdit").hidden=false;
+  $("manualShiftFormAnchor").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function editManualShift(shiftId){
+  const shift=calendarShifts.find(s=>s.id===shiftId);
+  if(!shift)return;
+  $("manualShiftId").value=shift.id;
+  $("manualShiftEmployee").value=shift.employee_id;
+  $("manualShiftDate").value=shift.shift_date;
+  $("manualShiftStart").value=shift.start_time.slice(0,5);
+  $("manualShiftEnd").value=shift.end_time.slice(0,5);
+  $("manualShiftBreak").value=shift.break_minutes||0;
+  $("manualShiftNote").value=shift.note||"";
+  $("manualShiftHeading").textContent="Изменить смену";
+  $("saveManualShift").textContent="Сохранить изменения";
+  $("deleteManualShift").hidden=false;
+  $("cancelShiftEdit").hidden=false;
+  $("manualShiftFormAnchor").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function saveManualShift(){
+  const id=$("manualShiftId").value,employeeId=$("manualShiftEmployee").value;
+  const date=$("manualShiftDate").value,start=$("manualShiftStart").value,end=$("manualShiftEnd").value;
+  const breakMinutes=Number($("manualShiftBreak").value||0),note=$("manualShiftNote").value.trim();
+  if(!employeeId||!date||!start||!end)throw new Error("Заполните сотрудника, дату и время смены.");
+  if(start>=end)throw new Error("Окончание смены должно быть позже начала.");
+  const [sh,sm]=start.split(":").map(Number),[eh,em]=end.split(":").map(Number);
+  const duration=eh*60+em-(sh*60+sm);
+  if(!Number.isInteger(breakMinutes)||breakMinutes<0||breakMinutes>600||breakMinutes>duration)throw new Error("Проверьте продолжительность перерыва.");
+  const payload={employee_id:employeeId,shift_date:date,start_time:start,end_time:end,break_minutes:breakMinutes,note:note||null,shift_source:"manual",pattern_id:null};
+  const button=$("saveManualShift");button.disabled=true;
+  try{
+    const result=id
+      ?await db.from("employee_shifts").update(payload).eq("id",id)
+      :await db.from("employee_shifts").insert({...payload,created_by:currentUser.id});
+    if(result.error)throw result.error;
+    toast(id?"Смена обновлена.":"Смена добавлена.");
+    resetManualShiftForm();
+    await loadScheduleData();
+  }finally{button.disabled=false;}
+}
+async function deleteManualShift(){
+  const id=$("manualShiftId").value;
+  if(!id)return;
+  if(!confirm("Удалить эту смену из графика?"))return;
+  const {error}=await db.from("employee_shifts").delete().eq("id",id);
+  if(error)throw error;
+  toast("Смена удалена.");
+  resetManualShiftForm();
+  await loadScheduleData();
+}
 function calendarRange(){
   if(calendarDays===30){
     const first=new Date(calendarStart.getFullYear(),calendarStart.getMonth(),1);
@@ -361,10 +436,10 @@ function renderScheduleCalendar(){
     const visibleCount=calendarDays===30?3:99;
     const shiftItems=shifts.slice(0,visibleCount).map(s=>{
       const p=active.find(x=>x.id===s.employee_id);if(!p)return "";
-      return `<div class="calendar-shift"><b>${escapeHtml(p.full_name)}</b><span>${s.start_time.slice(0,5)}</span></div>`;
+      return `<button type="button" class="calendar-shift calendar-shift-button" data-shift-id="${s.id}" aria-label="Изменить смену ${escapeHtml(p.full_name)}"><b>${escapeHtml(p.full_name)}</b><span>${s.start_time.slice(0,5)}${s.shift_source==="generated"?" · шаблон":""}</span></button>`;
     }).join("");
     const more=shifts.length>visibleCount?`<small class="calendar-more">+${shifts.length-visibleCount} ещё</small>`:"";
-    return `<section class="calendar-day ${outside?"outside-month":""} ${today?"is-today":""}">
+    return `<section class="calendar-day ${outside?"outside-month":""} ${today?"is-today":""}" data-calendar-date="${key}">
       <header><b>${day.getDate()}</b><span>${people.size?people.size+" чел.":""}</span></header>
       <div class="calendar-day-shifts">${shiftItems||""}${more}</div>
       ${calendarDays!==30&&shifts.length===0?'<div class="calendar-empty">—</div>':""}
@@ -694,6 +769,16 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
+$("manualShiftEmployee").addEventListener("change",()=>{});
+$("saveManualShift").addEventListener("click",()=>saveManualShift().catch(e=>toast(e.message)));
+$("deleteManualShift").addEventListener("click",()=>deleteManualShift().catch(e=>toast(e.message)));
+$("cancelShiftEdit").addEventListener("click",resetManualShiftForm);
+$("scheduleCalendar").addEventListener("click",event=>{
+  const shiftButton=event.target.closest("[data-shift-id]");
+  if(shiftButton){editManualShift(shiftButton.dataset.shiftId);return;}
+  const day=event.target.closest("[data-calendar-date]");
+  if(day)openManualShiftForm(day.dataset.calendarDate);
+});
 $("scheduleType").addEventListener("change",updatePatternFields);
 $("savePatternBtn").addEventListener("click",()=>saveSchedulePattern().catch(e=>toast(e.message)));
 $("generateScheduleBtn").addEventListener("click",()=>generateSchedule().catch(e=>toast(e.message)));
