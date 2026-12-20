@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-schedule1">
+  <link rel="stylesheet" href="styles.css?v=20261220-employees1">
 </head>
 <body>
 <div class="app">
@@ -152,15 +152,25 @@
       </div>
 
       <div id="managerEmployees" class="manager-page" data-manager-page="employees" hidden>
-        <div class="section-title">Добавить сотрудника</div>
-        <div class="list-card employee-admin">
+        <div class="employees-overview">
+          <div class="employees-overview-kicker">УПРАВЛЕНИЕ КОМАНДОЙ</div>
+          <h2>Сотрудники</h2>
+          <p>Добавление сотрудников, доступ к системе и управление активностью.</p>
+          <div class="employees-stats" id="employeeStats">
+            <div class="employees-stat"><span>Всего</span><b>—</b></div>
+            <div class="employees-stat"><span>Активны</span><b>—</b></div>
+            <div class="employees-stat"><span>С доступом</span><b>—</b></div>
+          </div>
+        </div>
+        <div class="section-title employees-section-title">Новый сотрудник</div>
+        <div class="list-card employee-admin employee-create-card">
           <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
           <label>Логин для входа<input id="newEmployeeUsername" type="text" placeholder="Например, ivanov" autocomplete="off" autocapitalize="none"></label>
           <label>Временный пароль<input id="newEmployeePassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password"></label>
-          <button class="primary full" id="createEmployeeBtn">Добавить сотрудника</button>
-          <p class="hint">Передайте сотруднику логин и временный пароль. Электронная почта не нужна.</p>
+          <button class="primary full" id="createEmployeeBtn">＋ Добавить сотрудника</button>
+          <p class="hint">После добавления передайте сотруднику логин и временный пароль. Электронная почта не нужна.</p>
         </div>
-        <div class="section-title">Список сотрудников</div>
+        <div class="section-title employees-section-title">Команда</div>
         <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
       </div>
       <div id="managerPayroll" class="manager-page" data-manager-page="payroll" hidden>
@@ -198,6 +208,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-schedule1"></script>
+<script src="app.js?v=20261220-employees1"></script>
 </body>
 </html>
