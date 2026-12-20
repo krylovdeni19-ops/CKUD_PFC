@@ -1,3 +1,5 @@
+const diagnosticHint = document.getElementById("loginHint");
+if (diagnosticHint) diagnosticHint.textContent = "JavaScript запустился. Проверяем восстановление сессии…";
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
