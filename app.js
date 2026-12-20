@@ -769,7 +769,8 @@ $("correctionEmployee").addEventListener("change", () => { resetCorrectionForm()
 $("correctionDate").addEventListener("change", () => { resetCorrectionForm(); loadCorrectionDay().catch(e => toast(e.message)); });
 $("correctionSaveBtn").addEventListener("click", () => saveAttendanceCorrection().catch(e => toast(e.message)));
 $("correctionCancelBtn").addEventListener("click", resetCorrectionForm);
-$("saveScheduleBtn").addEventListener("click", () => saveSchedule().catch(e => toast(e.message)));
+const legacySaveScheduleButton = $("saveScheduleBtn");
+if (legacySaveScheduleButton) legacySaveScheduleButton.addEventListener("click", () => saveSchedule().catch(e => toast(e.message)));
 $("exportXlsxBtn").addEventListener("click", exportExcel);
 $("reportFrom").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
 $("reportTo").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
