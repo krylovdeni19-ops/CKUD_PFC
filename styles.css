@@ -88,3 +88,14 @@ main{padding:22px 18px 30px}
  .manager-nav-item small{font-size:9px}
  .schedule-day{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr) 58px;gap:4px}
 }
+
+/* Корректировки отметок */
+.manager-bottom-nav{grid-template-columns:repeat(5,1fr)}
+.correction-card{padding:12px 15px}
+.correction-card select,.correction-card input,.correction-card textarea{display:block;width:100%;margin-top:7px;border:1px solid #dce1e9;border-radius:12px;padding:12px;font:inherit;font-size:15px;background:#fff;color:#172033}
+.correction-card textarea{resize:vertical;min-height:82px}
+.correction-subtitle{margin:18px 0 8px;font-size:14px}
+.correction-row{gap:8px}
+.correction-edit{flex-shrink:0}
+#correctionCancelBtn{margin:8px auto 0}
+@media(max-width:390px){.manager-nav-item small{font-size:8px}.manager-nav-item span{font-size:20px}}
