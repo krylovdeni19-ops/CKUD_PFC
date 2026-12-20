@@ -149,104 +149,65 @@ async function loadManagerView() {
 }
 
 async function loadReport() {
-  const fromValue = $("reportFrom").value;
-  const toValue = $("reportTo").value;
-  if (!fromValue || !toValue || fromValue > toValue) {
-    toast("Проверьте даты отчёта.");
-    return;
+  const from=$("reportFrom").value,to=$("reportTo").value;
+  if(!from||!to||from>to){toast("Проверьте даты отчёта.");return;}
+  const start=new Date(from+"T00:00:00"),end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);
+  const fetchStart=new Date(start);fetchStart.setDate(fetchStart.getDate()-1);
+  const [er,sr]=await Promise.all([
+    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",fetchStart.toISOString()).lt("occurred_at",end.toISOString()).order("occurred_at",{ascending:true}),
+    db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes").gte("shift_date",from).lte("shift_date",to)
+  ]);
+  if(er.error)throw er.error;if(sr.error)throw sr.error;
+  reportEvents=er.data||[];managerEvents=reportEvents.filter(e=>new Date(e.occurred_at)>=start&&new Date(e.occurred_at)<end);
+  const eventsByUser=new Map();
+  for(const e of reportEvents){if(!eventsByUser.has(e.user_id))eventsByUser.set(e.user_id,[]);eventsByUser.get(e.user_id).push(e);}
+  const plans=new Map(),facts=new Map(),key=(id,d)=>id+":"+d;
+  const mins=(a,b)=>Math.max(0,Math.round((b-a)/60000));
+  const totals=new Map(reportProfiles.map(p=>[p.id,{planned:0,minutes:0,shifts:0,late:0,early:0,absence:0,open:false,diff:0}]));
+  for(const s of(sr.data||[])){
+    const st=new Date(s.shift_date+"T"+s.start_time),en=new Date(s.shift_date+"T"+s.end_time),k=key(s.employee_id,s.shift_date);
+    if(!plans.has(k))plans.set(k,{planned:0,starts:[],ends:[],count:0});
+    const p=plans.get(k);p.planned+=Math.max(0,mins(st,en)-Number(s.break_minutes||0));p.starts.push(st);p.ends.push(en);p.count++;
   }
-  const startDate = new Date(fromValue + "T00:00:00");
-  const endDate = new Date(toValue + "T00:00:00");
-  endDate.setDate(endDate.getDate() + 1);
-  const fetchStart = new Date(startDate);
-  fetchStart.setDate(fetchStart.getDate() - 1);
-  const { data, error } = await db.from("attendance_events")
-    .select("id, user_id, event_type, occurred_at")
-    .gte("occurred_at", fetchStart.toISOString()).lt("occurred_at", endDate.toISOString())
-    .order("occurred_at", { ascending: true });
-  if (error) throw error;
-
-  reportEvents = data || [];
-  managerEvents = reportEvents.filter(e => {
-    const d = new Date(e.occurred_at);
-    return d >= startDate && d < endDate;
-  });
-  const { data: scheduleData, error: scheduleError } = await db
-    .from("employee_schedules")
-    .select("employee_id, weekday, is_working, start_time, end_time, break_minutes");
-  if (scheduleError) throw scheduleError;
-  scheduleRows = scheduleData || [];
-  const schedules = new Map(scheduleRows.map(s => [s.employee_id + ":" + s.weekday, s]));
-  const totals = new Map(reportProfiles.map(p => [p.id, { minutes: 0, shifts: 0, late: 0, open: false, days: 0 }]));
-  const dailyRows = [];
-  const byUser = new Map();
-  for (const e of reportEvents) {
-    if (!byUser.has(e.user_id)) byUser.set(e.user_id, []);
-    byUser.get(e.user_id).push(e);
-  }
-  const fmt = mins => Math.floor(mins / 60) + " ч " + String(mins % 60).padStart(2, "0") + " мин";
-  for (const p of reportProfiles) {
-    const events = byUser.get(p.id) || [];
-    let openIn = null;
-    const shiftsByDate = new Map();
-    for (const e of events) {
-      if (e.event_type === "check_in") {
-        openIn = e;
-      } else if (openIn) {
-        const start = new Date(openIn.occurred_at);
-        const finish = new Date(e.occurred_at);
-        const dayKey = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-");
-        if (start >= startDate && start < endDate) {
-          const mins = Math.max(0, Math.round((finish - start) / 60000));
-          const current = shiftsByDate.get(dayKey) || { minutes: 0, firstIn: start, shifts: 0, open: false };
-          current.minutes += mins;
-          current.shifts += 1;
-          shiftsByDate.set(dayKey, current);
-          const total = totals.get(p.id);
+  for(const p of reportProfiles){
+    let open=null;
+    for(const e of(eventsByUser.get(p.id)||[])){
+      if(e.event_type==="check_in")open=e;
+      else if(open){
+        const st=new Date(open.occurred_at),en=new Date(e.occurred_at),d=localDateInput(st);
+        if(st>=start&&st<end){
+          const k=key(p.id,d);if(!facts.has(k))facts.set(k,{minutes:0,first:st,last:en,count:0,open:false});
+          const f=facts.get(k);f.minutes+=mins(st,en);if(st<f.first)f.first=st;if(en>f.last)f.last=en;f.count++;
         }
-        openIn = null;
+        open=null;
       }
     }
-    if (openIn) {
-      const start = new Date(openIn.occurred_at);
-      if (start >= startDate && start < endDate) {
-        const dayKey = [start.getFullYear(), String(start.getMonth()+1).padStart(2,"0"), String(start.getDate()).padStart(2,"0")].join("-");
-        const mins = Math.max(0, Math.round((new Date() - start) / 60000));
-        shiftsByDate.set(dayKey, { minutes: mins, firstIn: start, shifts: 0, open: true });
-        totals.get(p.id).open = true;
+    if(open){
+      const st=new Date(open.occurred_at);
+      if(st>=start&&st<end){
+        const k=key(p.id,localDateInput(st));if(!facts.has(k))facts.set(k,{minutes:0,first:st,last:null,count:0,open:true});
+        const f=facts.get(k);f.minutes+=mins(st,new Date());f.open=true;
       }
-    }
-    for (const [dayKey, day] of shiftsByDate) {
-      const weekday = new Date(dayKey + "T12:00:00").getDay();
-      const plan = schedules.get(p.id + ":" + weekday);
-      // Перерыв вычитается один раз за день из фактически отмеченного времени.
-      const breakDeduction = plan?.is_working ? Math.min(Number(plan.break_minutes || 0), day.minutes) : 0;
-      day.minutes = Math.max(0, day.minutes - breakDeduction);
-      totals.get(p.id).minutes += day.minutes;
-      totals.get(p.id).days += 1;
-      let late = 0;
-      if (plan?.is_working && plan.start_time) {
-        const [h, m] = plan.start_time.split(":").map(Number);
-        const planned = new Date(dayKey + "T00:00:00");
-        planned.setHours(h, m, 0, 0);
-        late = Math.max(0, Math.round((day.firstIn - planned) / 60000));
-        totals.get(p.id).late += late;
-      }
-      dailyRows.push({ name: p.full_name, date: dayKey, minutes: day.minutes, shifts: day.shifts, late, open: day.open });
     }
   }
-  reportTotals = totals;
-  $("reportSummary").textContent = fromValue === toValue ? "За " + fromValue : "За период " + fromValue + " — " + toValue;
-  $("reportList").innerHTML = reportProfiles.length ? reportProfiles.map(p => {
-    const t = totals.get(p.id);
-    return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${t.shifts} завершённых смен · опоздание ${t.late} мин</small></div><span class="staff-status">${fmt(t.minutes)}${t.open ? " · смена открыта" : ""}</span></div>`;
-  }).join("") : '<div class="empty">Нет сотрудников</div>';
-  const rows = dailyRows.sort((a,b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
-  $("timesheetTable").innerHTML = rows.length ? `
-    <table class="timesheet">
-      <thead><tr><th>Дата</th><th>Сотрудник</th><th>Часы</th><th>Опозд.</th><th>Статус</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td>${formatDate(r.date + "T12:00:00")}</td><td>${escapeHtml(r.name)}</td><td>${fmt(r.minutes)}</td><td>${r.late ? r.late + " мин" : "—"}</td><td>${r.open ? "Открыта" : "Закрыта"}</td></tr>`).join("")}</tbody>
-    </table>` : '<div class="empty">За выбранный период отметок нет</div>';
+  const fmt=n=>{const v=Math.abs(n);return(n<0?"−":"")+Math.floor(v/60)+" ч "+String(v%60).padStart(2,"0")+" мин";};
+  const rows=[];
+  for(const k of new Set([...plans.keys(),...facts.keys()])){
+    const [id,date]=k.split(":"),p=plans.get(k)||{planned:0,starts:[],ends:[],count:0},f=facts.get(k)||{minutes:0,first:null,last:null,count:0,open:false},t=totals.get(id);
+    if(!t)continue;
+    const late=p.starts.length&&f.first?Math.max(0,mins(new Date(Math.min(...p.starts)),f.first)):0;
+    const early=p.ends.length&&f.last?Math.max(0,mins(f.last,new Date(Math.max(...p.ends)))):0;
+    const absent=p.count>0&&f.count===0&&!f.open;
+    t.planned+=p.planned;t.minutes+=f.minutes;t.shifts+=f.count;t.late+=late;t.early+=early;t.absence+=absent?1:0;t.open=t.open||f.open;t.diff+=f.minutes-p.planned;
+    rows.push({id,date,name:reportProfiles.find(x=>x.id===id)?.full_name||"—",planned:p.planned,minutes:f.minutes,late,early,absent,open:f.open});
+  }
+  reportTotals=totals;
+  $("reportSummary").textContent=from===to?"За "+from:"За период "+from+" — "+to;
+  $("reportList").innerHTML=reportProfiles.length?reportProfiles.map(p=>{
+    const t=totals.get(p.id);return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>План: ${fmt(t.planned)} · Факт: ${fmt(t.minutes)}<br>Опоздание: ${t.late} мин · Ранний уход: ${t.early} мин · Пропуски: ${t.absence}</small></div><span class="staff-status">${t.diff>=0?"+":""}${fmt(t.diff)}${t.open?" · смена открыта":""}</span></div>`;
+  }).join(""):'<div class="empty">Нет сотрудников</div>';
+  rows.sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
+  $("timesheetTable").innerHTML=rows.length?`<table class="timesheet"><thead><tr><th>Дата</th><th>Сотрудник</th><th>План</th><th>Факт</th><th>Разница</th><th>Опозд.</th><th>Ранний уход</th><th>Статус</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${formatDate(r.date+"T12:00:00")}</td><td>${escapeHtml(r.name)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.minutes)}</td><td>${r.minutes-r.planned>=0?"+":""}${fmt(r.minutes-r.planned)}</td><td>${r.late?r.late+" мин":"—"}</td><td>${r.early?r.early+" мин":"—"}</td><td>${r.absent?"Нет явки":r.open?"Открыта":r.planned?"Закрыта":"Вне графика"}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">За выбранный период смен и отметок нет</div>';
   renderScheduleEditor();
 }
 
