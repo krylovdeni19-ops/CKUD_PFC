@@ -24,6 +24,10 @@ let reportProfiles = [];
 let allEmployeeProfiles = [];
 let reportTotals = new Map();
 let scheduleRows = [];
+let schedulePatterns = [];
+let calendarShifts = [];
+let calendarDays = 7;
+let calendarStart = new Date();
 const WEEKDAYS = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 
 function toast(msg) {
@@ -109,6 +113,8 @@ async function loadManagerView() {
   if (eventsResult.error) throw eventsResult.error;
   allEmployeeProfiles = profilesResult.data || [];
   managerProfiles = allEmployeeProfiles.filter(p => p.is_active);
+  await loadScheduleData();
+  setScheduleDefaults();
   managerEvents = eventsResult.data || [];
   const latestByUser = new Map();
   for (const e of managerEvents) latestByUser.set(e.user_id, e);
@@ -244,84 +250,103 @@ async function loadReport() {
   renderScheduleEditor();
 }
 
-function renderScheduleEditor() {
-  const select = $("scheduleEmployee");
-  if (!select) return;
-  const selected = select.value;
-  select.innerHTML = allEmployeeProfiles.map(p => `<option value="${p.id}">${escapeHtml(p.full_name)}${p.is_active ? "" : " (отключён)"}</option>`).join("");
-  if (selected && allEmployeeProfiles.some(p => p.id === selected)) select.value = selected;
-  const employeeId = select.value;
-  const grid = $("scheduleGrid");
-  if (!employeeId) {
-    grid.innerHTML = '<div class="empty">Сначала добавьте сотрудника</div>';
-    return;
-  }
-  grid.innerHTML = WEEKDAYS.map((day, weekday) => {
-    const row = scheduleRows.find(s => s.employee_id === employeeId && s.weekday === weekday);
-    const working = row ? row.is_working : weekday >= 1 && weekday <= 5;
-    return `<div class="schedule-day">
-      <label class="day-check"><input type="checkbox" class="schedule-working" data-day="${weekday}" ${working ? "checked" : ""}><span>${day}</span></label>
-      <input type="time" class="schedule-start" data-day="${weekday}" value="${row?.start_time?.slice(0,5) || "09:00"}" aria-label="Начало">
-      <input type="time" class="schedule-end" data-day="${weekday}" value="${row?.end_time?.slice(0,5) || "18:00"}" aria-label="Окончание">
-      <input type="number" class="schedule-break" data-day="${weekday}" min="0" max="600" step="5" value="${row?.break_minutes ?? 60}" aria-label="Перерыв, минут">
-    </div>`;
+function localDateInput(date = new Date()) {
+  const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");
+  return `${y}-${m}-${d}`;
+}
+function addDays(date,amount){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()+amount);return d;}
+function setScheduleDefaults(){
+  const today=localDateInput();
+  ["patternFrom","generateFrom"].forEach(id=>{if(!$(id).value)$(id).value=today;});
+  if(!$("generateTo").value)$("generateTo").value=localDateInput(addDays(new Date(),6));
+  if(!$("cycleAnchor").value)$("cycleAnchor").value=today;
+  calendarStart=new Date();
+}
+async function loadScheduleData(){
+  const [pr,sr]=await Promise.all([
+    db.from("employee_schedule_patterns").select("*"),
+    db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes,note,shift_source").order("shift_date")
+  ]);
+  if(pr.error)throw pr.error;if(sr.error)throw sr.error;
+  schedulePatterns=pr.data||[];calendarShifts=sr.data||[];
+  renderScheduleEditor();renderScheduleCalendar();
+}
+function renderScheduleEditor(){
+  const select=$("scheduleEmployee");if(!select)return;
+  const selected=select.value;
+  select.innerHTML=allEmployeeProfiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name)}${p.is_active?"":" (отключён)"}</option>`).join("");
+  if(selected&&allEmployeeProfiles.some(p=>p.id===selected))select.value=selected;
+  const pattern=schedulePatterns.find(p=>p.employee_id===select.value&&p.is_active);
+  if(!pattern){updatePatternFields();return;}
+  $("scheduleType").value=pattern.schedule_type;
+  $("patternStart").value=pattern.default_start_time?.slice(0,5)||"09:00";
+  $("patternEnd").value=pattern.default_end_time?.slice(0,5)||"18:00";
+  $("patternBreak").value=pattern.default_break_minutes??0;
+  $("patternFrom").value=pattern.effective_from||localDateInput();
+  $("patternTo").value=pattern.effective_to||"";
+  $("cycleAnchor").value=pattern.cycle_anchor_date||localDateInput();
+  document.querySelectorAll("#scheduleWeekdays input").forEach(i=>i.checked=(pattern.work_weekdays||[1,2,3,4,5]).includes(Number(i.value)));
+  updatePatternFields();
+}
+function updatePatternFields(){
+  const type=$("scheduleType").value;
+  $("scheduleWeekdays").hidden=type!=="5_2";
+  $("scheduleCycle").hidden=!["2_2","3_3"].includes(type);
+  $("scheduleTimes").hidden=type==="flexible";
+}
+async function saveSchedulePattern(){
+  const employeeId=$("scheduleEmployee").value,type=$("scheduleType").value;
+  if(!employeeId)throw new Error("Выберите сотрудника.");
+  const from=$("patternFrom").value||localDateInput(),to=$("patternTo").value||null;
+  if(to&&to<from)throw new Error("Дата окончания не может быть раньше даты начала.");
+  const start=$("patternStart").value,end=$("patternEnd").value,br=Number($("patternBreak").value||0);
+  if(type!=="flexible"&&(!start||!end||start>=end))throw new Error("Проверьте время начала и окончания смены.");
+  if(!Number.isInteger(br)||br<0||br>600)throw new Error("Перерыв должен быть от 0 до 600 минут.");
+  const weekdays=[...document.querySelectorAll("#scheduleWeekdays input:checked")].map(x=>Number(x.value));
+  if(type==="5_2"&&!weekdays.length)throw new Error("Выберите хотя бы один рабочий день.");
+  const existing=schedulePatterns.find(p=>p.employee_id===employeeId&&p.is_active);
+  const payload={employee_id:employeeId,schedule_type:type,work_weekdays:type==="5_2"?weekdays:null,
+    cycle_work_days:type==="2_2"?2:type==="3_3"?3:null,cycle_rest_days:type==="2_2"?2:type==="3_3"?3:null,
+    cycle_anchor_date:["2_2","3_3"].includes(type)?$("cycleAnchor").value:null,
+    default_start_time:type==="flexible"?null:start,default_end_time:type==="flexible"?null:end,
+    default_break_minutes:br,effective_from:from,effective_to:to,is_active:true};
+  const button=$("savePatternBtn");button.disabled=true;
+  try{
+    const result=existing?await db.from("employee_schedule_patterns").update(payload).eq("id",existing.id):await db.from("employee_schedule_patterns").insert(payload);
+    if(result.error)throw result.error;
+    toast("Шаблон графика сохранён.");await loadScheduleData();
+  }finally{button.disabled=false;}
+}
+async function generateSchedule(){
+  const employeeId=$("scheduleEmployee").value,from=$("generateFrom").value,to=$("generateTo").value;
+  if(!employeeId||!from||!to||to<from)throw new Error("Выберите сотрудника и корректный период.");
+  const button=$("generateScheduleBtn");button.disabled=true;
+  try{
+    const {data,error}=await db.rpc("generate_employee_shifts",{p_employee_id:employeeId,p_from_date:from,p_to_date:to});
+    if(error)throw error;toast("Создано смен: "+data);await loadScheduleData();
+  }finally{button.disabled=false;}
+}
+function renderScheduleCalendar(){
+  const host=$("scheduleCalendar");if(!host)return;
+  const days=Array.from({length:calendarDays},(_,i)=>addDays(calendarStart,i));
+  const active=allEmployeeProfiles.filter(p=>p.is_active),grouped=new Map();
+  calendarShifts.forEach(s=>{if(!grouped.has(s.shift_date))grouped.set(s.shift_date,[]);grouped.get(s.shift_date).push(s);});
+  let personDays=0;
+  host.innerHTML=days.map(day=>{
+    const key=localDateInput(day),shifts=grouped.get(key)||[],people=new Set(shifts.map(s=>s.employee_id));personDays+=people.size;
+    const cards=shifts.map(s=>{const p=active.find(x=>x.id===s.employee_id);if(!p)return "";
+      return `<div class="calendar-shift"><b>${escapeHtml(p.full_name)}</b><span>${s.start_time.slice(0,5)}–${s.end_time.slice(0,5)}</span><small>${s.shift_source==="generated"?"По шаблону":"Вручную"}</small></div>`;
+    }).join("");
+    return `<section class="calendar-day"><header><b>${new Intl.DateTimeFormat("ru-RU",{weekday:"short",day:"numeric",month:"short"}).format(day)}</b><span>${people.size} чел.</span></header>${cards||'<div class="empty">Смен нет</div>'}</section>`;
   }).join("");
+  $("calendarSummary").textContent=`${active.length} активных сотрудников · ${personDays} человеко-дней за период`;
+  document.querySelectorAll("[data-calendar-days]").forEach(b=>b.classList.toggle("active",Number(b.dataset.calendarDays)===calendarDays));
 }
-async function saveSchedule() {
-  const employeeId = $("scheduleEmployee")?.value;
-  if (!employeeId) return toast("Выберите сотрудника.");
-
-  // Читаем поля внутри редактора графика и проверяем их наличие,
-  // чтобы Safari не завершал сохранение ошибкой null.checked.
-  const grid = $("scheduleGrid");
-  if (!grid) return toast("Не найден блок графика. Обновите страницу.");
-
-  const rows = [];
-  for (const weekday of WEEKDAYS.keys()) {
-    const workingInput = grid.querySelector(`.schedule-working[data-day="${weekday}"]`);
-    const startInput = grid.querySelector(`.schedule-start[data-day="${weekday}"]`);
-    const endInput = grid.querySelector(`.schedule-end[data-day="${weekday}"]`);
-    const breakInput = grid.querySelector(`.schedule-break[data-day="${weekday}"]`);
-
-    if (!workingInput || !startInput || !endInput || !breakInput) {
-      throw new Error("Не удалось прочитать день " + WEEKDAYS[weekday] + ". Перезагрузите страницу и попробуйте снова.");
-    }
-
-    const working = workingInput.checked;
-    const start = startInput.value;
-    const end = endInput.value;
-    const breakMinutes = Number(breakInput.value || 0);
-
-    if (working && (!start || !end || start === end)) {
-      throw new Error("Проверьте время начала и окончания смены (" + WEEKDAYS[weekday] + ").");
-    }
-    if (!Number.isFinite(breakMinutes) || breakMinutes < 0 || breakMinutes > 600) {
-      throw new Error("Перерыв должен быть от 0 до 600 минут (" + WEEKDAYS[weekday] + ").");
-    }
-    rows.push({
-      employee_id: employeeId,
-      weekday,
-      is_working: working,
-      start_time: working ? start : null,
-      end_time: working ? end : null,
-      break_minutes: breakMinutes
-    });
-  }
-
-  const button = $("saveScheduleBtn");
-  button.disabled = true;
-  try {
-    const { error } = await db.from("employee_schedules").upsert(rows, { onConflict: "employee_id,weekday" });
-    if (error) throw error;
-    toast("График сохранён.");
-    await loadReport();
-  } catch (error) {
-    toast(error.message || "Не удалось сохранить график.");
-  } finally {
-    button.disabled = false;
-  }
+async function refreshScheduleCalendar(){
+  const from=localDateInput(calendarStart),to=localDateInput(addDays(calendarStart,calendarDays-1));
+  const {data,error}=await db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes,note,shift_source").gte("shift_date",from).lte("shift_date",to).order("shift_date");
+  if(error)throw error;calendarShifts=data||[];renderScheduleCalendar();
 }
-
 
 function localDateInput(date = new Date()) {
   const y = date.getFullYear();
@@ -635,6 +660,13 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
+$("scheduleType").addEventListener("change",updatePatternFields);
+$("savePatternBtn").addEventListener("click",()=>saveSchedulePattern().catch(e=>toast(e.message)));
+$("generateScheduleBtn").addEventListener("click",()=>generateSchedule().catch(e=>toast(e.message)));
+document.querySelectorAll("[data-calendar-days]").forEach(b=>b.addEventListener("click",()=>{calendarDays=Number(b.dataset.calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));}));
+$("calendarPrev").addEventListener("click",()=>{calendarStart=addDays(calendarStart,-calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));});
+$("calendarNext").addEventListener("click",()=>{calendarStart=addDays(calendarStart,calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));});
+$("calendarToday").addEventListener("click",()=>{calendarStart=new Date();refreshScheduleCalendar().catch(e=>toast(e.message));});
 $("correctionEmployee").addEventListener("change", () => { resetCorrectionForm(); loadCorrectionDay().catch(e => toast(e.message)); });
 $("correctionDate").addEventListener("change", () => { resetCorrectionForm(); loadCorrectionDay().catch(e => toast(e.message)); });
 $("correctionSaveBtn").addEventListener("click", () => saveAttendanceCorrection().catch(e => toast(e.message)));
