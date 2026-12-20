@@ -3,7 +3,7 @@ const APP_SHELL = [
   "./",
   "./manifest.webmanifest",
   "./styles.css?v=20261220-gantt2",
-  "./app.js?v=20261220-employee1"
+  "./app.js?v=20261220-gantt2"
 ];
 
 self.addEventListener("install", event => {
