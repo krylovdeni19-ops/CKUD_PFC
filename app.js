@@ -39,6 +39,7 @@ let calendarDays = 30;
 let scheduleViewMode = "calendar";
 let coverageSelectedDate = "";
 let scheduleDayStatuses = [];
+let coverageEvents = [];
 let managerPageDataLoaded = {};
 let calendarStart = new Date();
 let reportDayStatuses = [];
@@ -450,41 +451,75 @@ function renderScheduleCoverage(){
  else days=Array.from({length:calendarDays},(_,i)=>addDays(range.from,i));
  const keys=days.map(localDateInput);
  if(!keys.includes(coverageSelectedDate))coverageSelectedDate=keys.includes(localDateInput())?localDateInput():keys[0];
+ const WINDOW_START=9*60,WINDOW_END=21*60,WINDOW_LENGTH=WINDOW_END-WINDOW_START;
+ const eventsByPersonDay=new Map();
+ coverageEvents.forEach(e=>{const key=e.user_id+":"+localDateInput(new Date(e.occurred_at));if(!eventsByPersonDay.has(key))eventsByPersonDay.set(key,[]);eventsByPersonDay.get(key).push(e);});
+ const attendanceState=(employeeId,date,shift)=>{
+  const approved=scheduleDayStatuses.find(x=>x.employee_id===employeeId&&x.from_date<=date&&x.to_date>=date);
+  if(approved)return approved.status==="sick_leave"?"excused-sick":"excused-timeoff";
+  const ev=eventsByPersonDay.get(employeeId+":"+date)||[];
+  let checkIn=null,checkOut=null;
+  for(const e of ev){if(e.event_type==="check_in"&&!checkIn)checkIn=e;else if(e.event_type==="check_out"&&checkIn)checkOut=e;}
+  if(checkIn&&checkOut)return "worked";
+  if(checkIn)return "working";
+  const shiftEnd=new Date(date+"T"+shift.end_time);
+  if(shiftEnd<=new Date())return "missed";
+  return "planned";
+ };
  const dayInfo=date=>{
   const absent=new Set(scheduleDayStatuses.filter(x=>x.from_date<=date&&x.to_date>=date).map(x=>x.employee_id));
-  const shifts=calendarShifts.filter(s=>s.shift_date===date&&!absent.has(s.employee_id)&&active.some(p=>p.id===s.employee_id));
-  const start=7*60,end=24*60,points=new Set([start,end]);
-  shifts.forEach(s=>{points.add(Math.max(start,Math.min(end,coverageMinutes(s.start_time))));points.add(Math.max(start,Math.min(end,(coverageMinutes(s.end_time)<=coverageMinutes(s.start_time)?1440:coverageMinutes(s.end_time)))));});
+  const shifts=calendarShifts.filter(s=>s.shift_date===date&&active.some(p=>p.id===s.employee_id));
+  const covering=shifts.filter(s=>!absent.has(s.employee_id));
+  const points=new Set([WINDOW_START,WINDOW_END]);
+  covering.forEach(s=>{
+   const a=Math.max(WINDOW_START,Math.min(WINDOW_END,coverageMinutes(s.start_time)));
+   const rawEnd=coverageMinutes(s.end_time),b=Math.max(a,Math.min(WINDOW_END,rawEnd<=coverageMinutes(s.start_time)?1440:rawEnd));
+   points.add(a);points.add(b);
+  });
   const sorted=[...points].sort((a,b)=>a-b);let covered=0,gap=0,max=0;const segments=[];
-  for(let i=0;i<sorted.length-1;i++){const a=sorted[i],b=sorted[i+1];if(b<=a)continue;const people=new Set(shifts.filter(s=>coverageMinutes(s.start_time)<b&&coverageMinutes(s.end_time)>a).map(s=>s.employee_id));const count=people.size;max=Math.max(max,count);if(count)covered+=b-a;else gap+=b-a;segments.push({start:a,end:b,count});}
-  return{date,shifts,covered,gap,max,percent:Math.round(covered/1020*100),segments};
+  for(let i=0;i<sorted.length-1;i++){
+   const a=sorted[i],b=sorted[i+1];if(b<=a)continue;
+   const people=new Set(covering.filter(s=>coverageMinutes(s.start_time)<b&&(coverageMinutes(s.end_time)<=coverageMinutes(s.start_time)?1440:coverageMinutes(s.end_time))>a).map(s=>s.employee_id));
+   const count=people.size;max=Math.max(max,count);if(count)covered+=b-a;else gap+=b-a;segments.push({start:a,end:b,count});
+  }
+  return{date,shifts,covered,gap,max,percent:Math.round(covered/WINDOW_LENGTH*100),segments};
  };
  const all=days.map(d=>dayInfo(localDateInput(d))),selected=dayInfo(coverageSelectedDate);
  const totalGap=all.reduce((n,x)=>n+x.gap,0),problemDays=all.filter(x=>x.gap>0).length,totalCovered=all.reduce((n,x)=>n+x.covered,0);
  const fmtClock=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
- const tickValues=[7,10,13,16,19,22,24];const tickLabels=tickValues.map(h=>'<span style="left:'+((h*60-420)/1020*100)+'%">'+(h===24?"00:00":String(h).padStart(2,"0")+":00")+'</span>').join("");
+ const tickValues=[9,12,15,18,21],tickLabels=tickValues.map(h=>'<span style="left:'+((h*60-WINDOW_START)/WINDOW_LENGTH*100)+'%">'+String(h).padStart(2,"0")+':00</span>').join("");
  const selectedName=new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(new Date(coverageSelectedDate+"T12:00:00"));
  const employeeRows=active.map((p,index)=>{
   const own=selected.shifts.filter(s=>s.employee_id===p.id).sort((a,b)=>a.start_time.localeCompare(b.start_time));
-  const bars=own.map(s=>{const a=Math.max(420,coverageMinutes(s.start_time)),b=Math.min(1440,(coverageMinutes(s.end_time)<=coverageMinutes(s.start_time)?1440:coverageMinutes(s.end_time)));if(b<=a)return "";const left=(a-420)/1020*100,width=(b-a)/1020*100;return '<div class="gantt-shift gantt-person-'+(index%6)+'" style="left:'+left+'%;width:'+width+'%" title="'+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'"><b>'+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'</b>'+(s.note?'<small>'+escapeHtml(s.note)+'</small>':'')+'</div>';}).join("");
-  return '<div class="gantt-row"><div class="gantt-person">'+escapeHtml(p.full_name)+'</div><div class="gantt-track">'+[0,1,2,3,4,5,6].map(n=>'<i style="left:'+(n/6*100)+'%"></i>').join("")+bars+(own.length?"":'<span class="gantt-no-shift">Нет смены</span>')+'</div></div>';
+  const bars=own.map(s=>{
+   const rawStart=coverageMinutes(s.start_time),rawEnd=coverageMinutes(s.end_time);
+   const a=Math.max(WINDOW_START,rawStart),b=Math.min(WINDOW_END,rawEnd<=rawStart?1440:rawEnd);
+   if(b<=a)return "";
+   const state=attendanceState(p.id,coverageSelectedDate,s);
+   const left=(a-WINDOW_START)/WINDOW_LENGTH*100,width=(b-a)/WINDOW_LENGTH*100;
+   const labels={planned:"Запланирована",missed:"Не вышел",working:"На работе",worked:"Отработал", "excused-sick":"Больничный","excused-timeoff":"Согласованный выходной"};
+   return '<div class="gantt-shift gantt-state-'+state+'" style="left:'+left+'%;width:'+width+'%" title="'+labels[state]+' · '+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'"><b>'+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'</b></div>';
+  }).join("");
+  const hasAny=own.length>0;
+  const states=own.map(s=>attendanceState(p.id,coverageSelectedDate,s));
+  const label=states.includes("worked")?"Отработал":states.includes("working")?"На работе":states.includes("missed")?"Не вышел":states.includes("excused-sick")?"Больничный":states.includes("excused-timeoff")?"Отгул":"По плану";
+  return '<div class="gantt-row"><div class="gantt-person">'+escapeHtml(p.full_name)+'<small class="gantt-person-state">'+(hasAny?label:"Нет смены")+'</small></div><div class="gantt-track">'+[0,1,2,3,4].map(n=>'<i style="left:'+(n/4*100)+'%"></i>').join("")+bars+(hasAny?"":'<span class="gantt-no-shift">Нет смены</span>')+'</div></div>';
  }).join("");
  const dayRows=all.map(x=>{
   const dateObj=new Date(x.date+"T12:00:00"),label=new Intl.DateTimeFormat("ru-RU",{weekday:"short",day:"numeric",month:"short"}).format(dateObj);
-  const strip=x.segments.map(seg=>'<i class="'+(seg.count===0?"gap":seg.count>1?"overlap":"covered")+'" style="left:'+((seg.start-420)/1020*100)+'%;width:'+((seg.end-seg.start)/720*100)+'%" title="'+fmtClock(seg.start)+"–"+fmtClock(seg.end)+": "+seg.count+" чел."+'"></i>').join("");
-  return '<button type="button" class="coverage-day-row '+(x.date===coverageSelectedDate?"selected":"")+(x.gap?" has-gap":" complete")+'" data-coverage-date="'+x.date+'"><span class="coverage-day-name">'+label+'</span><span class="coverage-mini-track">'+strip+'</span><b class="coverage-percent">'+x.percent+'%</b><small>'+ (x.gap? "Не закрыто: "+coverageDuration(x.gap):"Полностью закрыто")+'</small></button>';
+  const strip=x.segments.map(seg=>'<i class="'+(seg.count===0?"gap":seg.count>1?"overlap":"covered")+'" style="left:'+((seg.start-WINDOW_START)/WINDOW_LENGTH*100)+'%;width:'+((seg.end-seg.start)/WINDOW_LENGTH*100)+'%" title="'+fmtClock(seg.start)+"–"+fmtClock(seg.end)+": "+seg.count+" чел."+'"></i>').join("");
+  return '<button type="button" class="coverage-day-row '+(x.date===coverageSelectedDate?"selected ":"")+(x.gap?"has-gap":"complete")+'" data-coverage-date="'+x.date+'"><span class="coverage-day-name">'+label+'</span><span class="coverage-mini-track">'+strip+'</span><b class="coverage-percent">'+x.percent+'%</b><small>'+(x.gap?"Не закрыто: "+coverageDuration(x.gap):"Полностью закрыто")+'</small></button>';
  }).join("");
  const status=selected.gap?'<span class="coverage-alert">Не закрыто '+coverageDuration(selected.gap)+'</span>':'<span class="coverage-good">Все часы закрыты</span>';
- host.innerHTML='<div class="coverage-summary-grid"><div><small>Покрытие периода</small><b>'+Math.round(totalCovered/(days.length*1020)*100)+'%</b></div><div><small>Дней с нехваткой</small><b>'+problemDays+' из '+days.length+'</b></div><div><small>Незакрытые часы</small><b>'+coverageDuration(totalGap)+'</b></div></div>'+
+ host.innerHTML='<div class="coverage-summary-grid"><div><small>Покрытие периода</small><b>'+Math.round(totalCovered/(days.length*WINDOW_LENGTH)*100)+'%</b></div><div><small>Дней с нехваткой</small><b>'+problemDays+' из '+days.length+'</b></div><div><small>Незакрытые часы</small><b>'+coverageDuration(totalGap)+'</b></div></div>'+
  '<section class="coverage-gantt-card"><div class="coverage-gantt-head"><div><small>ДЕТАЛЬНО ПО ДНЮ</small><h3>'+selectedName+'</h3></div>'+status+'</div>'+
- '<div class="coverage-legend"><span><i class="legend-covered"></i>Смена</span><span><i class="legend-gap"></i>Нет покрытия</span><span><i class="legend-overlap"></i>Пересечение смен</span></div>'+
+ '<div class="coverage-legend"><span><i class="legend-planned"></i>Запланировано</span><span><i class="legend-missed"></i>Не вышел</span><span><i class="legend-working"></i>На работе</span><span><i class="legend-worked"></i>Отработал</span><span><i class="legend-excused"></i>Согласованное отсутствие</span></div>'+
  '<div class="gantt-scroll"><div class="gantt-time-ruler"><span class="gantt-ruler-label">Сотрудник</span><div>'+tickLabels+'</div></div>'+
  (employeeRows||'<div class="empty">Добавьте сотрудников, чтобы построить диаграмму.</div>')+'</div>'+
- '<p class="coverage-note">Рабочее окно для проверки: 07:00–00:00. Покрытие считается при присутствии хотя бы одного сотрудника. Перерыв отображается в длительности смены, но не вычитается из временной полосы, так как время обеда отдельно не задано.</p></section>'+
+ '<p class="coverage-note">Покрытие рассчитывается только в рабочем окне 09:00–21:00 (12 часов). Цвет смены показывает отметки сотрудника: запланировано, не вышел, на работе или отработал. Согласованные отсутствия не считаются нехваткой покрытия.</p></section>'+
  '<section class="coverage-period-card"><div class="coverage-period-heading"><div><small>ОБЗОР ПО ДНЯМ</small><h3>'+(calendarDays===30?"Покрытие за месяц":"Покрытие по дням")+'</h3></div><span>Нажмите на день для подробностей</span></div><div class="coverage-days-list">'+dayRows+'</div></section>';
  host.querySelectorAll("[data-coverage-date]").forEach(b=>b.addEventListener("click",()=>{coverageSelectedDate=b.dataset.coverageDate;renderScheduleCoverage();}));
 }
-
 function setupDayStatusForm(){
  const el=$("dayStatusEmployee");if(!el)return;const prev=el.value;
  el.innerHTML=allEmployeeProfiles.filter(p=>p.is_active).map(p=>`<option value="${p.id}">${escapeHtml(p.full_name)}</option>`).join("");
@@ -511,8 +546,14 @@ async function saveDayStatus(){
 }
 async function refreshScheduleCalendar(){
   const range=calendarRange(),from=localDateInput(range.from),to=localDateInput(range.to);
-  const [shiftResult,statusResult]=await Promise.all([db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes,note,shift_source").gte("shift_date",from).lte("shift_date",to).order("shift_date"),db.from("employee_day_statuses").select("id,employee_id,status,from_date,to_date").lte("from_date",to).gte("to_date",from)]);
-  if(shiftResult.error)throw shiftResult.error;if(statusResult.error)throw statusResult.error;calendarShifts=shiftResult.data||[];scheduleDayStatuses=statusResult.data||[];renderScheduleCalendar();
+  const fromDate=new Date(from+"T00:00:00"),toDate=new Date(to+"T00:00:00");toDate.setDate(toDate.getDate()+1);
+  const [shiftResult,statusResult,eventResult]=await Promise.all([
+    db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes,note,shift_source").gte("shift_date",from).lte("shift_date",to).order("shift_date"),
+    db.from("employee_day_statuses").select("id,employee_id,status,from_date,to_date").lte("from_date",to).gte("to_date",from),
+    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",fromDate.toISOString()).lt("occurred_at",toDate.toISOString()).order("occurred_at",{ascending:true})
+  ]);
+  if(shiftResult.error)throw shiftResult.error;if(statusResult.error)throw statusResult.error;if(eventResult.error)throw eventResult.error;
+  calendarShifts=shiftResult.data||[];scheduleDayStatuses=statusResult.data||[];coverageEvents=eventResult.data||[];renderScheduleCalendar();
 }
 
 function localDateInput(date = new Date()) {
