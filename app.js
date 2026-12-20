@@ -455,25 +455,41 @@ function renderScheduleCoverage(){
  const host=$("scheduleCoverage");if(!host)return;
  const active=allEmployeeProfiles.filter(p=>p.is_active);
  const range=calendarRange();
- let days=[];
- if(calendarDays===30){const first=new Date(range.month.getFullYear(),range.month.getMonth(),1),count=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();days=Array.from({length:count},(_,i)=>addDays(first,i));}
- else days=Array.from({length:calendarDays},(_,i)=>addDays(range.from,i));
+ const monthMode=calendarDays===30;
+ const days=monthMode
+  ?Array.from({length:new Date(range.month.getFullYear(),range.month.getMonth()+1,0).getDate()},(_,i)=>new Date(range.month.getFullYear(),range.month.getMonth(),i+1))
+  :Array.from({length:calendarDays},(_,i)=>addDays(range.from,i));
  const keys=days.map(localDateInput);
  if(!keys.includes(coverageSelectedDate))coverageSelectedDate=keys.includes(localDateInput())?localDateInput():keys[0];
  const WINDOW_START=9*60,WINDOW_END=21*60,WINDOW_LENGTH=WINDOW_END-WINDOW_START;
  const DISPLAY_START=7*60,DISPLAY_END=24*60,DISPLAY_LENGTH=DISPLAY_END-DISPLAY_START;
+ const now=new Date();
  const eventsByPersonDay=new Map();
  coverageEvents.forEach(e=>{const key=e.user_id+":"+localDateInput(new Date(e.occurred_at));if(!eventsByPersonDay.has(key))eventsByPersonDay.set(key,[]);eventsByPersonDay.get(key).push(e);});
- const attendanceState=(employeeId,date,shift)=>{
-  const approved=scheduleDayStatuses.find(x=>x.employee_id===employeeId&&x.from_date<=date&&x.to_date>=date);
-  if(approved)return approved.status==="sick_leave"?"excused-sick":"excused-timeoff";
+ const dayAttendance=(employeeId,date,shifts)=>{
   const ev=eventsByPersonDay.get(employeeId+":"+date)||[];
-  let checkIn=null,checkOut=null;
-  for(const e of ev){if(e.event_type==="check_in"&&!checkIn)checkIn=e;else if(e.event_type==="check_out"&&checkIn)checkOut=e;}
-  if(checkIn&&checkOut)return "worked";
-  if(checkIn)return "working";
-  const shiftEnd=new Date(date+"T"+shift.end_time);
-  if(shiftEnd<=new Date())return "missed";
+  const pairs=[];let opened=null;
+  ev.forEach(e=>{
+   if(e.event_type==="check_in"&&!opened)opened=e;
+   else if(e.event_type==="check_out"&&opened){pairs.push({in:new Date(opened.occurred_at),out:new Date(e.occurred_at)});opened=null;}
+  });
+  if(opened)pairs.push({in:new Date(opened.occurred_at),out:null});
+  const unused=new Set(pairs.map((_,i)=>i)),assigned=new Map();
+  shifts.slice().sort((a,b)=>a.start_time.localeCompare(b.start_time)).forEach(shift=>{
+   if(!unused.size)return;
+   const planned=coverageMinutes(shift.start_time);
+   let best=-1,bestDistance=Infinity;
+   unused.forEach(i=>{const actual=pairs[i].in.getHours()*60+pairs[i].in.getMinutes(),distance=Math.abs(actual-planned);if(distance<bestDistance){best=i;bestDistance=distance;}});
+   if(best>=0){assigned.set(shift.id,pairs[best]);unused.delete(best);}
+  });
+  return{pairs,assigned,unmatched:[...unused].map(i=>pairs[i])};
+ };
+ const approvedFor=(employeeId,date)=>scheduleDayStatuses.find(x=>x.employee_id===employeeId&&x.from_date<=date&&x.to_date>=date);
+ const stateFor=(employeeId,date,shift,pair)=>{
+  if(pair)return pair.out?"worked":"working";
+  const approved=approvedFor(employeeId,date);
+  if(approved)return approved.status==="sick_leave"?"excused-sick":"excused-timeoff";
+  if(new Date(date+"T"+shift.end_time)<=now)return "missed";
   return "planned";
  };
  const dayInfo=date=>{
@@ -497,37 +513,72 @@ function renderScheduleCoverage(){
  const all=days.map(d=>dayInfo(localDateInput(d))),selected=dayInfo(coverageSelectedDate);
  const totalGap=all.reduce((n,x)=>n+x.gap,0),problemDays=all.filter(x=>x.gap>0).length,totalCovered=all.reduce((n,x)=>n+x.covered,0);
  const fmtClock=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
- const tickValues=[7,9,12,15,18,21,24],tickLabels=tickValues.map(h=>'<span style="left:'+((h*60-DISPLAY_START)/DISPLAY_LENGTH*100)+'%">'+(h===24?"00:00":String(h).padStart(2,"0")+":00")+'</span>').join("");
+ const timeOf=d=>d?new Intl.DateTimeFormat("ru-RU",{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Moscow"}).format(d):"";
+ const tickValues=[7,9,12,15,18,21,24];
+ const tickLabels=tickValues.map(h=>'<span style="left:'+((h*60-DISPLAY_START)/DISPLAY_LENGTH*100)+'%">'+(h===24?"00:00":String(h).padStart(2,"0")+":00")+'</span>').join("");
  const selectedName=new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long"}).format(new Date(coverageSelectedDate+"T12:00:00"));
- const employeeRows=active.map((p,index)=>{
+ const labels={planned:"Плановая смена",missed:"Пропуск — нет отметок",working:"На работе — смена открыта",worked:"Отработал — приход и уход отмечены","excused-sick":"Больничный","excused-timeoff":"Согласованный выходной"};
+ const employeeRows=active.map(p=>{
   const own=selected.shifts.filter(s=>s.employee_id===p.id).sort((a,b)=>a.start_time.localeCompare(b.start_time));
+  const attendance=dayAttendance(p.id,coverageSelectedDate,own);
   const bars=own.map(s=>{
-   const rawStart=coverageMinutes(s.start_time),rawEnd=coverageMinutes(s.end_time);
-   const displayA=Math.max(DISPLAY_START,rawStart),displayB=Math.min(DISPLAY_END,rawEnd<=rawStart?1440:rawEnd);
-   if(displayB<=displayA)return "";
-   const state=attendanceState(p.id,coverageSelectedDate,s);
-   const left=(displayA-DISPLAY_START)/DISPLAY_LENGTH*100,width=(displayB-displayA)/DISPLAY_LENGTH*100;
-   const labels={planned:"Запланирована",missed:"Не вышел",working:"На работе",worked:"Отработал", "excused-sick":"Больничный","excused-timeoff":"Согласованный выходной"};
-   return '<div class="gantt-shift gantt-state-'+state+'" style="left:'+left+'%;width:'+width+'%" title="'+labels[state]+' · '+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'"><b>'+s.start_time.slice(0,5)+'–'+s.end_time.slice(0,5)+'</b></div>';
+   const pair=attendance.assigned.get(s.id),state=stateFor(p.id,coverageSelectedDate,s,pair);
+   const from=pair?pair.in: new Date(coverageSelectedDate+"T"+s.start_time);
+   const to=pair?(pair.out||now):new Date(coverageSelectedDate+"T"+s.end_time);
+   const a=Math.max(DISPLAY_START,from.getHours()*60+from.getMinutes());
+   const rawB=to.getHours()*60+to.getMinutes(),b=Math.min(DISPLAY_END,rawB<a?1440:rawB);
+   if(b<=a)return "";
+   const left=(a-DISPLAY_START)/DISPLAY_LENGTH*100,width=(b-a)/DISPLAY_LENGTH*100;
+   const actualText=pair?"Факт "+timeOf(pair.in)+"–"+(pair.out?timeOf(pair.out):"сейчас"):"План "+s.start_time.slice(0,5)+"–"+s.end_time.slice(0,5);
+   const title=labels[state]+" · "+actualText+(pair?" · План "+s.start_time.slice(0,5)+"–"+s.end_time.slice(0,5):"");
+   return '<div class="gantt-shift gantt-state-'+state+(pair?" gantt-actual":" gantt-planned")+'" style="left:'+left+'%;width:'+width+'%" title="'+title+'"><b>'+(pair?timeOf(pair.in)+"–"+(pair.out?timeOf(pair.out):"…"):s.start_time.slice(0,5)+"–"+s.end_time.slice(0,5))+'</b></div>';
   }).join("");
-  const hasAny=own.length>0;
-  const states=own.map(s=>attendanceState(p.id,coverageSelectedDate,s));
-  const label=states.includes("worked")?"Отработал":states.includes("working")?"На работе":states.includes("missed")?"Не вышел":states.includes("excused-sick")?"Больничный":states.includes("excused-timeoff")?"Отгул":"По плану";
-   return '<div class="gantt-row"><div class="gantt-person">'+escapeHtml(p.full_name)+'<small class="gantt-person-state">'+(hasAny?label:"Нет смены")+'</small></div><div class="gantt-track">'+tickValues.map(h=>'<i style="left:'+((h*60-DISPLAY_START)/DISPLAY_LENGTH*100)+'%"></i>').join("")+bars+(hasAny?"":'<span class="gantt-no-shift">Нет смены</span>')+'</div></div>';
+  const unmatched=attendance.unmatched.map(pair=>{
+   const from=pair.in,to=pair.out||now,a=Math.max(DISPLAY_START,from.getHours()*60+from.getMinutes()),rawB=to.getHours()*60+to.getMinutes(),b=Math.min(DISPLAY_END,rawB<a?1440:rawB);
+   if(b<=a)return "";
+   return '<div class="gantt-shift gantt-state-'+(pair.out?"worked":"working")+' gantt-actual gantt-unplanned" style="left:'+((a-DISPLAY_START)/DISPLAY_LENGTH*100)+'%;width:'+((b-a)/DISPLAY_LENGTH*100)+'%" title="Фактическая отметка без плановой смены"><b>'+timeOf(from)+"–"+(pair.out?timeOf(pair.out):"…")+'</b></div>';
+  }).join("");
+  const states=own.map(s=>stateFor(p.id,coverageSelectedDate,s,attendance.assigned.get(s.id)));
+  const label=attendance.pairs.length?(attendance.pairs.some(x=>!x.out)?"На работе":"Фактические отметки"):states.includes("missed")?"Пропуск":states.includes("excused-sick")?"Больничный":states.includes("excused-timeoff")?"Отгул":own.length?"По плану":"Нет смены";
+  const hasAny=own.length>0||attendance.pairs.length>0;
+  return '<div class="gantt-row"><div class="gantt-person">'+escapeHtml(p.full_name)+'<small class="gantt-person-state">'+label+'</small></div><div class="gantt-track">'+tickValues.map(h=>'<i style="left:'+((h*60-DISPLAY_START)/DISPLAY_LENGTH*100)+'%"></i>').join("")+bars+unmatched+(hasAny?"":'<span class="gantt-no-shift">Нет смены</span>')+'</div></div>';
  }).join("");
  const dayRows=all.map(x=>{
   const dateObj=new Date(x.date+"T12:00:00"),label=new Intl.DateTimeFormat("ru-RU",{weekday:"short",day:"numeric",month:"short"}).format(dateObj);
   const strip=x.segments.map(seg=>'<i class="'+(seg.count===0?"gap":seg.count>1?"overlap":"covered")+'" style="left:'+((seg.start-WINDOW_START)/WINDOW_LENGTH*100)+'%;width:'+((seg.end-seg.start)/WINDOW_LENGTH*100)+'%" title="'+fmtClock(seg.start)+"–"+fmtClock(seg.end)+": "+seg.count+" чел."+'"></i>').join("");
   return '<button type="button" class="coverage-day-row '+(x.date===coverageSelectedDate?"selected ":"")+(x.gap?"has-gap":"complete")+'" data-coverage-date="'+x.date+'"><span class="coverage-day-name">'+label+'</span><span class="coverage-mini-track">'+strip+'</span><b class="coverage-percent">'+x.percent+'%</b><small>'+(x.gap?"Не закрыто: "+coverageDuration(x.gap):"Полностью закрыто")+'</small></button>';
  }).join("");
+ const monthMatrix=()=>{
+  const header='<div class="month-gantt-corner">Сотрудник</div>'+days.map(d=>'<div class="month-gantt-dayhead '+(localDateInput(d)===localDateInput()?"today":"")+'"><b>'+d.getDate()+'</b><small>'+["вс","пн","вт","ср","чт","пт","сб"][d.getDay()]+'</small></div>').join("");
+  const rows=active.map(p=>{
+   const cells=days.map(d=>{
+    const date=localDateInput(d),own=calendarShifts.filter(s=>s.employee_id===p.id&&s.shift_date===date).sort((a,b)=>a.start_time.localeCompare(b.start_time));
+    const attendance=dayAttendance(p.id,date,own),approved=approvedFor(p.id,date);
+    let state="off",tip="Нет плановой смены и отметок",short="";
+    if(attendance.pairs.length){
+     state=attendance.pairs.some(x=>!x.out)?"working":"worked";
+     short=attendance.pairs.length>1?String(attendance.pairs.length):"●";
+     tip="Факт: "+attendance.pairs.map(x=>timeOf(x.in)+"–"+(x.out?timeOf(x.out):"сейчас")).join(", ")+(own.length?" · План: "+own.map(s=>s.start_time.slice(0,5)+"–"+s.end_time.slice(0,5)).join(", "):" · Без плановой смены");
+    }else if(approved){state=approved.status==="sick_leave"?"excused-sick":"excused-timeoff";short="—";tip=approved.status==="sick_leave"?"Больничный":"Согласованный выходной";}
+    else if(own.length){
+     const states=own.map(s=>stateFor(p.id,date,s,null));state=states.includes("missed")?"missed":"planned";short=own.length>1?String(own.length):"●";
+     tip=(state==="missed"?"Пропуск — нет отметок · ":"План: ")+own.map(s=>s.start_time.slice(0,5)+"–"+s.end_time.slice(0,5)).join(", ");
+    }
+    return '<button type="button" class="month-gantt-cell state-'+state+'" data-coverage-date="'+date+'" title="'+escapeHtml(tip)+'">'+short+'</button>';
+   }).join("");
+   return '<div class="month-gantt-row"><div class="month-gantt-name">'+escapeHtml(p.full_name)+'</div>'+cells+'</div>';
+  }).join("");
+  return '<div class="month-gantt-scroll"><div class="month-gantt-grid" style="--month-days:'+days.length+'"><div class="month-gantt-header">'+header+'</div>'+rows+'</div></div><div class="month-gantt-hint">Нажмите на ячейку, чтобы открыть подробный график этого дня. Цвет показывает план, факт, пропуск или согласованное отсутствие.</div>';
+ };
  const status=selected.gap?'<span class="coverage-alert">Не закрыто '+coverageDuration(selected.gap)+'</span>':'<span class="coverage-good">Все часы закрыты</span>';
  host.innerHTML='<div class="coverage-summary-grid"><div><small>Покрытие периода</small><b>'+Math.round(totalCovered/(days.length*WINDOW_LENGTH)*100)+'%</b></div><div><small>Дней с нехваткой</small><b>'+problemDays+' из '+days.length+'</b></div><div><small>Незакрытые часы</small><b>'+coverageDuration(totalGap)+'</b></div></div>'+
  '<section class="coverage-gantt-card"><div class="coverage-gantt-head"><div><small>ДЕТАЛЬНО ПО ДНЮ</small><h3>'+selectedName+'</h3></div>'+status+'</div>'+
- '<div class="coverage-legend"><span><i class="legend-planned"></i>Запланировано</span><span><i class="legend-missed"></i>Не вышел</span><span><i class="legend-working"></i>На работе</span><span><i class="legend-worked"></i>Отработал</span><span><i class="legend-excused"></i>Согласованное отсутствие</span></div>'+
+ '<div class="coverage-legend"><span><i class="legend-planned"></i>План</span><span><i class="legend-missed"></i>Пропуск</span><span><i class="legend-working"></i>На работе</span><span><i class="legend-worked"></i>Факт отработан</span><span><i class="legend-excused"></i>Согласованное отсутствие</span></div>'+
  '<div class="gantt-scroll"><div class="gantt-time-ruler"><span class="gantt-ruler-label">Сотрудник</span><div>'+tickLabels+'</div></div>'+
  (employeeRows||'<div class="empty">Добавьте сотрудников, чтобы построить диаграмму.</div>')+'</div>'+
-  '<p class="coverage-note">Шкала графика показана с 07:00 до 00:00. Покрытие рассчитывается только в рабочем окне 09:00–21:00 (12 часов). Цвет смены показывает отметки сотрудника: запланировано, не вышел, на работе или отработал. Согласованные отсутствия не считаются нехваткой покрытия.</p></section>'+
- '<section class="coverage-period-card"><div class="coverage-period-heading"><div><small>ОБЗОР ПО ДНЯМ</small><h3>'+(calendarDays===30?"Покрытие за месяц":"Покрытие по дням")+'</h3></div><span>Нажмите на день для подробностей</span></div><div class="coverage-days-list">'+dayRows+'</div></section>';
+ '<p class="coverage-note">Плановые смены берутся из графика, включая добавленные и изменённые вручную. При наличии отметок отображается фактический интервал прихода и ухода; открытая смена продолжается до текущего времени. Если смена закончилась без отметок — красный пропуск. Исправления прихода и ухода руководителем также учитываются. Шкала 07:00–00:00; покрытие считается только за 09:00–21:00.</p></section>'+
+ '<section class="coverage-period-card"><div class="coverage-period-heading"><div><small>'+(monthMode?"МЕСЯЧНЫЙ ОБЗОР":"ОБЗОР ПО ДНЯМ")+'</small><h3>'+(monthMode?"Гантт за месяц":"Покрытие по дням")+'</h3></div><span>'+(monthMode?"Все сотрудники и дни месяца":"Нажмите на день для подробностей")+'</span></div>'+
+ (monthMode?monthMatrix():'<div class="coverage-days-list">'+dayRows+'</div>')+'</section>';
  host.querySelectorAll("[data-coverage-date]").forEach(b=>b.addEventListener("click",()=>{coverageSelectedDate=b.dataset.coverageDate;renderScheduleCoverage();}));
 }
 function setupDayStatusForm(){
