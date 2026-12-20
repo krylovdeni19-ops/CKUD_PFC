@@ -151,3 +151,12 @@ main{padding:22px 18px 30px}
  .calendar-shift b{font-size:8px}
  .calendar-shift span{font-size:7px}
 }
+
+.manual-shift-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.manual-shift-heading b{font-size:15px}
+.manual-shift-heading .text-button{margin:0;padding:7px}
+.manual-shift-actions{display:flex;gap:8px;margin-top:8px}
+.manual-shift-actions button{flex:1;min-height:44px}
+.danger-button{color:#b42318;border-color:#f0c7c4;background:#fff}
+.calendar-shift-button{width:100%;text-align:left;cursor:pointer;font:inherit}
+.calendar-day{cursor:pointer}
