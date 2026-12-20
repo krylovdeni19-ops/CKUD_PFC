@@ -28,6 +28,9 @@ let schedulePatterns = [];
 let calendarShifts = [];
 let calendarDays = 7;
 let calendarStart = new Date();
+let reportDayStatuses = [];
+const LATE_GRACE_MINUTES=15, EARLY_GRACE_MINUTES=15;
+const DEFAULT_SHIFT_START='09:00', DEFAULT_SHIFT_END='21:00', DEFAULT_BREAK_MINUTES=60;
 const WEEKDAYS = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
 
 function toast(msg) {
@@ -115,6 +118,7 @@ async function loadManagerView() {
   managerProfiles = allEmployeeProfiles.filter(p => p.is_active);
   await loadScheduleData();
   setScheduleDefaults();
+  setupDayStatusForm();
   managerEvents = eventsResult.data || [];
   const latestByUser = new Map();
   for (const e of managerEvents) latestByUser.set(e.user_id, e);
@@ -148,71 +152,43 @@ async function loadManagerView() {
   setManagerPage("today");
 }
 
-async function loadReport() {
-  const from=$("reportFrom").value,to=$("reportTo").value;
-  if(!from||!to||from>to){toast("Проверьте даты отчёта.");return;}
-  const start=new Date(from+"T00:00:00"),end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);
-  const fetchStart=new Date(start);fetchStart.setDate(fetchStart.getDate()-1);
-  const [er,sr]=await Promise.all([
-    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",fetchStart.toISOString()).lt("occurred_at",end.toISOString()).order("occurred_at",{ascending:true}),
-    db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes").gte("shift_date",from).lte("shift_date",to)
-  ]);
-  if(er.error)throw er.error;if(sr.error)throw sr.error;
-  reportEvents=er.data||[];managerEvents=reportEvents.filter(e=>new Date(e.occurred_at)>=start&&new Date(e.occurred_at)<end);
-  const eventsByUser=new Map();
-  for(const e of reportEvents){if(!eventsByUser.has(e.user_id))eventsByUser.set(e.user_id,[]);eventsByUser.get(e.user_id).push(e);}
-  const plans=new Map(),facts=new Map(),key=(id,d)=>id+":"+d;
-  const mins=(a,b)=>Math.max(0,Math.round((b-a)/60000));
-  const totals=new Map(reportProfiles.map(p=>[p.id,{planned:0,minutes:0,shifts:0,late:0,early:0,absence:0,open:false,diff:0}]));
-  for(const s of(sr.data||[])){
-    const st=new Date(s.shift_date+"T"+s.start_time),en=new Date(s.shift_date+"T"+s.end_time),k=key(s.employee_id,s.shift_date);
-    if(!plans.has(k))plans.set(k,{planned:0,starts:[],ends:[],count:0});
-    const p=plans.get(k);p.planned+=Math.max(0,mins(st,en)-Number(s.break_minutes||0));p.starts.push(st);p.ends.push(en);p.count++;
-  }
-  for(const p of reportProfiles){
-    let open=null;
-    for(const e of(eventsByUser.get(p.id)||[])){
-      if(e.event_type==="check_in")open=e;
-      else if(open){
-        const st=new Date(open.occurred_at),en=new Date(e.occurred_at),d=localDateInput(st);
-        if(st>=start&&st<end){
-          const k=key(p.id,d);if(!facts.has(k))facts.set(k,{minutes:0,first:st,last:en,count:0,open:false});
-          const f=facts.get(k);f.minutes+=mins(st,en);if(st<f.first)f.first=st;if(en>f.last)f.last=en;f.count++;
-        }
-        open=null;
-      }
-    }
-    if(open){
-      const st=new Date(open.occurred_at);
-      if(st>=start&&st<end){
-        const k=key(p.id,localDateInput(st));if(!facts.has(k))facts.set(k,{minutes:0,first:st,last:null,count:0,open:true});
-        const f=facts.get(k);f.minutes+=mins(st,new Date());f.open=true;
-      }
-    }
-  }
-  const fmt=n=>{const v=Math.abs(n);return(n<0?"−":"")+Math.floor(v/60)+" ч "+String(v%60).padStart(2,"0")+" мин";};
-  const rows=[];
-  for(const k of new Set([...plans.keys(),...facts.keys()])){
-    const [id,date]=k.split(":"),p=plans.get(k)||{planned:0,starts:[],ends:[],count:0},f=facts.get(k)||{minutes:0,first:null,last:null,count:0,open:false},t=totals.get(id);
-    if(!t)continue;
-    const late=p.starts.length&&f.first?Math.max(0,mins(new Date(Math.min(...p.starts)),f.first)):0;
-    const early=!f.open&&p.ends.length&&f.last?Math.max(0,mins(f.last,new Date(Math.max(...p.ends)))):0;
-    const now=new Date();
-    const plannedEnd=p.ends.length?new Date(Math.max(...p.ends)):null;
-    const absent=p.count>0&&f.count===0&&!f.open&&plannedEnd&&now>plannedEnd;
-    t.planned+=p.planned;t.minutes+=f.minutes;t.shifts+=f.count;t.late+=late;t.early+=early;t.absence+=absent?1:0;t.open=t.open||f.open;t.diff+=f.minutes-p.planned;
-    rows.push({id,date,name:reportProfiles.find(x=>x.id===id)?.full_name||"—",planned:p.planned,minutes:f.minutes,late,early,absent,open:f.open});
-  }
-  reportTotals=totals;
-  $("reportSummary").textContent=from===to?"За "+from:"За период "+from+" — "+to;
-  $("reportList").innerHTML=reportProfiles.length?reportProfiles.map(p=>{
-    const t=totals.get(p.id);return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>План: ${fmt(t.planned)} · Факт: ${fmt(t.minutes)}<br>Опоздание: ${t.late} мин · Ранний уход: ${t.early} мин · Пропуски: ${t.absence}</small></div><span class="staff-status">${t.open?"В процессе":(t.diff>=0?"+":"")+fmt(t.diff)}</span></div>`;
-  }).join(""):'<div class="empty">Нет сотрудников</div>';
-  rows.sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
-  $("timesheetTable").innerHTML=rows.length?`<table class="timesheet"><thead><tr><th>Дата</th><th>Сотрудник</th><th>План</th><th>Факт</th><th>Разница</th><th>Опозд.</th><th>Ранний уход</th><th>Статус</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${formatDate(r.date+"T12:00:00")}</td><td>${escapeHtml(r.name)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.minutes)}</td><td>${r.open?"—":(r.minutes-r.planned>=0?"+":"")+fmt(r.minutes-r.planned)}</td><td>${r.late?r.late+" мин":"—"}</td><td>${r.open?"—":(r.early?r.early+" мин":"—")}</td><td>${r.absent?'<span class="report-status status-absent">Нет явки</span>':r.open?'<span class="report-status status-open">Открыта</span>':r.planned?'<span class="report-status status-closed">Закрыта</span>':'<span class="report-status status-neutral">Вне графика</span>'}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">За выбранный период смен и отметок нет</div>';
-  renderScheduleEditor();
+async function loadReport(){
+ const from=$("reportFrom").value,to=$("reportTo").value;if(!from||!to||from>to){toast("Проверьте даты отчёта.");return;}
+ const start=new Date(from+"T00:00:00"),end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);const fetchStart=new Date(start);fetchStart.setDate(fetchStart.getDate()-1);
+ const [er,sr,dr]=await Promise.all([
+  db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",fetchStart.toISOString()).lt("occurred_at",end.toISOString()).order("occurred_at",{ascending:true}),
+  db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes").gte("shift_date",from).lte("shift_date",to),
+  db.from("employee_day_statuses").select("id,employee_id,status,from_date,to_date,comment,created_at,manager_id").lte("from_date",to).gte("to_date",from)
+ ]);if(er.error)throw er.error;if(sr.error)throw sr.error;if(dr.error)throw dr.error;
+ reportEvents=er.data||[];reportDayStatuses=dr.data||[];managerEvents=reportEvents.filter(e=>new Date(e.occurred_at)>=start&&new Date(e.occurred_at)<end);
+ const byUser=new Map();for(const e of reportEvents){if(!byUser.has(e.user_id))byUser.set(e.user_id,[]);byUser.get(e.user_id).push(e);}
+ const plans=new Map(),facts=new Map(),key=(id,d)=>id+":"+d,mins=(x,y)=>Math.max(0,Math.round((y-x)/60000));
+ const totals=new Map(reportProfiles.map(p=>[p.id,{planned:0,minutes:0,shifts:0,late:0,early:0,absence:0,open:false,diff:0}]));
+ for(const s of(sr.data||[])){const st=new Date(s.shift_date+"T"+s.start_time),en=new Date(s.shift_date+"T"+s.end_time),k=key(s.employee_id,s.shift_date);if(!plans.has(k))plans.set(k,{planned:0,break:0,starts:[],ends:[],count:0});const p=plans.get(k),br=Number(s.break_minutes??60);p.planned+=Math.max(0,mins(st,en)-br);p.break+=br;p.starts.push(st);p.ends.push(en);p.count++;}
+ for(const p of reportProfiles){let open=null;for(const e of(byUser.get(p.id)||[])){if(e.event_type==="check_in")open=e;else if(open){const st=new Date(open.occurred_at),en=new Date(e.occurred_at),d=localDateInput(st);if(st>=start&&st<end){const k=key(p.id,d);if(!facts.has(k))facts.set(k,{minutes:0,first:st,last:en,count:0,open:false});const f=facts.get(k);f.minutes+=mins(st,en);if(st<f.first)f.first=st;if(en>f.last)f.last=en;f.count++;}open=null;}}
+  if(open){const st=new Date(open.occurred_at);if(st>=start&&st<end){const k=key(p.id,localDateInput(st));if(!facts.has(k))facts.set(k,{minutes:0,first:st,last:null,count:0,open:true});const f=facts.get(k);f.minutes+=mins(st,new Date());f.open=true;}}
+ }
+ const statusFor=(id,d)=>reportDayStatuses.find(s=>s.employee_id===id&&s.from_date<=d&&s.to_date>=d);
+ const fmt=n=>{const v=Math.abs(n);return(n<0?"−":"")+Math.floor(v/60)+" ч "+String(v%60).padStart(2,"0")+" мин";};
+ const keys=new Set([...plans.keys(),...facts.keys()]);
+ for(const s of reportDayStatuses){const f=s.from_date>from?s.from_date:from,t=s.to_date<to?s.to_date:to;for(let d=new Date(f+"T12:00:00");d<=new Date(t+"T12:00:00");d.setDate(d.getDate()+1))keys.add(key(s.employee_id,localDateInput(d)));}
+ const rows=[];
+ for(const k of keys){const [id,date]=k.split(":"),p=plans.get(k)||{planned:0,break:0,starts:[],ends:[],count:0},f=facts.get(k)||{minutes:0,first:null,last:null,count:0,open:false},t=totals.get(id);if(!t)continue;
+  const dayStatus=statusFor(id,date),plannedStart=p.starts.length?new Date(Math.min(...p.starts)):null,plannedEnd=p.ends.length?new Date(Math.max(...p.ends)):null,now=new Date();
+  const rawLate=plannedStart&&f.first?mins(plannedStart,f.first):0,late=rawLate>=LATE_GRACE_MINUTES?rawLate:0;
+  const rawEarly=!f.open&&plannedEnd&&f.last?mins(f.last,plannedEnd):0,early=rawEarly>=EARLY_GRACE_MINUTES?rawEarly:0;
+  const absent=!dayStatus&&p.count>0&&f.count===0&&!f.open&&plannedEnd&&now>plannedEnd;
+  const pending=!dayStatus&&p.count>0&&f.count===0&&!f.open&&plannedStart&&now>=new Date(plannedStart.getTime()+15*60000)&&now<=plannedEnd;
+  if(!dayStatus){t.planned+=p.planned;t.minutes+=f.minutes;t.shifts+=f.count;t.late+=late;t.early+=early;t.absence+=absent?1:0;t.open=t.open||f.open;t.diff+=f.minutes-p.planned;}
+  rows.push({id,date,name:reportProfiles.find(x=>x.id===id)?.full_name||"—",planned:p.planned,break:p.break,minutes:f.minutes,late,early,absent,pending,open:f.open,dayStatus,excused:!!dayStatus});
+ }
+ reportTotals=totals;$("reportSummary").textContent=from===to?"За "+from:"За период "+from+" — "+to;
+ $("reportList").innerHTML=reportProfiles.length?reportProfiles.map(p=>{const t=totals.get(p.id);return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>План: ${fmt(t.planned)} · Факт: ${fmt(t.minutes)}<br>Опоздание: ${t.late} мин · Ранний уход: ${t.early} мин · Пропуски: ${t.absence}</small></div><span class="staff-status">${t.open?"В процессе":(t.diff>=0?"+":"")+fmt(t.diff)}</span></div>`;}).join(""):'<div class="empty">Нет сотрудников</div>';
+ const status=r=>r.dayStatus?`<span class="report-status status-excused">${r.dayStatus.status==="sick_leave"?"Больничный":"Отгул"}</span>`:r.absent?'<span class="report-status status-absent">Отсутствие</span>':r.pending?'<span class="report-status status-pending">Не отметился</span>':r.open?'<span class="report-status status-open">Открыта</span>':r.planned?'<span class="report-status status-closed">Закрыта</span>':'<span class="report-status status-neutral">Выходной по графику</span>';
+ rows.sort((x,y)=>x.date.localeCompare(y.date)||x.name.localeCompare(y.name));
+ $("timesheetTable").innerHTML=rows.length?`<table class="timesheet"><thead><tr><th>Дата</th><th>Сотрудник</th><th>План</th><th>Обед</th><th>Факт</th><th>Разница</th><th>Опозд.</th><th>Ранний уход</th><th>Статус</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${formatDate(r.date+"T12:00:00")}</td><td>${escapeHtml(r.name)}</td><td>${r.excused?"—":fmt(r.planned)}</td><td>${r.excused?"—":(r.break?Math.floor(r.break/60)+" ч ("+r.break+" мин)":"—")}</td><td>${fmt(r.minutes)}</td><td>${r.open||r.pending||r.excused?"—":(r.minutes-r.planned>=0?"+":"")+fmt(r.minutes-r.planned)}</td><td>${r.late?r.late+" мин":"—"}</td><td>${r.open?"—":(r.early?r.early+" мин":"—")}</td><td>${status(r)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">За выбранный период смен и отметок нет</div>';
+ renderScheduleEditor();renderDayStatusList();
 }
-
 function localDateInput(date = new Date()) {
   const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");
   return `${y}-${m}-${d}`;
@@ -250,9 +226,9 @@ function renderScheduleEditor(){
   const pattern=schedulePatterns.find(p=>p.employee_id===select.value&&p.is_active);
   if(!pattern){updatePatternFields();return;}
   $("scheduleType").value=pattern.schedule_type;
-  $("patternStart").value=pattern.default_start_time?.slice(0,5)||"09:00";
-  $("patternEnd").value=pattern.default_end_time?.slice(0,5)||"18:00";
-  $("patternBreak").value=pattern.default_break_minutes??0;
+  $("patternStart").value=pattern.default_start_time?.slice(0,5)||DEFAULT_SHIFT_START;
+  $("patternEnd").value=pattern.default_end_time?.slice(0,5)||DEFAULT_SHIFT_END;
+  $("patternBreak").value=pattern.default_break_minutes??DEFAULT_BREAK_MINUTES;
   $("patternFrom").value=pattern.effective_from||localDateInput();
   $("patternTo").value=pattern.effective_to||"";
   $("cycleAnchor").value=pattern.cycle_anchor_date||localDateInput();
@@ -304,9 +280,9 @@ function resetManualShiftForm(){
   $("deleteManualShift").hidden=true;
   $("cancelShiftEdit").hidden=true;
   $("manualShiftDate").value=localDateInput();
-  $("manualShiftStart").value="09:00";
-  $("manualShiftEnd").value="18:00";
-  $("manualShiftBreak").value="0";
+  $("manualShiftStart").value=DEFAULT_SHIFT_START;
+  $("manualShiftEnd").value=DEFAULT_SHIFT_END;
+  $("manualShiftBreak").value=DEFAULT_BREAK_MINUTES;
   $("manualShiftNote").value="";
 }
 function openManualShiftForm(dateValue){
@@ -411,6 +387,22 @@ function renderScheduleCalendar(){
     ? monthLabel.charAt(0).toUpperCase()+monthLabel.slice(1)+" · "+active.length+" активных сотрудников · "+personDays+" человеко-дней"
     : active.length+" активных сотрудников · "+personDays+" человеко-дней за период";
   document.querySelectorAll("[data-calendar-days]").forEach(b=>b.classList.toggle("active",Number(b.dataset.calendarDays)===calendarDays));
+}
+function setupDayStatusForm(){
+ const el=$("dayStatusEmployee");if(!el)return;const prev=el.value;
+ el.innerHTML=allEmployeeProfiles.filter(p=>p.is_active).map(p=>`<option value="${p.id}">${escapeHtml(p.full_name)}</option>`).join("");
+ if(prev&&allEmployeeProfiles.some(p=>p.id===prev&&p.is_active))el.value=prev;
+ if(!$("dayStatusFrom").value)$("dayStatusFrom").value=localDateInput();if(!$("dayStatusTo").value)$("dayStatusTo").value=localDateInput();renderDayStatusList();
+}
+function renderDayStatusList(){
+ const host=$("dayStatusList");if(!host)return;
+ host.innerHTML=reportDayStatuses.length?'<div class="section-title correction-subtitle">Назначенные отсутствия</div>'+reportDayStatuses.map(s=>{const n=reportProfiles.find(p=>p.id===s.employee_id)?.full_name||"Сотрудник";return `<div class="absence-entry"><b>${escapeHtml(n)} · ${s.status==="sick_leave"?"Больничный":"Отгул"}</b><small>${s.from_date} — ${s.to_date}${s.comment?" · "+escapeHtml(s.comment):""}</small></div>`;}).join(""):'<div class="hint">Назначенных отсутствий за выбранный период нет.</div>';
+}
+async function saveDayStatus(){
+ const employee_id=$("dayStatusEmployee").value,status=$("dayStatusType").value,from_date=$("dayStatusFrom").value,to_date=$("dayStatusTo").value,comment=$("dayStatusComment").value.trim();
+ if(!employee_id||!from_date||!to_date||to_date<from_date)throw Error("Выберите сотрудника и корректный период.");
+ const {error}=await db.from("employee_day_statuses").insert({employee_id,status,from_date,to_date,comment:comment||null,manager_id:currentUser.id});if(error)throw error;
+ $("dayStatusComment").value="";toast(status==="sick_leave"?"Больничный назначен.":"Отгул назначен.");await loadReport();setupDayStatusForm();
 }
 async function refreshScheduleCalendar(){
   const range=calendarRange(),from=localDateInput(range.from),to=localDateInput(range.to);
@@ -730,6 +722,9 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
+$("saveDayStatusBtn").addEventListener("click",()=>saveDayStatus().catch(e=>toast(e.message)));
+$("reportFrom").addEventListener("change",()=>loadReport().catch(e=>toast(e.message)));
+$("reportTo").addEventListener("change",()=>loadReport().catch(e=>toast(e.message)));
 $("manualShiftEmployee").addEventListener("change",()=>{});
 $("saveManualShift").addEventListener("click",()=>saveManualShift().catch(e=>toast(e.message)));
 $("deleteManualShift").addEventListener("click",()=>deleteManualShift().catch(e=>toast(e.message)));
