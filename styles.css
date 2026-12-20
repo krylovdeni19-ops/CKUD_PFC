@@ -1039,3 +1039,13 @@ label{color:#40564a;font-size:12px;font-weight:700}
 
 /* Шкала покрытия 07:00–00:00: крайние подписи остаются внутри сетки */
 .gantt-time-ruler>div span:last-child{transform:translateX(-100%)}
+
+
+/* Нижняя навигация: единый набор тонких SVG-иконок */
+.manager-bottom-nav{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));}
+.manager-nav-item{gap:4px;min-height:60px;padding:5px 2px;transition:background .18s ease,color .18s ease;}
+.manager-nav-item svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.manager-nav-item small{font-size:10px;line-height:1.15;white-space:nowrap;letter-spacing:-.15px;}
+.manager-nav-item.active{color:#176b49;background:#eaf4ed;}
+.manager-nav-item.active svg{stroke-width:2.1;}
+@media(max-width:390px){.manager-nav-item{min-height:56px;gap:3px}.manager-nav-item svg{width:20px;height:20px}.manager-nav-item small{font-size:8.5px;}}
