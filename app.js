@@ -416,7 +416,15 @@ function setupDayStatusForm(){
 }
 function renderDayStatusList(){
  const host=$("dayStatusList");if(!host)return;
- host.innerHTML=reportDayStatuses.length?'<div class="section-title correction-subtitle">Назначенные отсутствия</div>'+reportDayStatuses.map(s=>{const n=reportProfiles.find(p=>p.id===s.employee_id)?.full_name||"Сотрудник";return `<div class="absence-entry"><b>${escapeHtml(n)} · ${s.status==="sick_leave"?"Больничный":"Отгул"}</b><small>${s.from_date} — ${s.to_date}${s.comment?" · "+escapeHtml(s.comment):""}</small></div>`;}).join(""):'<div class="hint">Назначенных отсутствий за выбранный период нет.</div>';
+ host.innerHTML=reportDayStatuses.length?'<div class="section-title correction-subtitle">Назначенные отсутствия</div>'+reportDayStatuses.map(s=>{const n=reportProfiles.find(p=>p.id===s.employee_id)?.full_name||"Сотрудник";return `<div class="absence-entry"><div class="absence-entry-main"><b>${escapeHtml(n)} · ${s.status==="sick_leave"?"Больничный":"Отгул"}</b><small>${formatDate(s.from_date+"T12:00:00")} — ${formatDate(s.to_date+"T12:00:00")}${s.comment?" · "+escapeHtml(s.comment):""}</small></div><button class="secondary danger-button absence-delete" data-delete-day-status="${s.id}">Удалить</button></div>`;}).join(""):'<div class="hint">Назначенных отсутствий за выбранный период нет.</div>';
+ host.querySelectorAll("[data-delete-day-status]").forEach(button=>button.addEventListener("click",()=>deleteDayStatus(button.dataset.deleteDayStatus).catch(e=>toast(e.message))));
+}
+async function deleteDayStatus(id){
+ if(!id||!confirm("Удалить согласованное отсутствие? Табель пересчитается по графику."))return;
+ const {error}=await db.from("employee_day_statuses").delete().eq("id",id);
+ if(error)throw error;
+ toast("Согласованное отсутствие удалено.");
+ await loadReport();
 }
 async function saveDayStatus(){
  const employee_id=$("dayStatusEmployee").value,status=$("dayStatusType").value,from_date=$("dayStatusFrom").value,to_date=$("dayStatusTo").value,comment=$("dayStatusComment").value.trim();
