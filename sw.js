@@ -1,8 +1,8 @@
-const CACHE_NAME = "ckud-pfc-shell-v29";
+const CACHE_NAME = "ckud-pfc-shell-v30";
 const APP_SHELL = [
   "./",
   "./manifest.webmanifest",
-  "./styles.css?v=20261220-gantt3",
+  "./styles.css?v=20261220-nav1",
   "./app.js?v=20261220-gantt2"
 ];
 
