@@ -1,1 +1,11 @@
-{"name":"Учёт рабочего времени","short_name":"Учёт времени","start_url":"./","display":"standalone","background_color":"#f8f9fb","theme_color":"#172033","lang":"ru"}
+{
+  "name": "СКУД ПФЦ — Учёт рабочего времени",
+  "short_name": "СКУД ПФЦ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8f9fb",
+  "theme_color": "#172033",
+  "lang": "ru"
+}
