@@ -955,3 +955,33 @@ label{color:#40564a;font-size:12px;font-weight:700}
 @media(min-width:1000px) and (prefers-reduced-motion:reduce){
   .manager-nav-item{transition:none}
 }
+
+
+/* Точные позиции элементов в desktop-сетках по их реальному порядку в HTML */
+@media(min-width:1000px){
+ #managerEmployees > .employees-overview{grid-column:1/-1;grid-row:1}
+ #managerEmployees > .employees-section-title:nth-child(2){grid-column:1;grid-row:2}
+ #managerEmployees > .employee-create-card{grid-column:1;grid-row:3}
+ #managerEmployees > .employees-section-title:nth-child(4){grid-column:2;grid-row:2}
+ #managerEmployees > .employee-admin-list{grid-column:2;grid-row:3}
+ #managerCorrections > .corrections-overview{grid-column:1/-1;grid-row:1}
+ #managerCorrections > .corrections-section-title:nth-child(2){grid-column:1;grid-row:2}
+ #managerCorrections > .corrections-filter-card{grid-column:1;grid-row:3}
+ #managerCorrections > .corrections-section-title:nth-child(4){grid-column:1;grid-row:4}
+ #managerCorrections > .corrections-events-card{grid-column:1;grid-row:5}
+ #managerCorrections > .corrections-section-title:nth-child(7){grid-column:2;grid-row:2}
+ #managerCorrections > .corrections-edit-card{grid-column:2;grid-row:3/6}
+ #managerCorrections > .corrections-section-title:nth-child(9){grid-column:1/-1;grid-row:6}
+ #managerCorrections > .corrections-audit-card{grid-column:1/-1;grid-row:7}
+ #managerPayroll > .payroll-overview{grid-column:1/-1;grid-row:1}
+ #managerPayroll > .payroll-section-title:nth-child(2){grid-column:1;grid-row:2}
+ #managerPayroll > .payroll-settings-card{grid-column:1;grid-row:3}
+ #managerPayroll > .payroll-section-title:nth-child(4){grid-column:2;grid-row:2}
+ #managerPayroll > .payroll-history-card{grid-column:2;grid-row:3}
+ #managerPayroll > .payroll-section-title:nth-child(6){grid-column:1/-1;grid-row:4}
+ #managerPayroll > .payroll-calc-card{grid-column:1/-1;grid-row:5}
+ #managerPayroll > .payroll-section-title:nth-child(8){grid-column:1/-1;grid-row:6}
+ #managerPayroll > .payroll-summary-card{grid-column:1/-1;grid-row:7}
+ #managerPayroll > .payroll-section-title:nth-child(10){grid-column:1/-1;grid-row:8}
+ #managerPayroll > .payroll-details-card{grid-column:1/-1;grid-row:9}
+}
