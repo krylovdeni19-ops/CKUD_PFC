@@ -326,24 +326,57 @@ async function generateSchedule(){
     if(error)throw error;toast("Создано смен: "+data);await loadScheduleData();
   }finally{button.disabled=false;}
 }
+function calendarRange(){
+  if(calendarDays===30){
+    const first=new Date(calendarStart.getFullYear(),calendarStart.getMonth(),1);
+    const mondayOffset=(first.getDay()+6)%7;
+    const gridStart=addDays(first,-mondayOffset);
+    return {from:gridStart,to:addDays(gridStart,41),month:first};
+  }
+  const mondayOffset=(calendarStart.getDay()+6)%7;
+  const from=addDays(calendarStart,-mondayOffset);
+  return {from,to:addDays(from,calendarDays===14?13:6),month:from};
+}
 function renderScheduleCalendar(){
   const host=$("scheduleCalendar");if(!host)return;
-  const days=Array.from({length:calendarDays},(_,i)=>addDays(calendarStart,i));
-  const active=allEmployeeProfiles.filter(p=>p.is_active),grouped=new Map();
+  const range=calendarRange();
+  const total=calendarDays===30?42:calendarDays;
+  const days=Array.from({length:total},(_,i)=>addDays(range.from,i));
+  const active=allEmployeeProfiles.filter(p=>p.is_active);
+  const grouped=new Map();
   calendarShifts.forEach(s=>{if(!grouped.has(s.shift_date))grouped.set(s.shift_date,[]);grouped.get(s.shift_date).push(s);});
   let personDays=0;
+  host.classList.toggle("month-view",calendarDays===30);
+  host.classList.toggle("week-view",calendarDays!==30);
   host.innerHTML=days.map(day=>{
-    const key=localDateInput(day),shifts=grouped.get(key)||[],people=new Set(shifts.map(s=>s.employee_id));personDays+=people.size;
-    const cards=shifts.map(s=>{const p=active.find(x=>x.id===s.employee_id);if(!p)return "";
-      return `<div class="calendar-shift"><b>${escapeHtml(p.full_name)}</b><span>${s.start_time.slice(0,5)}–${s.end_time.slice(0,5)}</span><small>${s.shift_source==="generated"?"По шаблону":"Вручную"}</small></div>`;
+    const key=localDateInput(day),shifts=grouped.get(key)||[];
+    const people=new Set(shifts.map(s=>s.employee_id));personDays+=people.size;
+    const cards=shifts.map(s=>{
+      const p=active.find(x=>x.id===s.employee_id);if(!p)return "";
+      return `<div class="calendar-shift"><b>${escapeHtml(p.full_name)}</b><span>${s.start_time.slice(0,5)}–${s.end_time.slice(0,5)}</span></div>`;
     }).join("");
-    return `<section class="calendar-day"><header><b>${new Intl.DateTimeFormat("ru-RU",{weekday:"short",day:"numeric",month:"short"}).format(day)}</b><span>${people.size} чел.</span></header>${cards||'<div class="empty">Смен нет</div>'}</section>`;
+    const outside=calendarDays===30&&day.getMonth()!==range.month.getMonth();
+    const today=key===localDateInput(new Date());
+    const visibleCount=calendarDays===30?3:99;
+    const shiftItems=shifts.slice(0,visibleCount).map(s=>{
+      const p=active.find(x=>x.id===s.employee_id);if(!p)return "";
+      return `<div class="calendar-shift"><b>${escapeHtml(p.full_name)}</b><span>${s.start_time.slice(0,5)}</span></div>`;
+    }).join("");
+    const more=shifts.length>visibleCount?`<small class="calendar-more">+${shifts.length-visibleCount} ещё</small>`:"";
+    return `<section class="calendar-day ${outside?"outside-month":""} ${today?"is-today":""}">
+      <header><b>${day.getDate()}</b><span>${people.size?people.size+" чел.":""}</span></header>
+      <div class="calendar-day-shifts">${shiftItems||""}${more}</div>
+      ${calendarDays!==30&&shifts.length===0?'<div class="calendar-empty">—</div>':""}
+    </section>`;
   }).join("");
-  $("calendarSummary").textContent=`${active.length} активных сотрудников · ${personDays} человеко-дней за период`;
+  const monthLabel=new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(range.month);
+  $("calendarSummary").textContent=calendarDays===30
+    ? monthLabel.charAt(0).toUpperCase()+monthLabel.slice(1)+" · "+active.length+" активных сотрудников · "+personDays+" человеко-дней"
+    : active.length+" активных сотрудников · "+personDays+" человеко-дней за период";
   document.querySelectorAll("[data-calendar-days]").forEach(b=>b.classList.toggle("active",Number(b.dataset.calendarDays)===calendarDays));
 }
 async function refreshScheduleCalendar(){
-  const from=localDateInput(calendarStart),to=localDateInput(addDays(calendarStart,calendarDays-1));
+  const range=calendarRange(),from=localDateInput(range.from),to=localDateInput(range.to);
   const {data,error}=await db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes,note,shift_source").gte("shift_date",from).lte("shift_date",to).order("shift_date");
   if(error)throw error;calendarShifts=data||[];renderScheduleCalendar();
 }
@@ -663,10 +696,15 @@ $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
 $("scheduleType").addEventListener("change",updatePatternFields);
 $("savePatternBtn").addEventListener("click",()=>saveSchedulePattern().catch(e=>toast(e.message)));
 $("generateScheduleBtn").addEventListener("click",()=>generateSchedule().catch(e=>toast(e.message)));
-document.querySelectorAll("[data-calendar-days]").forEach(b=>b.addEventListener("click",()=>{calendarDays=Number(b.dataset.calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));}));
-$("calendarPrev").addEventListener("click",()=>{calendarStart=addDays(calendarStart,-calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));});
-$("calendarNext").addEventListener("click",()=>{calendarStart=addDays(calendarStart,calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));});
-$("calendarToday").addEventListener("click",()=>{calendarStart=new Date();refreshScheduleCalendar().catch(e=>toast(e.message));});
+document.querySelectorAll("[data-calendar-days]").forEach(b=>b.addEventListener("click",()=>{
+  calendarDays=Number(b.dataset.calendarDays);
+  if(calendarDays===30)calendarStart=new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  else {const today=new Date();calendarStart=addDays(today,-((today.getDay()+6)%7));}
+  refreshScheduleCalendar().catch(e=>toast(e.message));
+}));
+$("calendarPrev").addEventListener("click",()=>{calendarStart=calendarDays===30?new Date(calendarStart.getFullYear(),calendarStart.getMonth()-1,1):addDays(calendarStart,-calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));});
+$("calendarNext").addEventListener("click",()=>{calendarStart=calendarDays===30?new Date(calendarStart.getFullYear(),calendarStart.getMonth()+1,1):addDays(calendarStart,calendarDays);refreshScheduleCalendar().catch(e=>toast(e.message));});
+$("calendarToday").addEventListener("click",()=>{const today=new Date();calendarStart=calendarDays===30?new Date(today.getFullYear(),today.getMonth(),1):addDays(today,-((today.getDay()+6)%7));refreshScheduleCalendar().catch(e=>toast(e.message));});
 $("correctionEmployee").addEventListener("change", () => { resetCorrectionForm(); loadCorrectionDay().catch(e => toast(e.message)); });
 $("correctionDate").addEventListener("change", () => { resetCorrectionForm(); loadCorrectionDay().catch(e => toast(e.message)); });
 $("correctionSaveBtn").addEventListener("click", () => saveAttendanceCorrection().catch(e => toast(e.message)));
