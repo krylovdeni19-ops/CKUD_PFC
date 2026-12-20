@@ -99,3 +99,25 @@ main{padding:22px 18px 30px}
 .correction-edit{flex-shrink:0}
 #correctionCancelBtn{margin:8px auto 0}
 @media(max-width:390px){.manager-nav-item small{font-size:8px}.manager-nav-item span{font-size:20px}}
+
+/* Конструктор шаблонов и календарь смен */
+.schedule-card select,.schedule-card input{display:block;width:100%;margin-top:7px;border:1px solid #dce1e9;border-radius:12px;padding:12px;font:inherit;font-size:15px;background:#fff;color:#172033}
+.schedule-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.schedule-form-grid label{margin:8px 0}
+.weekday-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 14px}
+.weekday-picks label{display:flex;align-items:center;gap:6px;margin:0;padding:9px;background:#f4f6f9;border-radius:10px;font-size:12px}
+.weekday-picks input{width:17px;height:17px;margin:0}
+.calendar-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.calendar-range{display:flex;gap:5px;width:100%;margin-bottom:5px}
+.calendar-range button{flex:1}
+.calendar-toolbar .secondary{padding:9px 11px}
+.calendar-toolbar .active{background:#eaf1ff;border-color:#cddcff;color:#245fe8}
+.calendar-summary{font-size:12px;color:#667286;margin:8px 0 12px}
+.schedule-calendar{display:grid;gap:10px}
+.calendar-day{background:#fff;border:1px solid #e1e6ee;border-radius:15px;padding:12px 14px}
+.calendar-day>header{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;border-bottom:1px solid #edf0f4;font-size:13px}
+.calendar-day>header span{font-size:11px;color:#245fe8;font-weight:750}
+.calendar-shift{display:grid;grid-template-columns:1fr auto;gap:3px 8px;padding:10px 0;border-bottom:1px solid #f0f2f5;font-size:12px}
+.calendar-shift:last-child{border-bottom:0}
+.calendar-shift small{grid-column:1/-1;color:#8993a2;font-size:10px}
+@media(max-width:390px){.schedule-form-grid{gap:7px}}
