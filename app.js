@@ -129,8 +129,13 @@ async function loadManagerView() {
   setScheduleDefaults();
   setupDayStatusForm();
   managerEvents = eventsResult.data || [];
+  const eventsByUser = new Map();
+  for (const e of managerEvents) {
+    if (!eventsByUser.has(e.user_id)) eventsByUser.set(e.user_id, []);
+    eventsByUser.get(e.user_id).push(e);
+  }
   const latestByUser = new Map();
-  for (const e of managerEvents) latestByUser.set(e.user_id, e);
+  for (const [userId, events] of eventsByUser) latestByUser.set(userId, events[events.length - 1]);
   const working = managerProfiles.filter(p => latestByUser.get(p.id)?.event_type === "check_in").length;
   const finished = managerProfiles.filter(p => latestByUser.get(p.id)?.event_type === "check_out").length;
   const missing = managerProfiles.length - working - finished;
@@ -141,10 +146,15 @@ async function loadManagerView() {
   $("missingCount").textContent = missing;
   $("finishedCount").textContent = finished;
   $("staffList").innerHTML = managerProfiles.length ? managerProfiles.map(p => {
+    const events = eventsByUser.get(p.id) || [];
     const last = latestByUser.get(p.id);
     const state = !last ? "Нет отметки" : last.event_type === "check_in" ? "На работе" : "Смена закрыта";
     const kind = state === "На работе" ? "on" : "";
-    const detail = last ? (eventLabel(last.event_type) + " · " + formatTime(last.occurred_at)) : "Отметка отсутствует";
+    const firstIn = events.find(e => e.event_type === "check_in");
+    const lastOut = [...events].reverse().find(e => e.event_type === "check_out");
+    const arrival = firstIn ? formatTime(firstIn.occurred_at) : "—";
+    const departure = lastOut ? formatTime(lastOut.occurred_at) : "—";
+    const detail = `Приход: ${arrival} · Уход: ${departure}`;
     return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${detail}</small></div><span class="staff-status ${kind}">${state}</span></div>`;
   }).join("") : '<div class="empty">Пока нет активных сотрудников</div>';
   const today = new Date();
