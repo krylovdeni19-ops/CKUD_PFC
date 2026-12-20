@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-employees1">
+  <link rel="stylesheet" href="styles.css?v=20261220-corrections1">
 </head>
 <body>
 <div class="app">
@@ -132,23 +132,31 @@
       </div>
 
       <div id="managerCorrections" class="manager-page" data-manager-page="corrections" hidden>
-        <div class="section-title">Корректировка отметок</div>
-        <div class="list-card correction-card">
+        <div class="corrections-overview">
+          <div class="corrections-kicker">КОНТРОЛЬ И ПРОВЕРКА</div>
+          <h2>Правки отметок</h2>
+          <p>Исправляйте пропущенные или неверные отметки сотрудников. Все действия фиксируются в журнале.</p>
+          <div class="corrections-security"><span>🔒</span><div><b>Доступ руководителя</b><small>У каждой правки сохраняются причина, автор и время изменения.</small></div></div>
+        </div>
+        <div class="section-title corrections-section-title">Выбор сотрудника и даты</div>
+        <div class="list-card correction-card corrections-filter-card">
           <label>Сотрудник<select id="correctionEmployee"></select></label>
           <label>Дата<input type="date" id="correctionDate"></label>
-          <div class="section-title correction-subtitle">Отметки за день</div>
-          <div id="correctionEvents"><div class="empty">Выберите сотрудника</div></div>
-          <input type="hidden" id="correctionEventId">
-          <div class="section-title correction-subtitle">Добавить или исправить</div>
+        </div>
+        <div class="section-title corrections-section-title">Отметки за выбранный день</div>
+        <div class="list-card corrections-events-card" id="correctionEvents"><div class="empty">Выберите сотрудника</div></div>
+        <input type="hidden" id="correctionEventId">
+        <div class="section-title corrections-section-title">Добавить или исправить отметку</div>
+        <div class="list-card correction-card corrections-edit-card">
           <label>Тип отметки<select id="correctionType"><option value="check_in">Приход</option><option value="check_out">Уход</option></select></label>
           <label>Фактические дата и время<input type="datetime-local" id="correctionTime"></label>
           <label>Причина корректировки<textarea id="correctionReason" rows="3" placeholder="Например: сотрудник забыл приложить телефон при приходе"></textarea></label>
           <button class="primary full" id="correctionSaveBtn">Добавить отметку</button>
           <button class="text-button" id="correctionCancelBtn" hidden>Отменить редактирование</button>
-          <p class="hint">Изменения доступны только руководителю. Каждая операция сохраняется в журнале аудита.</p>
+          <p class="hint">Укажите реальное время события и понятную причину. После сохранения запись попадёт в аудит.</p>
         </div>
-        <div class="section-title">История корректировок</div>
-        <div class="list-card" id="correctionAudit"><div class="empty">Загрузка истории…</div></div>
+        <div class="section-title corrections-section-title">Журнал аудита</div>
+        <div class="list-card corrections-audit-card" id="correctionAudit"><div class="empty">Загрузка истории…</div></div>
       </div>
 
       <div id="managerEmployees" class="manager-page" data-manager-page="employees" hidden>
