@@ -693,7 +693,15 @@ $("loginBtn").addEventListener("click", async () => {
   try {
     const { data, error } = await db.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    const savedSession = await db.auth.getSession();
+    const storedAuth = window.localStorage.getItem("ckud-pfc-auth-v1");
+    console.info("СКУД auth diagnostic after login", {
+      sessionReturned: !!savedSession.data.session,
+      storageEntryExists: !!storedAuth,
+      storageEntryLength: storedAuth ? storedAuth.length : 0
+    });
     await openAccount(data.user);
+    toast(storedAuth ? "Вход выполнен. Сессия сохранена на устройстве." : "Вход выполнен, но хранилище не подтвердило сохранение сессии.");
   } catch (error) {
     toast(error.message || "Не удалось войти.");
   } finally {
@@ -794,6 +802,13 @@ $("exportBtn").addEventListener("click", () => {
       }
     } else {
       show("loginView");
+      const storedAuth = window.localStorage.getItem("ckud-pfc-auth-v1");
+      console.info("СКУД auth diagnostic on startup", {
+        sessionReturned: false,
+        storageEntryExists: !!storedAuth,
+        storageEntryLength: storedAuth ? storedAuth.length : 0
+      });
+      toast(storedAuth ? "Данные входа есть, но сессия не восстановилась." : "Сохранённая сессия на этом устройстве не найдена.");
     }
   } catch (error) {
     console.error("Не удалось восстановить сессию:", error);
