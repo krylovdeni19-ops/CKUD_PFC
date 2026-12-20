@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-corrections1">
+  <link rel="stylesheet" href="styles.css?v=20261220-payroll1">
 </head>
 <body>
 <div class="app">
@@ -182,19 +182,40 @@
         <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
       </div>
       <div id="managerPayroll" class="manager-page" data-manager-page="payroll" hidden>
-        <div class="section-title">Условия оплаты сотрудников</div>
-        <div class="list-card schedule-card">
+        <div class="payroll-overview">
+          <div class="payroll-kicker">РАСЧЁТЫ И НАЧИСЛЕНИЯ</div>
+          <h2>Зарплата</h2>
+          <p>Настройте индивидуальные условия оплаты и рассчитайте начисления по фактическому времени.</p>
+          <div class="payroll-principles">
+            <span>₽ Почасовая ставка</span><span>◷ Фактические часы</span><span>＋ Переработка отдельно</span>
+          </div>
+        </div>
+        <div class="section-title payroll-section-title">Условия оплаты</div>
+        <div class="list-card schedule-card payroll-settings-card">
           <label>Сотрудник<select id="payEmployee"></select></label>
           <label>Часовая ставка, ₽<input id="payHourlyRate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Например, 250"></label>
           <label class="pay-checkbox"><input id="payLunchPaid" type="checkbox"> Обед оплачивается</label>
           <label>Действует с<input id="payEffectiveFrom" type="date"></label>
           <button class="primary full" id="savePayTermsBtn">Сохранить условия оплаты</button>
-          <p class="hint">При изменении ставки укажите дату, с которой она действует. Предыдущие условия сохраняются в истории.</p>
+          <p class="hint">При изменении ставки укажите дату начала действия. История предыдущих условий сохранится.</p>
         </div>
-        <div class="section-title">История ставок</div>
-        <div class="list-card" id="payTermsHistory"><div class="empty">Выберите сотрудника</div></div>
-        <div class="section-title">Расчёт зарплаты</div><div class="list-card schedule-card"><div class="report-filters"><label>С даты<input type="date" id="payrollFrom"></label><label>По дату<input type="date" id="payrollTo"></label></div><button class="primary full" id="payrollCalculateBtn">Рассчитать зарплату</button><p class="hint">Переработка оплачивается по обычной ставке. Неоплачиваемый обед вычитается из факта. Отгулы и больничные не оплачиваются. Открытая смена предварительная.</p></div><div class="section-title">Итог по сотрудникам</div><div class="list-card" id="payrollSummary"><div class="empty">Выберите период и нажмите «Рассчитать зарплату»</div></div><div class="section-title">По дням</div><div class="list-card" id="payrollDetails"><div class="empty">Расчёт ещё не выполнен</div></div>
-      </div>
+        <div class="section-title payroll-section-title">История ставок</div>
+        <div class="list-card payroll-history-card" id="payTermsHistory"><div class="empty">Выберите сотрудника</div></div>
+        <div class="section-title payroll-section-title">Период расчёта</div>
+        <div class="list-card schedule-card payroll-calc-card">
+          <div class="report-filters"><label>С даты<input type="date" id="payrollFrom"></label><label>По дату<input type="date" id="payrollTo"></label></div>
+          <button class="primary full" id="payrollCalculateBtn">₽ Рассчитать зарплату</button>
+          <div class="payroll-rules">
+            <b>Как рассчитывается</b>
+            <ul><li>Оплата по фактическому времени и ставке сотрудника.</li><li>Опоздание и ранний уход уменьшают оплачиваемые часы.</li><li>Переработка учитывается отдельно и пока оплачивается по обычной ставке.</li><li>Неоплачиваемый обед вычитается; отгулы и больничные не оплачиваются.</li></ul>
+            <small>Если смена ещё открыта, расчёт по ней предварительный.</small>
+          </div>
+        </div>
+        <div class="section-title payroll-section-title">Итог по сотрудникам</div>
+        <div class="list-card payroll-summary-card" id="payrollSummary"><div class="empty">Выберите период и нажмите «Рассчитать зарплату»</div></div>
+        <div class="section-title payroll-section-title">Детализация по дням</div>
+        <div class="list-card payroll-details-card" id="payrollDetails"><div class="empty">Расчёт ещё не выполнен</div></div>
+      </div>>
 
       <button class="text-button manager-logout" id="managerLogout">Выйти из режима руководителя</button>
     </section>
