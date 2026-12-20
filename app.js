@@ -159,7 +159,7 @@ async function ensureManagerPageData(page) {
     await loadReport();
     setupDayStatusForm();
   } else if(page==="corrections") {
-    await loadCorrectionDay();
+    await Promise.all([loadCorrectionDay(),loadCorrectionAudit()]);
   } else if(page==="payroll") {
     const {data,error}=await db.from("employee_pay_terms").select("*").order("effective_from",{ascending:false});
     if(error) throw error;
@@ -578,7 +578,6 @@ async function loadCorrectionDay() {
     });
   });
   if (!$("correctionEventId").value) resetCorrectionForm();
-  await loadCorrectionAudit();
 }
 async function loadCorrectionAudit() {
   const { data, error } = await db.from("attendance_audit")
@@ -944,20 +943,6 @@ $("profileBtn").addEventListener("click", () => {
 async function setManagerPage(page) {
   const titles = { today: "Сегодня", timesheet: "Табель", schedule: "График смен", employees: "Сотрудники", corrections: "Корректировки", payroll: "Зарплата" };
   document.querySelectorAll("[data-manager-page]").forEach(panel => { panel.hidden = panel.dataset.managerPage !== page; });
-  document.querySelectorAll("[data-today-filter]").forEach(button => {
-  button.addEventListener("click", () => {
-    const filter = button.dataset.todayFilter;
-    document.querySelectorAll("[data-today-filter]").forEach(item => item.classList.toggle("active", item === button));
-    document.querySelectorAll("#staffList .today-staff-row").forEach(row => {
-      const kind = row.dataset.todayKind;
-      const visible = filter === "all" || (filter === "on" && kind === "on")
-        || (filter === "missing" && ["missing","absent"].includes(kind))
-        || (filter === "expected" && kind === "expected") || (filter === "done" && kind === "done")
-        || (filter === "off" && ["off","sick","timeoff"].includes(kind));
-      row.hidden = !visible;
-    });
-  });
-});
 document.querySelectorAll("[data-manager-page-link]").forEach(button => {
     const active = button.dataset.managerPageLink === page;
     button.classList.toggle("active", active);
@@ -972,6 +957,20 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
     toast(error.message || "Не удалось загрузить раздел.");
   }
 }
+  document.querySelectorAll("[data-today-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    const filter = button.dataset.todayFilter;
+    document.querySelectorAll("[data-today-filter]").forEach(item => item.classList.toggle("active", item === button));
+    document.querySelectorAll("#staffList .today-staff-row").forEach(row => {
+      const kind = row.dataset.todayKind;
+      const visible = filter === "all" || (filter === "on" && kind === "on")
+        || (filter === "missing" && ["missing","absent"].includes(kind))
+        || (filter === "expected" && kind === "expected") || (filter === "done" && kind === "done")
+        || (filter === "off" && ["off","sick","timeoff"].includes(kind));
+      row.hidden = !visible;
+    });
+  });
+});
 document.querySelectorAll("[data-manager-page-link]").forEach(button => {
   button.addEventListener("click", () => setManagerPage(button.dataset.managerPageLink));
 });
