@@ -164,7 +164,7 @@ main{padding:22px 18px 30px}
 
 /* Статусы табеля */
 .report-status{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:750;white-space:nowrap}
-.status-open{background:#fff1cc;color:#9a5b00;border:1px solid #f4d58a}
+.status-open{background:#e5f7eb;color:#18713b;border:1px solid #b9e6c8}
 .status-closed{background:#e5f7eb;color:#18713b;border:1px solid #b9e6c8}
 .status-absent{background:#fde8e7;color:#b42318;border:1px solid #f4c7c3}
 .status-neutral{background:#eef1f5;color:#596579;border:1px solid #dce2ea}
