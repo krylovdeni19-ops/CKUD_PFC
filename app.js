@@ -348,7 +348,8 @@ function renderScheduleCalendar(){
   let personDays=0;
   host.classList.toggle("month-view",calendarDays===30);
   host.classList.toggle("week-view",calendarDays!==30);
-  host.innerHTML=days.map(day=>{
+  const weekdayHeader=["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map(x=>`<div class="calendar-weekday">${x}</div>`).join("");
+  host.innerHTML=weekdayHeader+days.map(day=>{
     const key=localDateInput(day),shifts=grouped.get(key)||[];
     const people=new Set(shifts.map(s=>s.employee_id));personDays+=people.size;
     const cards=shifts.map(s=>{
