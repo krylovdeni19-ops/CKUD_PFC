@@ -797,8 +797,15 @@ $("exportBtn").addEventListener("click", () => {
   try {
     const rawBefore = window.localStorage.getItem("ckud-pfc-auth-v1");
     if (hint) hint.textContent = "Хранилище: " + (rawBefore ? "данные найдены" : "данных нет") + ". Проверяем сессию…";
+    let sessionCheckFinished = false;
+    const sessionWatchdog = setTimeout(() => {
+      if (!sessionCheckFinished && hint) hint.textContent = "Диагностика: Supabase не ответил на проверку сессии за 8 секунд.";
+    }, 8000);
     const { data, error } = await db.auth.getSession();
+    sessionCheckFinished = true;
+    clearTimeout(sessionWatchdog);
     if (error) throw error;
+    if (hint) hint.textContent = "Supabase ответил. Проверяем профиль…";
     if (data.session?.user) {
       if (hint) hint.textContent = "Сессия найдена. Загружаем профиль…";
       try {
