@@ -39,6 +39,7 @@ let calendarDays = 30;
 let calendarStart = new Date();
 let reportDayStatuses = [];
 let employeePayTerms = [];
+let payrollRows = [];
 const LATE_GRACE_MINUTES=15, EARLY_GRACE_MINUTES=15;
 const DEFAULT_SHIFT_START='09:00', DEFAULT_SHIFT_END='21:00', DEFAULT_BREAK_MINUTES=60;
 const WEEKDAYS = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
@@ -164,6 +165,7 @@ async function loadManagerView() {
   }).join("") : '<div class="empty">Пока нет активных сотрудников</div>';
   const today = new Date();
   const dateValue = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
+  setPayrollMonthDefaults();
   $("reportFrom").value = dateValue(today);
   $("reportTo").value = dateValue(today);
   reportProfiles = allEmployeeProfiles;
@@ -613,6 +615,68 @@ function renderEmployeeAdmin() {
     });
   });
 }
+
+function payrollMoney(value){return Number(value||0).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₽";}
+function payrollMinutes(value){const n=Math.max(0,Math.round(value||0));return Math.floor(n/60)+" ч "+String(n%60).padStart(2,"0")+" мин";}
+function setPayrollMonthDefaults(){
+ const now=new Date(),first=new Date(now.getFullYear(),now.getMonth(),1),last=new Date(now.getFullYear(),now.getMonth()+1,0);
+ $("payrollFrom").value=localDateInput(first);$("payrollTo").value=localDateInput(last);
+}
+async function calculatePayroll(){
+ const from=$("payrollFrom").value,to=$("payrollTo").value;
+ if(!from||!to||from>to)throw new Error("Проверьте даты расчётного периода.");
+ $("payrollCalculateBtn").disabled=true;$("payrollCalculateBtn").textContent="Считаем…";
+ try{
+  const start=new Date(from+"T00:00:00"),end=new Date(to+"T00:00:00");end.setDate(end.getDate()+1);
+  const fetchStart=new Date(start);fetchStart.setDate(fetchStart.getDate()-1);
+  const [shiftsResult,eventsResult,statusResult,termsResult]=await Promise.all([
+   db.from("employee_shifts").select("id,employee_id,shift_date,start_time,end_time,break_minutes").gte("shift_date",from).lte("shift_date",to),
+   db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",fetchStart.toISOString()).lt("occurred_at",end.toISOString()).order("occurred_at",{ascending:true}),
+   db.from("employee_day_statuses").select("employee_id,status,from_date,to_date").lte("from_date",to).gte("to_date",from),
+   db.from("employee_pay_terms").select("employee_id,hourly_rate,lunch_paid,effective_from,effective_to").lte("effective_from",to).order("effective_from",{ascending:true})
+  ]);
+  for(const r of [shiftsResult,eventsResult,statusResult,termsResult])if(r.error)throw r.error;
+  const shifts=shiftsResult.data||[],events=eventsResult.data||[],statuses=statusResult.data||[],terms=termsResult.data||[];
+  const byDay=new Map(),key=(id,d)=>id+":"+d,mins=(x,y)=>Math.max(0,Math.round((y-x)/60000));
+  for(const s of shifts){
+   const k=key(s.employee_id,s.shift_date),st=new Date(s.shift_date+"T"+s.start_time),en=new Date(s.shift_date+"T"+s.end_time);
+   if(!byDay.has(k))byDay.set(k,{id:s.employee_id,date:s.shift_date,plannedElapsed:0,break:0,starts:[],ends:[]});
+   const x=byDay.get(k),duration=mins(st,en);x.plannedElapsed+=duration;x.break+=Math.min(Number(s.break_minutes??60),duration);x.starts.push(st);x.ends.push(en);
+  }
+  const evByUser=new Map();for(const e of events){if(!evByUser.has(e.user_id))evByUser.set(e.user_id,[]);evByUser.get(e.user_id).push(e);}
+  for(const p of allEmployeeProfiles){
+   let open=null;
+   for(const e of evByUser.get(p.id)||[]){
+    if(e.event_type==="check_in"){open=e;continue;}
+    if(open){const st=new Date(open.occurred_at),en=new Date(e.occurred_at),d=localDateInput(st),k=key(p.id,d);
+     if(st>=start&&st<end){if(!byDay.has(k))byDay.set(k,{id:p.id,date:d,plannedElapsed:0,break:0,starts:[],ends:[]});const x=byDay.get(k);x.fact=(x.fact||0)+mins(st,en);x.first=x.first&&x.first<st?x.first:st;x.last=x.last&&x.last>en?x.last:en;}
+     open=null;
+    }
+   }
+   if(open){const st=new Date(open.occurred_at),d=localDateInput(st),k=key(p.id,d);if(st>=start&&st<end){if(!byDay.has(k))byDay.set(k,{id:p.id,date:d,plannedElapsed:0,break:0,starts:[],ends:[]});const x=byDay.get(k);x.fact=(x.fact||0)+mins(st,new Date());x.open=true;x.first=x.first||st;}}
+  }
+  const rows=[];
+  for(const x of byDay.values()){
+   const status=statuses.find(s=>s.employee_id===x.id&&s.from_date<=x.date&&s.to_date>=x.date);
+   const rate=terms.filter(t=>t.employee_id===x.id&&t.effective_from<=x.date&&(!t.effective_to||t.effective_to>=x.date)).sort((a,b)=>b.effective_from.localeCompare(a.effective_from))[0];
+   const fact=x.fact||0,breakM=x.break||0,lunchPaid=!!rate?.lunch_paid;
+   const paidMinutes=Math.max(0,fact-(lunchPaid?0:Math.min(breakM,fact)));
+   const plannedPaid=Math.max(0,x.plannedElapsed-(lunchPaid?0:breakM));
+   const ordinary=Math.min(paidMinutes,plannedPaid),overtime=Math.max(0,paidMinutes-plannedPaid);
+   const unpaidStatus=!!status;
+   const payable=unpaidStatus?0:(rate?paidMinutes:0);
+   rows.push({...x,status,rate, fact,paidMinutes,plannedPaid,ordinary:unpaidStatus?0:ordinary,overtime:unpaidStatus?0:overtime,amount:unpaidStatus||!rate?0:payable/60*Number(rate.hourly_rate),missingRate:!rate});
+  }
+  rows.sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+  payrollRows=rows;
+  const totals=new Map(allEmployeeProfiles.map(p=>[p.id,{ordinary:0,overtime:0,amount:0,missing:0,open:false}]));
+  for(const r of rows){const t=totals.get(r.id);if(!t)continue;t.ordinary+=r.ordinary;t.overtime+=r.overtime;t.amount+=r.amount;if(r.missingRate&&r.fact>0)t.missing++;t.open=t.open||!!r.open;}
+  $("payrollSummary").innerHTML=allEmployeeProfiles.map(p=>{const t=totals.get(p.id);return '<div class="staff-row"><div><b>'+escapeHtml(p.full_name)+'</b><small>Обычные: '+payrollMinutes(t.ordinary)+' · Переработка: '+payrollMinutes(t.overtime)+(t.missing?' · Нет ставки за '+t.missing+' дн.':'')+(t.open?' · Есть открытая смена':'')+'</small></div><strong>'+payrollMoney(t.amount)+'</strong></div>';}).join("")||'<div class="empty">Нет сотрудников</div>';
+  $("payrollDetails").innerHTML=rows.length?'<div class="payroll-table-wrap"><table class="timesheet payroll-table"><thead><tr><th>Дата</th><th>План оплач.</th><th>Факт</th><th>Обычные</th><th>Переработка</th><th>Ставка</th><th>Начислено</th><th>Статус</th></tr></thead><tbody>'+rows.map(r=>{const name=allEmployeeProfiles.find(p=>p.id===r.id)?.full_name||"—";const label=r.status?(r.status.status==="sick_leave"?"Больничный":"Отгул"):r.open?"Смена открыта":r.missingRate?"Нет ставки":r.plannedElapsed?"Смена":"Работы по графику нет";return '<tr><td data-label="Дата">'+formatDate(r.date+"T12:00:00")+'<br>'+escapeHtml(name)+'</td><td data-label="План оплач.">'+payrollMinutes(r.plannedPaid)+'</td><td data-label="Факт">'+payrollMinutes(r.fact)+(r.open?' · текущий':'')+'</td><td data-label="Обычные">'+payrollMinutes(r.ordinary)+'</td><td data-label="Переработка">'+payrollMinutes(r.overtime)+'</td><td data-label="Ставка">'+(r.rate?payrollMoney(r.rate.hourly_rate)+"/ч":"—")+'</td><td data-label="Начислено">'+payrollMoney(r.amount)+'</td><td data-label="Статус">'+label+'</td></tr>';}).join("")+'</tbody></table></div>':'<div class="empty">За этот период смен и отметок нет.</div>';
+  toast("Расчёт зарплаты обновлён.");
+ }finally{$("payrollCalculateBtn").disabled=false;$("payrollCalculateBtn").textContent="Рассчитать зарплату";}
+}
+
 function setupPayTermsEditor(){
   const select=$("payEmployee");
   if(!select)return;
@@ -804,6 +868,7 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("payEmployee").addEventListener("change", renderPayTermsForEmployee);
+$("payrollCalculateBtn").addEventListener("click",()=>calculatePayroll().catch(e=>toast(e.message)));
 $("savePayTermsBtn").addEventListener("click",()=>savePayTerms().catch(e=>toast(e.message)));
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
 $("saveDayStatusBtn").addEventListener("click",()=>saveDayStatus().catch(e=>toast(e.message)));
