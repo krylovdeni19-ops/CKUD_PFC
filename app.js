@@ -35,7 +35,7 @@ let reportTotals = new Map();
 let scheduleRows = [];
 let schedulePatterns = [];
 let calendarShifts = [];
-let calendarDays = 7;
+let calendarDays = 30;
 let calendarStart = new Date();
 let reportDayStatuses = [];
 const LATE_GRACE_MINUTES=15, EARLY_GRACE_MINUTES=15;
