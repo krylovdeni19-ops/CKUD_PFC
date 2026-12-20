@@ -759,3 +759,33 @@ label{color:#40564a;font-size:12px;font-weight:700}
 #managerCorrections #correctionEvents>*:last-child,#managerCorrections #correctionAudit>*:last-child{border-bottom:0}
 #managerCorrections .corrections-events-card,#managerCorrections .corrections-audit-card{padding:5px 14px}
 @media(max-width:600px){.corrections-overview{padding:16px;border-radius:18px}#managerCorrections .correction-card,#managerCorrections .corrections-events-card,#managerCorrections .corrections-audit-card{padding:12px}#managerCorrections input:not([type=hidden]),#managerCorrections select,#managerCorrections textarea{font-size:16px}}
+
+
+/* Зарплата — расчёт и условия начисления */
+.payroll-overview{position:relative;overflow:hidden;padding:19px;margin:0 0 18px;border:1px solid #dce8da;border-radius:21px;background:linear-gradient(145deg,#fffefa 0%,#edf5eb 100%);box-shadow:var(--shadow-card)}
+.payroll-overview:after{content:"₽";position:absolute;right:17px;top:8px;color:#d4bd80;opacity:.38;font-size:66px;font-weight:900}
+.payroll-kicker{font-size:9px;font-weight:850;letter-spacing:1.4px;color:#819184}
+.payroll-overview h2{margin:5px 0 4px;font-size:23px;letter-spacing:-.6px;color:#204b39}
+.payroll-overview p{margin:0;color:#7a897e;font-size:11px;line-height:1.55;max-width:330px}
+.payroll-principles{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.payroll-principles span{padding:7px 9px;border:1px solid #dfe9dc;border-radius:9px;background:#ffffffc9;color:#45634d;font-size:9px;font-weight:750}
+.payroll-section-title{display:flex;align-items:center;gap:8px;margin-top:21px}
+.payroll-section-title:before{content:"";width:4px;height:17px;border-radius:5px;background:#c5a35b}
+#managerPayroll .payroll-settings-card,#managerPayroll .payroll-calc-card,#managerPayroll .payroll-history-card,#managerPayroll .payroll-summary-card,#managerPayroll .payroll-details-card{padding:15px;border:1px solid #e2eae0;border-radius:17px;background:#fff;box-shadow:0 5px 17px rgba(25,57,41,.04)}
+#managerPayroll .payroll-settings-card label{display:block;margin:9px 0;color:#536458;font-size:11px;font-weight:700}
+#managerPayroll .payroll-settings-card input:not([type=checkbox]),#managerPayroll .payroll-settings-card select{width:100%;margin-top:6px;padding:11px 12px;border:1px solid #e0e7df;border-radius:11px;background:#fbfdfb;color:#294c38;font-size:15px}
+#managerPayroll .payroll-settings-card input:focus,#managerPayroll .payroll-settings-card select:focus{border-color:#9bbda0;outline:0;box-shadow:0 0 0 3px #dcebdd}
+#managerPayroll .pay-checkbox{display:flex!important;align-items:center;gap:9px;padding:11px 12px;border:1px solid #e5ece3;border-radius:11px;background:#f8fbf7}
+#managerPayroll .pay-checkbox input{width:18px;height:18px;accent-color:#286b4d}
+#managerPayroll .payroll-settings-card .primary,#managerPayroll .payroll-calc-card .primary{min-height:45px;margin-top:8px}
+#managerPayroll .hint{font-size:10px;line-height:1.5;color:#829087}
+.payroll-rules{margin-top:14px;padding:12px;border:1px solid #e5ece3;border-radius:12px;background:#f8fbf7;color:#617166}
+.payroll-rules b{font-size:11px;color:#315b43}
+.payroll-rules ul{margin:7px 0 8px;padding-left:17px}
+.payroll-rules li{margin:4px 0;font-size:10px;line-height:1.45}
+.payroll-rules small{font-size:9px;color:#879289}
+#managerPayroll .payroll-history-card,#managerPayroll .payroll-summary-card{padding:6px 13px}
+#managerPayroll .payroll-details-card{padding:10px}
+#managerPayroll .payroll-table-wrap{max-width:100%;overflow-x:auto;border-radius:10px}
+#managerPayroll .payroll-table{font-size:10px}
+@media(max-width:600px){.payroll-overview{padding:16px;border-radius:18px}.payroll-principles{gap:5px}.payroll-principles span{font-size:8px;padding:7px 8px}#managerPayroll .payroll-settings-card,#managerPayroll .payroll-calc-card{padding:12px}#managerPayroll .payroll-settings-card input:not([type=checkbox]),#managerPayroll .payroll-settings-card select{font-size:16px}.payroll-rules{padding:10px}}
