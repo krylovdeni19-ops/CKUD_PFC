@@ -266,3 +266,14 @@ button,a{-webkit-tap-highlight-color:transparent}
  .timesheet td:last-child{grid-column:auto!important}
  .timesheet .report-status{white-space:normal;font-size:8px;padding:3px 4px;line-height:1.1}
 }
+
+/* Табель с отдельными временем прихода и ухода */
+.timesheet th:nth-child(1),.timesheet td:nth-child(1){width:16%!important;text-align:left!important}
+.timesheet th:nth-child(2),.timesheet td:nth-child(2){width:10%!important}
+.timesheet th:nth-child(3),.timesheet td:nth-child(3){width:7%!important}
+.timesheet th:nth-child(4),.timesheet td:nth-child(4),.timesheet th:nth-child(5),.timesheet td:nth-child(5){width:8%!important}
+.timesheet th:nth-child(6),.timesheet td:nth-child(6){width:10%!important}
+.timesheet th:nth-child(7),.timesheet td:nth-child(7){width:10%!important}
+.timesheet th:nth-child(8),.timesheet td:nth-child(8){width:13%!important}
+.timesheet th:nth-child(9),.timesheet td:nth-child(9){width:18%!important}
+.timesheet td:first-child small{font-size:8px;line-height:1.15}
