@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-11">
+  <link rel="stylesheet" href="styles.css?v=20261220-12">
 </head>
 <body>
 <div class="app">
@@ -104,6 +104,17 @@
           <button class="primary full" id="generateScheduleBtn">Сформировать смены</button>
           <p class="hint">Пересчитываются только автоматически созданные смены выбранного сотрудника. Ручные смены сохраняются.</p>
         </div>
+        <div class="section-title">Смены вручную</div>
+        <div class="list-card schedule-card manual-shift-card" id="manualShiftFormAnchor">
+          <input type="hidden" id="manualShiftId">
+          <div class="manual-shift-heading"><b id="manualShiftHeading">Добавить смену</b><button type="button" class="text-button" id="cancelShiftEdit" hidden>Отмена</button></div>
+          <label>Сотрудник<select id="manualShiftEmployee"></select></label>
+          <div class="schedule-form-grid"><label>Дата смены<input type="date" id="manualShiftDate"></label><label>Перерыв, минут<input type="number" id="manualShiftBreak" min="0" max="600" step="5" value="0"></label></div>
+          <div class="schedule-form-grid"><label>Начало<input type="time" id="manualShiftStart" value="09:00"></label><label>Окончание<input type="time" id="manualShiftEnd" value="18:00"></label></div>
+          <label>Комментарий<input type="text" id="manualShiftNote" maxlength="160" placeholder="Например: подработка, замена"></label>
+          <div class="manual-shift-actions"><button class="primary" id="saveManualShift">Добавить смену</button><button class="secondary danger-button" id="deleteManualShift" hidden>Удалить</button></div>
+          <p class="hint">Можно назначать несколько смен одному сотруднику в один день. Ручная смена не меняет его основной шаблон.</p>
+        </div>
         <div class="section-title">Календарь сотрудников</div>
         <div class="calendar-toolbar"><div class="calendar-range"><button type="button" class="secondary active" data-calendar-days="7">7 дней</button><button type="button" class="secondary" data-calendar-days="14">14 дней</button><button type="button" class="secondary" data-calendar-days="30">Месяц</button></div><button type="button" class="secondary" id="calendarPrev">‹</button><button type="button" class="secondary" id="calendarToday">Сегодня</button><button type="button" class="secondary" id="calendarNext">›</button></div>
         <div class="calendar-summary" id="calendarSummary"></div>
@@ -161,6 +172,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-11"></script>
+<script src="app.js?v=20261220-12"></script>
 </body>
 </html>
