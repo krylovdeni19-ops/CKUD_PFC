@@ -900,7 +900,23 @@ function setManagerPage(page) {
   document.querySelectorAll("[data-manager-page]").forEach(panel => {
     panel.hidden = panel.dataset.managerPage !== page;
   });
-  document.querySelectorAll("[data-manager-page-link]").forEach(button => {
+  document.querySelectorAll("[data-today-filter]").forEach(button => {
+  button.addEventListener("click", () => {
+    const filter = button.dataset.todayFilter;
+    document.querySelectorAll("[data-today-filter]").forEach(item => item.classList.toggle("active", item === button));
+    document.querySelectorAll("#staffList .today-staff-row").forEach(row => {
+      const kind = row.dataset.todayKind;
+      const visible = filter === "all"
+        || (filter === "on" && kind === "on")
+        || (filter === "missing" && ["missing","absent"].includes(kind))
+        || (filter === "expected" && kind === "expected")
+        || (filter === "done" && kind === "done")
+        || (filter === "off" && ["off","sick","timeoff"].includes(kind));
+      row.hidden = !visible;
+    });
+  });
+});
+document.querySelectorAll("[data-manager-page-link]").forEach(button => {
     const active = button.dataset.managerPageLink === page;
     button.classList.toggle("active", active);
     button.setAttribute("aria-current", active ? "page" : "false");
