@@ -84,6 +84,10 @@
       </div>
 
       <div id="managerSchedule" class="manager-page" data-manager-page="schedule" hidden>
+        <div class="section-title">Календарь сотрудников</div>
+        <div class="calendar-toolbar"><div class="calendar-range"><button type="button" class="secondary active" data-calendar-days="7">7 дней</button><button type="button" class="secondary" data-calendar-days="14">14 дней</button><button type="button" class="secondary" data-calendar-days="30">Месяц</button></div><button type="button" class="secondary" id="calendarPrev">‹</button><button type="button" class="secondary" id="calendarToday">Сегодня</button><button type="button" class="secondary" id="calendarNext">›</button></div>
+        <div class="calendar-summary" id="calendarSummary"></div>
+        <div id="scheduleCalendar" class="schedule-calendar"><div class="empty">Загрузка графика…</div></div>
         <div class="section-title">Шаблон графика сотрудника</div>
         <div class="list-card schedule-card">
           <label>Сотрудник<select id="scheduleEmployee"></select></label>
@@ -126,10 +130,6 @@
           <div class="schedule-form-grid"><label>С даты<input type="date" id="dayStatusFrom"></label><label>По дату<input type="date" id="dayStatusTo"></label></div>
           <button class="primary full" id="saveDayStatusBtn">Назначить отсутствие</button><div class="hint">Комментарий необязателен. Руководитель и время внесения сохраняются автоматически.</div><div id="dayStatusList"></div>
         </div>
-        <div class="section-title">Календарь сотрудников</div>
-        <div class="calendar-toolbar"><div class="calendar-range"><button type="button" class="secondary active" data-calendar-days="7">7 дней</button><button type="button" class="secondary" data-calendar-days="14">14 дней</button><button type="button" class="secondary" data-calendar-days="30">Месяц</button></div><button type="button" class="secondary" id="calendarPrev">‹</button><button type="button" class="secondary" id="calendarToday">Сегодня</button><button type="button" class="secondary" id="calendarNext">›</button></div>
-        <div class="calendar-summary" id="calendarSummary"></div>
-        <div id="scheduleCalendar" class="schedule-calendar"><div class="empty">Загрузка графика…</div></div>
       </div>
 
       <div id="managerCorrections" class="manager-page" data-manager-page="corrections" hidden>
@@ -183,6 +183,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-25"></script>
+<script src="app.js?v=20261220-26"></script>
 </body>
 </html>
