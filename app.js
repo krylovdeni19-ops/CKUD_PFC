@@ -260,6 +260,7 @@ function setScheduleDefaults(){
   ["patternFrom","generateFrom"].forEach(id=>{if(!$(id).value)$(id).value=today;});
   if(!$("generateTo").value)$("generateTo").value=localDateInput(addDays(new Date(),6));
   if(!$("cycleAnchor").value)$("cycleAnchor").value=today;
+  if(!$("manualShiftDate").value)$("manualShiftDate").value=today;
   calendarStart=new Date();
 }
 async function loadScheduleData(){
@@ -346,11 +347,8 @@ function resetManualShiftForm(){
   $("manualShiftNote").value="";
 }
 function openManualShiftForm(dateValue){
+  resetManualShiftForm();
   if(dateValue)$("manualShiftDate").value=dateValue;
-  $("manualShiftId").value="";
-  $("manualShiftHeading").textContent="Добавить смену";
-  $("saveManualShift").textContent="Добавить смену";
-  $("deleteManualShift").hidden=true;
   $("cancelShiftEdit").hidden=false;
   $("manualShiftFormAnchor").scrollIntoView({behavior:"smooth",block:"center"});
 }
