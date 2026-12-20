@@ -652,3 +652,46 @@ label{color:#40564a;font-size:12px;font-weight:700}
 .report-card{border:1px solid #e3ebe1;background:linear-gradient(135deg,#fffefa,#f5f8f2);box-shadow:var(--shadow-card)}
 .report-list{padding:4px 15px;border:1px solid #e3ebe1}.report-list .staff-row{gap:10px}.report-list .staff-row small{font-size:10px;line-height:1.55}.report-list .staff-status{font-size:10px;padding:7px 9px;border-radius:10px;background:#eef5ed;color:#315d45}
 @media(max-width:600px){.report-filters{padding:10px;gap:8px}.report-filters input{min-width:0;font-size:13px}.timesheet-card{padding:10px 8px}}
+
+
+/* График — единый рабочий экран */
+.schedule-overview{padding:19px;margin:0 0 18px;border:1px solid #dce8da;border-radius:21px;background:linear-gradient(145deg,#fffefa 0%,#edf5eb 100%);box-shadow:var(--shadow-card)}
+.schedule-overview-kicker{font-size:9px;font-weight:850;letter-spacing:1.4px;color:#819184}
+.schedule-overview h2{margin:5px 0 4px;font-size:23px;letter-spacing:-.6px;color:#204b39}
+.schedule-overview p{margin:0;color:#7a897e;font-size:11px;line-height:1.5;max-width:330px}
+.schedule-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.schedule-insight{min-width:0;padding:10px 11px;border:1px solid #e1eade;border-radius:13px;background:#ffffffc9}
+.schedule-insight span{display:block;color:#819087;font-size:9px;line-height:1.3}
+.schedule-insight b{display:block;margin-top:4px;color:#24563f;font-size:21px;line-height:1.1}
+.schedule-section-title{display:flex;align-items:center;gap:8px;margin-top:22px}
+.schedule-section-title:before{content:"";width:4px;height:17px;border-radius:5px;background:#c5a35b}
+#managerSchedule .calendar-toolbar{padding:11px;background:#fff;border:1px solid #e3ebe1;border-radius:15px;box-shadow:0 4px 14px rgba(25,57,41,.035)}
+#managerSchedule .calendar-range button{min-height:37px;border-radius:10px;font-size:11px}
+#managerSchedule .calendar-toolbar>.secondary{min-width:42px;min-height:37px;border-radius:10px}
+#managerSchedule .calendar-toolbar .active{background:#e8f2e8;border-color:#cfe2d0;color:#176247}
+#managerSchedule .calendar-summary{padding:0 3px;color:#718176;font-size:11px;font-weight:700}
+#managerSchedule .schedule-calendar{padding:9px;border:1px solid #e2eae0;border-radius:17px;background:#fff;box-shadow:var(--shadow-card)}
+#managerSchedule .calendar-weekday{color:#748579;font-size:9px;padding:4px 0 7px}
+#managerSchedule .calendar-day{border:1px solid #edf1eb;background:#fff}
+#managerSchedule .calendar-day.is-today{border-color:#9fc4a5;background:#f8fcf6}
+#managerSchedule .calendar-day.is-today>header b{background:#176247;color:#fff}
+#managerSchedule .calendar-day>header span{color:#6b9274}
+#managerSchedule .calendar-shift{background:#eaf3e9;border:1px solid #dceadc;color:#315b43}
+#managerSchedule .calendar-shift-button{width:100%;text-align:left;cursor:pointer}
+#managerSchedule .calendar-shift-button:active{transform:scale(.98)}
+#managerSchedule .calendar-shift span{color:#6d8272}
+#managerSchedule .calendar-more{color:#66806b;font-weight:750}
+#managerSchedule .schedule-card{padding:16px;border:1px solid #e2eae0;border-radius:17px;background:#fff;box-shadow:0 5px 17px rgba(25,57,41,.04)}
+#managerSchedule .schedule-card .hint{font-size:10px;line-height:1.5;color:#829087}
+#managerSchedule .manual-shift-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:#294c38}
+#managerSchedule .absence-entry{border-color:#edf1eb}
+@media(max-width:600px){
+ .schedule-overview{padding:16px;border-radius:18px}
+ .schedule-insights{gap:6px}
+ .schedule-insight{padding:9px 8px}
+ .schedule-insight b{font-size:19px}
+ #managerSchedule .calendar-toolbar{gap:5px;padding:9px}
+ #managerSchedule .calendar-toolbar>.secondary{padding:8px 10px}
+ #managerSchedule .schedule-calendar{padding:6px;gap:3px}
+ #managerSchedule .calendar-day{border-radius:8px}
+}
