@@ -196,7 +196,7 @@ async function loadReport() {
     const [id,date]=k.split(":"),p=plans.get(k)||{planned:0,starts:[],ends:[],count:0},f=facts.get(k)||{minutes:0,first:null,last:null,count:0,open:false},t=totals.get(id);
     if(!t)continue;
     const late=p.starts.length&&f.first?Math.max(0,mins(new Date(Math.min(...p.starts)),f.first)):0;
-    const early=p.ends.length&&f.last?Math.max(0,mins(f.last,new Date(Math.max(...p.ends)))):0;
+    const early=!f.open&&p.ends.length&&f.last?Math.max(0,mins(f.last,new Date(Math.max(...p.ends)))):0;
     const now=new Date();
     const plannedEnd=p.ends.length?new Date(Math.max(...p.ends)):null;
     const absent=p.count>0&&f.count===0&&!f.open&&plannedEnd&&now>plannedEnd;
