@@ -38,6 +38,7 @@ let calendarShifts = [];
 let calendarDays = 30;
 let calendarStart = new Date();
 let reportDayStatuses = [];
+let employeePayTerms = [];
 const LATE_GRACE_MINUTES=15, EARLY_GRACE_MINUTES=15;
 const DEFAULT_SHIFT_START='09:00', DEFAULT_SHIFT_END='21:00', DEFAULT_BREAK_MINUTES=60;
 const WEEKDAYS = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
@@ -125,6 +126,10 @@ async function loadManagerView() {
   if (eventsResult.error) throw eventsResult.error;
   allEmployeeProfiles = profilesResult.data || [];
   managerProfiles = allEmployeeProfiles.filter(p => p.is_active);
+  const payTermsResult = await db.from("employee_pay_terms").select("*").order("effective_from", { ascending: false });
+  if (payTermsResult.error) throw payTermsResult.error;
+  employeePayTerms = payTermsResult.data || [];
+  setupPayTermsEditor();
   await loadScheduleData();
   setScheduleDefaults();
   setupDayStatusForm();
@@ -608,6 +613,47 @@ function renderEmployeeAdmin() {
     });
   });
 }
+function setupPayTermsEditor(){
+  const select=$("payEmployee");
+  if(!select)return;
+  const previous=select.value;
+  select.innerHTML=allEmployeeProfiles.map(p=>`<option value="${p.id}">${escapeHtml(p.full_name)}${p.is_active?"":" (отключён)"}</option>`).join("");
+  if(previous&&allEmployeeProfiles.some(p=>p.id===previous))select.value=previous;
+  if(!select.value&&allEmployeeProfiles.length)select.value=allEmployeeProfiles[0].id;
+  renderPayTermsForEmployee();
+}
+function renderPayTermsForEmployee(){
+  const id=$("payEmployee")?.value;
+  const terms=employeePayTerms.filter(x=>x.employee_id===id).sort((a,b)=>b.effective_from.localeCompare(a.effective_from));
+  const current=terms.find(x=>!x.effective_to)||terms[0];
+  if(current){
+    $("payHourlyRate").value=current.hourly_rate;
+    $("payLunchPaid").checked=!!current.lunch_paid;
+  }else{
+    $("payHourlyRate").value="";
+    $("payLunchPaid").checked=false;
+  }
+  $("payEffectiveFrom").value=localDateInput();
+  $("payTermsHistory").innerHTML=terms.length?terms.map(t=>`<div class="absence-entry"><b>${Number(t.hourly_rate).toLocaleString("ru-RU",{minimumFractionDigits:2,maximumFractionDigits:2})} ₽/час</b><small>С ${formatDate(t.effective_from+"T12:00:00")}${t.effective_to?" по "+formatDate(t.effective_to+"T12:00:00"):" · действует сейчас"} · Обед: ${t.lunch_paid?"оплачивается":"не оплачивается"}</small></div>`).join(""):'<div class="hint">Ставка ещё не задана.</div>';
+}
+async function savePayTerms(){
+  const employeeId=$("payEmployee").value;
+  const rate=Number($("payHourlyRate").value);
+  const effectiveFrom=$("payEffectiveFrom").value;
+  if(!employeeId||!Number.isFinite(rate)||rate<0||!effectiveFrom)throw new Error("Укажите сотрудника, ставку и дату начала действия.");
+  const button=$("savePayTermsBtn");button.disabled=true;
+  try{
+    const {error}=await db.rpc("manager_set_employee_pay_terms",{
+      p_employee_id:employeeId,p_hourly_rate:rate,p_lunch_paid:$("payLunchPaid").checked,p_effective_from:effectiveFrom
+    });
+    if(error)throw error;
+    const {data,error:loadError}=await db.from("employee_pay_terms").select("*").order("effective_from",{ascending:false});
+    if(loadError)throw loadError;
+    employeePayTerms=data||[];
+    renderPayTermsForEmployee();
+    toast("Условия оплаты сохранены.");
+  }finally{button.disabled=false;}
+}
 async function createEmployee() {
   const fullName = $("newEmployeeName").value.trim();
   const username = $("newEmployeeUsername").value.trim().toLowerCase();
@@ -741,7 +787,7 @@ $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
 function setManagerPage(page) {
-  const titles = { today: "Сегодня", timesheet: "Табель", schedule: "График смен", employees: "Сотрудники", corrections: "Корректировки" };
+  const titles = { today: "Сегодня", timesheet: "Табель", schedule: "График смен", employees: "Сотрудники", corrections: "Корректировки", payroll: "Зарплата" };
   document.querySelectorAll("[data-manager-page]").forEach(panel => {
     panel.hidden = panel.dataset.managerPage !== page;
   });
@@ -757,6 +803,8 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
   button.addEventListener("click", () => setManagerPage(button.dataset.managerPageLink));
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
+$("payEmployee").addEventListener("change", renderPayTermsForEmployee);
+$("savePayTermsBtn").addEventListener("click",()=>savePayTerms().catch(e=>toast(e.message)));
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
 $("saveDayStatusBtn").addEventListener("click",()=>saveDayStatus().catch(e=>toast(e.message)));
 $("reportFrom").addEventListener("change",()=>loadReport().catch(e=>toast(e.message)));
