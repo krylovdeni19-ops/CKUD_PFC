@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="СКУД ПФЦ">
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-16">
+  <link rel="stylesheet" href="styles.css?v=20261220-17">
 </head>
 <body>
 <div class="app">
@@ -49,6 +52,7 @@
         <div class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div>
         <h1 id="managerPageTitle">Сегодня</h1>
         <div class="date-line" id="todayLabel"></div>
+        <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/10QcVquPQytbFOu8S9GOqSogOjbXZIsUWtUckOnkHomc/edit" target="_blank" rel="noopener noreferrer">Открыть Google Таблицу ↗</a>
       </div>
 
       <div id="managerToday" class="manager-page" data-manager-page="today">
@@ -179,6 +183,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-16"></script>
+<script src="app.js?v=20261220-17"></script>
 </body>
 </html>
