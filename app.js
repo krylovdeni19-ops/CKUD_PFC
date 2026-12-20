@@ -128,7 +128,7 @@ async function loadEmployeeView() {
   }}
   $("employeeMonthHours").textContent=minsFmt(totalMinutes);$("employeeLateCount").textContent=lateCount;$("employeeEarlyCount").textContent=earlyCount;
   $("employeeDeviationHistory").innerHTML=deviations.length?deviations.sort((a,b)=>b.day.localeCompare(a.day)).map(d=>`<div class="employee-week-row"><span>${formatDate(d.day+"T12:00:00")} · ${d.label}</span><b>${minsFmt(d.minutes)}</b></div>`).join(""):'<div class="empty">Опозданий и ранних уходов нет</div>';
-  $("historyList").innerHTML=history.length?[...history].reverse().slice(0,20).map(e=>`<div class="history-row"><div><b>${eventLabel(e.event_type)}</b><small>${formatDate(e.occurred_at)}</small></div><strong>${formatTime(e.occurred_at)}</strong></div>`).join(""):'<div class="empty">В этом месяце отметок пока нет</div>';
+  $("historyList").innerHTML=history.length?[...history].reverse().map(e=>`<div class="history-row"><div><b>${eventLabel(e.event_type)}</b><small>${formatDate(e.occurred_at)}</small></div><strong>${formatTime(e.occurred_at)}</strong></div>`).join(""):'<div class="empty">В этом месяце отметок пока нет</div>';
   show("employeeView");
 }
 async function loadManagerView() {
