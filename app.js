@@ -197,17 +197,19 @@ async function loadReport() {
     if(!t)continue;
     const late=p.starts.length&&f.first?Math.max(0,mins(new Date(Math.min(...p.starts)),f.first)):0;
     const early=p.ends.length&&f.last?Math.max(0,mins(f.last,new Date(Math.max(...p.ends)))):0;
-    const absent=p.count>0&&f.count===0&&!f.open;
+    const now=new Date();
+    const plannedEnd=p.ends.length?new Date(Math.max(...p.ends)):null;
+    const absent=p.count>0&&f.count===0&&!f.open&&plannedEnd&&now>plannedEnd;
     t.planned+=p.planned;t.minutes+=f.minutes;t.shifts+=f.count;t.late+=late;t.early+=early;t.absence+=absent?1:0;t.open=t.open||f.open;t.diff+=f.minutes-p.planned;
     rows.push({id,date,name:reportProfiles.find(x=>x.id===id)?.full_name||"—",planned:p.planned,minutes:f.minutes,late,early,absent,open:f.open});
   }
   reportTotals=totals;
   $("reportSummary").textContent=from===to?"За "+from:"За период "+from+" — "+to;
   $("reportList").innerHTML=reportProfiles.length?reportProfiles.map(p=>{
-    const t=totals.get(p.id);return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>План: ${fmt(t.planned)} · Факт: ${fmt(t.minutes)}<br>Опоздание: ${t.late} мин · Ранний уход: ${t.early} мин · Пропуски: ${t.absence}</small></div><span class="staff-status">${t.diff>=0?"+":""}${fmt(t.diff)}${t.open?" · смена открыта":""}</span></div>`;
+    const t=totals.get(p.id);return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>План: ${fmt(t.planned)} · Факт: ${fmt(t.minutes)}<br>Опоздание: ${t.late} мин · Ранний уход: ${t.early} мин · Пропуски: ${t.absence}</small></div><span class="staff-status">${t.open?"В процессе":(t.diff>=0?"+":"")+fmt(t.diff)}</span></div>`;
   }).join(""):'<div class="empty">Нет сотрудников</div>';
   rows.sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
-  $("timesheetTable").innerHTML=rows.length?`<table class="timesheet"><thead><tr><th>Дата</th><th>Сотрудник</th><th>План</th><th>Факт</th><th>Разница</th><th>Опозд.</th><th>Ранний уход</th><th>Статус</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${formatDate(r.date+"T12:00:00")}</td><td>${escapeHtml(r.name)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.minutes)}</td><td>${r.minutes-r.planned>=0?"+":""}${fmt(r.minutes-r.planned)}</td><td>${r.late?r.late+" мин":"—"}</td><td>${r.early?r.early+" мин":"—"}</td><td>${r.absent?"Нет явки":r.open?"Открыта":r.planned?"Закрыта":"Вне графика"}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">За выбранный период смен и отметок нет</div>';
+  $("timesheetTable").innerHTML=rows.length?`<table class="timesheet"><thead><tr><th>Дата</th><th>Сотрудник</th><th>План</th><th>Факт</th><th>Разница</th><th>Опозд.</th><th>Ранний уход</th><th>Статус</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${formatDate(r.date+"T12:00:00")}</td><td>${escapeHtml(r.name)}</td><td>${fmt(r.planned)}</td><td>${fmt(r.minutes)}</td><td>${r.open?"—":(r.minutes-r.planned>=0?"+":"")+fmt(r.minutes-r.planned)}</td><td>${r.late?r.late+" мин":"—"}</td><td>${r.open?"—":(r.early?r.early+" мин":"—")}</td><td>${r.absent?'<span class="report-status status-absent">Нет явки</span>':r.open?'<span class="report-status status-open">Открыта</span>':r.planned?'<span class="report-status status-closed">Закрыта</span>':'<span class="report-status status-neutral">Вне графика</span>'}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">За выбранный период смен и отметок нет</div>';
   renderScheduleEditor();
 }
 
