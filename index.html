@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#172033">
   <title>Учёт времени — склад</title>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-timesheet1">
+  <link rel="stylesheet" href="styles.css?v=20261220-schedule1">
 </head>
 <body>
 <div class="app">
@@ -82,7 +82,8 @@
       </div>
 
       <div id="managerSchedule" class="manager-page" data-manager-page="schedule" hidden>
-        <div class="section-title">Календарь сотрудников</div>
+        <div class="schedule-overview"><div class="schedule-overview-kicker">ПЛАНИРОВАНИЕ КОМАНДЫ</div><h2>График работы</h2><p>Все смены сотрудников в одном календаре. Нажмите на смену, чтобы изменить её.</p><div class="schedule-insights" id="scheduleInsights"><div class="schedule-insight"><span>Смен в периоде</span><b>—</b></div><div class="schedule-insight"><span>Сотрудников</span><b>—</b></div><div class="schedule-insight"><span>Вручную</span><b>—</b></div></div></div>
+        <div class="section-title schedule-section-title">Календарь сотрудников</div>
         <div class="calendar-toolbar"><div class="calendar-range"><button type="button" class="secondary active" data-calendar-days="7">7 дней</button><button type="button" class="secondary" data-calendar-days="14">14 дней</button><button type="button" class="secondary" data-calendar-days="30">Месяц</button></div><button type="button" class="secondary" id="calendarPrev">‹</button><button type="button" class="secondary" id="calendarToday">Сегодня</button><button type="button" class="secondary" id="calendarNext">›</button></div>
         <div class="calendar-summary" id="calendarSummary"></div>
         <div id="scheduleCalendar" class="schedule-calendar"><div class="empty">Загрузка графика…</div></div>
@@ -197,6 +198,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-timesheet2"></script>
+<script src="app.js?v=20261220-schedule1"></script>
 </body>
 </html>
