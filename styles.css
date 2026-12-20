@@ -176,3 +176,51 @@ main{padding:22px 18px 30px}
 .status-closed{background:#eef1f5;color:#596579;border:1px solid #dce2ea}
 .status-timeoff{background:#e8efff;color:#2856a8;border:1px solid #cbd9ff}
 .status-sick{background:#fff0e6;color:#a34816;border:1px solid #f4d0b8}
+
+
+/* iPhone / PWA: защита от горизонтального переполнения */
+html,body{width:100%;max-width:100%;overflow-x:clip}
+.app,main,#managerView,#employeeView,.manager-page,.list-card{min-width:0;max-width:100%}
+input,select,textarea,button{max-width:100%;font-family:inherit}
+button,a{-webkit-tap-highlight-color:transparent}
+.sheet-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:12px;padding:0 14px;border:1px solid #cddcff;border-radius:12px;background:#edf3ff;color:#245fe8;text-decoration:none;font-size:13px;font-weight:750}
+.sheet-link:active{background:#dfe9ff}
+.topbar{padding-top:env(safe-area-inset-top)}
+.manager-bottom-nav{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+.app{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+.toast{max-width:calc(100vw - 28px);overflow-wrap:anywhere}
+.staff-row>div:first-child,.history-row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.employee-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;min-width:0}
+.manual-shift-actions{flex-wrap:wrap}
+.calendar-toolbar>*{min-width:0}
+.timesheet-table-wrap{overflow:visible}
+.timesheet{width:100%;min-width:0;table-layout:fixed;overflow-wrap:anywhere}
+.timesheet th,.timesheet td{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:600px){
+  main{padding-left:12px;padding-right:12px}
+  .login-view{padding:20px 16px;margin:18px auto}
+  .manager-heading h1{font-size:27px}
+  .stats-featured{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .report-filters,.schedule-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .schedule-day{grid-template-columns:38px minmax(0,1fr) minmax(0,1fr) 54px}
+  .timesheet{display:block}
+  .timesheet thead{display:none}
+  .timesheet tbody{display:grid;gap:10px}
+  .timesheet tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;padding:8px 10px;border:1px solid #e5e9f0;border-radius:13px;background:#fff}
+  .timesheet td{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;padding:8px 2px;border-bottom:1px solid #f0f2f5;font-size:12px}
+  .timesheet td:before{content:attr(data-label);margin-bottom:4px;color:#7b8493;font-size:10px;font-weight:700}
+  .timesheet td:last-child{grid-column:1/-1;border-bottom:0}
+  .timesheet td:last-child .report-status{align-self:flex-start}
+  .calendar-day{min-width:0}
+  .manager-nav-item{padding-left:2px;padding-right:2px}
+}
+@media(max-width:360px){
+  main{padding-left:10px;padding-right:10px}
+  .manager-nav-item small{font-size:8px}
+  .stats-featured{gap:5px}
+  .stats-featured .stat{padding:11px 6px}
+  .stats-featured .stat b{font-size:25px}
+  .stats-featured .stat-main b{font-size:31px}
+  .schedule-day{grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) 48px;gap:3px}
+  .weekday-picks{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
