@@ -89,6 +89,26 @@
         </div>
       </div>
 
+      <div id="managerCorrections" class="manager-page" data-manager-page="corrections" hidden>
+        <div class="section-title">Корректировка отметок</div>
+        <div class="list-card correction-card">
+          <label>Сотрудник<select id="correctionEmployee"></select></label>
+          <label>Дата<input type="date" id="correctionDate"></label>
+          <div class="section-title correction-subtitle">Отметки за день</div>
+          <div id="correctionEvents"><div class="empty">Выберите сотрудника</div></div>
+          <input type="hidden" id="correctionEventId">
+          <div class="section-title correction-subtitle">Добавить или исправить</div>
+          <label>Тип отметки<select id="correctionType"><option value="check_in">Приход</option><option value="check_out">Уход</option></select></label>
+          <label>Фактические дата и время<input type="datetime-local" id="correctionTime"></label>
+          <label>Причина корректировки<textarea id="correctionReason" rows="3" placeholder="Например: сотрудник забыл приложить телефон при приходе"></textarea></label>
+          <button class="primary full" id="correctionSaveBtn">Добавить отметку</button>
+          <button class="text-button" id="correctionCancelBtn" hidden>Отменить редактирование</button>
+          <p class="hint">Изменения доступны только руководителю. Каждая операция сохраняется в журнале аудита.</p>
+        </div>
+        <div class="section-title">История корректировок</div>
+        <div class="list-card" id="correctionAudit"><div class="empty">Загрузка истории…</div></div>
+      </div>
+
       <div id="managerEmployees" class="manager-page" data-manager-page="employees" hidden>
         <div class="section-title">Добавить сотрудника</div>
         <div class="list-card employee-admin">
@@ -110,6 +130,7 @@
     <button class="manager-nav-item" type="button" data-manager-page-link="timesheet"><span>▤</span><small>Табель</small></button>
     <button class="manager-nav-item" type="button" data-manager-page-link="schedule"><span>▦</span><small>График</small></button>
     <button class="manager-nav-item" type="button" data-manager-page-link="employees"><span>♙</span><small>Сотрудники</small></button>
+    <button class="manager-nav-item" type="button" data-manager-page-link="corrections"><span>✎</span><small>Правки</small></button>
   </nav>
   <nav class="bottom-nav" id="bottomNav" hidden>
     <button class="nav-item active" data-view="employeeView"><span>◉</span>Сотрудник</button>
@@ -119,6 +140,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="app.js?v=20261220-7"></script>
+<script src="app.js?v=20261220-8"></script>
 </body>
 </html>
