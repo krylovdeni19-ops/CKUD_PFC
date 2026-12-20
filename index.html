@@ -56,13 +56,11 @@
       </div>
 
       <div id="managerToday" class="manager-page" data-manager-page="today">
-        <div class="stats stats-featured">
-          <div class="stat stat-main"><b id="workingCount">0</b><span>На работе</span></div>
-          <div class="stat"><b id="missingCount">0</b><span>Нет отметки</span></div>
-          <div class="stat"><b id="finishedCount">0</b><span>Завершили</span></div>
-        </div>
-        <div class="section-title">Сотрудники сегодня</div>
-        <div class="list-card" id="staffList"></div>
+        <div class="today-overview"><div class="today-overview-head"><div><div class="today-kicker">ОПЕРАТИВНАЯ СВОДКА</div><h2>Смена сегодня</h2><p>Состояние сотрудников по рабочему графику</p></div><div class="today-live"><i></i> Сейчас</div></div>
+          <div class="today-stats"><div class="today-stat primary-stat"><span>На работе</span><b id="workingCount">0</b><small>открытые смены</small></div><div class="today-stat"><span>По графику</span><b id="scheduledCount">0</b><small>запланировано</small></div><div class="today-stat"><span>Ожидаются</span><b id="expectedCount">0</b><small>время выхода ещё не наступило</small></div><div class="today-stat"><span>Завершили</span><b id="finishedCount">0</b><small>смены закрыты</small></div></div>
+          <div class="today-attention" id="todayAttention"><span class="today-attention-dot calm"></span><span><b>Загрузка сводки…</b><small>Проверяем отметки и график</small></span></div></div>
+        <div class="today-list-heading"><div><h2>Команда</h2><p>Статус, план и фактические отметки</p></div><span id="offCount" class="today-off-count">0 выходных</span></div>
+        <div class="list-card today-staff-list" id="staffList"></div>
       </div>
 
       <div id="managerTimesheet" class="manager-page" data-manager-page="timesheet" hidden>
