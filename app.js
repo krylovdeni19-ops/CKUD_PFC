@@ -135,6 +135,7 @@ async function loadManagerView() {
   reportProfiles = allEmployeeProfiles;
   renderEmployeeAdmin();
   await loadReport();
+  await loadCorrectionDay();
   show("managerView");
   $("managerBottomNav").hidden = false;
   setManagerPage("today");
@@ -315,6 +316,121 @@ async function saveSchedule() {
     await loadReport();
   } catch (error) {
     toast(error.message || "Не удалось сохранить график.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+
+function localDateInput(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function localDateTimeInput(value) {
+  const d = new Date(value);
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function resetCorrectionForm() {
+  $("correctionEventId").value = "";
+  $("correctionType").value = "check_in";
+  $("correctionTime").value = ($("correctionDate").value || localDateInput()) + "T09:00";
+  $("correctionReason").value = "";
+  $("correctionSaveBtn").textContent = "Добавить отметку";
+  $("correctionCancelBtn").hidden = true;
+}
+async function loadCorrectionDay() {
+  const employeeId = $("correctionEmployee")?.value;
+  const dateValue = $("correctionDate")?.value || localDateInput();
+  const select = $("correctionEmployee");
+  if (!select) return;
+  const previous = select.value;
+  select.innerHTML = allEmployeeProfiles.map(p =>
+    `<option value="${p.id}">${escapeHtml(p.full_name)}${p.is_active ? "" : " (отключён)"}</option>`
+  ).join("");
+  if (previous && allEmployeeProfiles.some(p => p.id === previous)) select.value = previous;
+  if (!select.value) {
+    $("correctionEvents").innerHTML = '<div class="empty">Сначала добавьте сотрудника</div>';
+    return;
+  }
+  const start = new Date(dateValue + "T00:00:00");
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const { data, error } = await db.from("attendance_events")
+    .select("id, user_id, event_type, occurred_at, source")
+    .eq("user_id", select.value)
+    .gte("occurred_at", start.toISOString())
+    .lt("occurred_at", end.toISOString())
+    .order("occurred_at", { ascending: true });
+  if (error) throw error;
+  const events = data || [];
+  $("correctionEvents").innerHTML = events.length ? events.map(e => `
+    <div class="history-row correction-row">
+      <div><b>${eventLabel(e.event_type)}</b><small>${formatTime(e.occurred_at)} · ${e.source === "manager_manual" ? "Добавлено руководителем" : "NFC"}</small></div>
+      <button class="secondary correction-edit" data-id="${e.id}">Изменить</button>
+    </div>`).join("") : '<div class="empty">За эту дату отметок нет</div>';
+  $("correctionEvents").querySelectorAll(".correction-edit").forEach(button => {
+    button.addEventListener("click", () => {
+      const event = events.find(e => String(e.id) === button.dataset.id);
+      if (!event) return;
+      $("correctionEventId").value = event.id;
+      $("correctionType").value = event.event_type;
+      $("correctionTime").value = localDateTimeInput(event.occurred_at);
+      $("correctionReason").value = "";
+      $("correctionSaveBtn").textContent = "Сохранить исправление";
+      $("correctionCancelBtn").hidden = false;
+      $("correctionReason").focus();
+    });
+  });
+  if (!$("correctionEventId").value) resetCorrectionForm();
+  await loadCorrectionAudit();
+}
+async function loadCorrectionAudit() {
+  const { data, error } = await db.from("attendance_audit")
+    .select("id, employee_id, manager_id, action, old_event_type, new_event_type, old_occurred_at, new_occurred_at, reason, created_at, employee:profiles!attendance_audit_employee_fkey(full_name), manager:profiles!attendance_audit_manager_fkey(full_name)")
+    .order("created_at", { ascending: false }).limit(20);
+  if (error) throw error;
+  $("correctionAudit").innerHTML = data?.length ? data.map(a => `
+    <div class="history-row">
+      <div><b>${escapeHtml(a.employee?.full_name || "Сотрудник")}</b>
+      <small>${a.action === "create" ? "Добавил" : "Исправил"} ${eventLabel(a.new_event_type)} · ${formatDate(a.new_occurred_at)} ${formatTime(a.new_occurred_at)}<br>Причина: ${escapeHtml(a.reason)}<br>Руководитель: ${escapeHtml(a.manager?.full_name || "—")}</small></div>
+    </div>`).join("") : '<div class="empty">Корректировок пока нет</div>';
+}
+async function saveAttendanceCorrection() {
+  const employeeId = $("correctionEmployee").value;
+  const eventId = $("correctionEventId").value;
+  const eventType = $("correctionType").value;
+  const localValue = $("correctionTime").value;
+  const reason = $("correctionReason").value.trim();
+  if (!employeeId || !localValue || reason.length < 3) {
+    toast("Выберите сотрудника, время и укажите причину (минимум 3 символа).");
+    return;
+  }
+  const occurredAt = new Date(localValue);
+  if (Number.isNaN(occurredAt.getTime())) {
+    toast("Проверьте дату и время.");
+    return;
+  }
+  const button = $("correctionSaveBtn");
+  button.disabled = true;
+  try {
+    const { error } = await db.rpc("manager_correct_attendance", {
+      p_action: eventId ? "update" : "create",
+      p_employee_id: employeeId,
+      p_event_id: eventId ? Number(eventId) : null,
+      p_event_type: eventType,
+      p_occurred_at: occurredAt.toISOString(),
+      p_reason: reason
+    });
+    if (error) throw error;
+    toast(eventId ? "Отметка исправлена." : "Отметка добавлена.");
+    resetCorrectionForm();
+    await loadCorrectionDay();
+    await loadReport();
+    await loadManagerView();
+    setManagerPage("corrections");
   } finally {
     button.disabled = false;
   }
@@ -503,7 +619,7 @@ $("profileBtn").addEventListener("click", () => {
   if (currentProfile) toast(currentProfile.full_name + " · " + (currentProfile.role === "manager" ? "Руководитель" : "Сотрудник"));
 });
 function setManagerPage(page) {
-  const titles = { today: "Сегодня", timesheet: "Табель", schedule: "График смен", employees: "Сотрудники" };
+  const titles = { today: "Сегодня", timesheet: "Табель", schedule: "График смен", employees: "Сотрудники", corrections: "Корректировки" };
   document.querySelectorAll("[data-manager-page]").forEach(panel => {
     panel.hidden = panel.dataset.managerPage !== page;
   });
@@ -520,6 +636,10 @@ document.querySelectorAll("[data-manager-page-link]").forEach(button => {
 });
 $("createEmployeeBtn").addEventListener("click", createEmployee);
 $("scheduleEmployee").addEventListener("change", renderScheduleEditor);
+$("correctionEmployee").addEventListener("change", () => loadCorrectionDay().catch(e => toast(e.message)));
+$("correctionDate").addEventListener("change", () => loadCorrectionDay().catch(e => toast(e.message)));
+$("correctionSaveBtn").addEventListener("click", () => saveAttendanceCorrection().catch(e => toast(e.message)));
+$("correctionResetBtn").addEventListener("click", resetCorrectionForm);
 $("saveScheduleBtn").addEventListener("click", () => saveSchedule().catch(e => toast(e.message)));
 $("exportXlsxBtn").addEventListener("click", exportExcel);
 $("reportFrom").addEventListener("change", () => loadReport().catch(e => toast(e.message)));
