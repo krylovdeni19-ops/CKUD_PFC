@@ -1,9 +1,9 @@
-const CACHE_NAME = "ckud-pfc-shell-v20";
+const CACHE_NAME = "ckud-pfc-shell-v21";
 const APP_SHELL = [
   "./",
   "./manifest.webmanifest",
-  "./styles.css?v=20261220-timesheet1",
-  "./app.js?v=20261220-timesheet2"
+  "./styles.css?v=20261220-schedule1",
+  "./app.js?v=20261220-schedule1"
 ];
 
 self.addEventListener("install", event => {
