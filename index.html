@@ -41,7 +41,13 @@
         <div class="metric"><span>Приход</span><b id="arrivalTime">—:—</b><small>Сегодня</small></div>
         <div class="metric"><span>Уход</span><b id="departureTime">—:—</b><small>Сегодня</small></div>
       </div>
-      <div class="section-title">Последние отметки</div>
+      <div class="employee-personal-grid">
+        <section class="employee-personal-card"><div class="section-title">Следующая смена</div><div id="employeeNextShift" class="employee-next-shift"><span class="empty">Загрузка…</span></div></section>
+        <section class="employee-personal-card"><div class="section-title">Мой график · 7 дней</div><div id="employeeWeekSchedule" class="employee-week-list"></div></section>
+        <section class="employee-personal-card employee-month-card"><div class="section-title">Мой месяц</div><div class="employee-month-stats"><div><small>Отработано</small><b id="employeeMonthHours">—</b></div><div><small>Опоздания</small><b id="employeeLateCount">0</b></div><div><small>Ранние уходы</small><b id="employeeEarlyCount">0</b></div></div></section>
+        <section class="employee-personal-card"><div class="section-title">История отклонений</div><div id="employeeDeviationHistory" class="employee-week-list"></div></section>
+      </div>
+      <div class="section-title">Мои отметки за месяц</div>
       <div class="list-card" id="historyList"><div class="empty">Пока нет отметок</div></div>
       <div class="notice">Для отметки приложите телефон к NFC-метке «ПРИХОД» или «УХОД». Метка откроет нужную страницу автоматически.</div>
       <button class="text-button" id="logoutBtn">Выйти из аккаунта</button>
@@ -246,6 +252,6 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<script src="app.js?v=20261220-gantt2"></script>
+<script src="app.js?v=20261220-employee1"></script>
 </body>
 </html>
