@@ -447,3 +447,162 @@ input:focus,.schedule-card select:focus,.schedule-card input:focus{outline:2px s
 @media(prefers-reduced-motion:reduce){
  .topbar .brand:after,.hero-card,.app:before{animation:none!important}
 }
+
+
+/* =========================================================
+   DESIGN SYSTEM 2026 — СКУД ПФЦ
+   Профессиональная визуальная система: ясная иерархия,
+   спокойная зимняя палитра, доступные элементы управления.
+   ========================================================= */
+:root{
+  --ink:#172b25;
+  --ink-soft:#52645b;
+  --muted:#7b8981;
+  --canvas:#f2f5f1;
+  --surface:#fffefa;
+  --surface-soft:#f7faf6;
+  --line:#e1e9e0;
+  --green:#176247;
+  --green-deep:#104936;
+  --green-soft:#e8f2e9;
+  --gold:#c5a35b;
+  --red:#b94d48;
+  --shadow-card:0 8px 24px rgba(25,57,41,.055),0 1px 3px rgba(25,57,41,.04);
+}
+html,body{background:var(--canvas);color:var(--ink);-webkit-font-smoothing:antialiased}
+body{line-height:1.45}
+.app{max-width:760px;background:linear-gradient(180deg,#f3f7f2 0,#f6f8f5 260px);padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.topbar{
+  height:72px;padding:0 24px;
+  background:linear-gradient(112deg,#103e30 0%,#18553f 58%,#246348 100%);
+  box-shadow:0 5px 20px rgba(13,54,39,.14)
+}
+.brand{gap:12px}
+.brand-mark{width:40px;height:40px;border-radius:13px;font-size:17px;background:#f4e9cb;color:#174b38;box-shadow:0 3px 10px #071f1830}
+.brand b{font-size:15px;letter-spacing:-.2px}
+.brand small{font-size:11px;letter-spacing:.25px;color:#c1d2c7}
+.avatar{width:39px;height:39px;border:1px solid #ffffff35;background:#ffffff18;color:#fff;font-size:13px}
+main{padding:26px 22px 34px}
+h1{font-size:29px;letter-spacing:-.9px;line-height:1.12;color:#173b2e}
+.eyebrow{font-size:10px;letter-spacing:1.35px;color:#71867a}
+.muted,.hint,.date-line{color:var(--muted)}
+.section-title{font-size:15px;letter-spacing:-.15px;color:#234b3b;margin:27px 2px 12px}
+.manager-heading{
+  padding:19px 20px 18px;margin:0 0 22px;
+  border:1px solid #e0e9dd;border-radius:21px;
+  background:linear-gradient(135deg,#fffef9 0%,#f0f6ee 100%);
+  box-shadow:var(--shadow-card)
+}
+.manager-heading h1{font-size:28px;margin:7px 0 5px}
+.manager-heading:before{content:"✧  ✦  ✧";right:18px;top:15px;color:#c3a45f;font-size:13px;letter-spacing:5px}
+.manager-heading:after{margin-top:12px;padding-top:10px;border-top:1px solid #e7ecdf;color:#92753c;font-size:11px;letter-spacing:.2px}
+.list-card,.metric,.stat,.report-card,.login-view{
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-card)
+}
+.list-card{padding:7px 16px}
+.metric,.stat{padding:17px}
+.metric span,.metric small,.stat span{color:var(--muted)}
+.metric b{font-size:27px;letter-spacing:-.7px;color:#1b4837}
+.stats{gap:11px}
+.stats-featured .stat-main{background:linear-gradient(145deg,#e7f2e7,#f5f7ed);border-color:#d5e5d4}
+.stats-featured .stat-main b{color:var(--green)}
+.staff-row,.history-row{padding:15px 1px;border-color:#edf1eb}
+.staff-row b,.history-row b{font-size:13px;color:#263e32}
+.staff-row small,.history-row small{color:#819087;line-height:1.4}
+.staff-status,.status,.report-status{border-radius:999px;font-weight:750;letter-spacing:.05px}
+.staff-status.on,.status.on{background:#e5f3e8;color:#176b43}
+.primary{
+  min-height:48px;border-radius:13px;padding:14px 18px;
+  background:linear-gradient(135deg,#1d6a4d,#15523d);
+  box-shadow:0 4px 11px rgba(21,82,61,.16);
+  font-size:14px;font-weight:750;letter-spacing:.05px;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease
+}
+.primary:active{transform:translateY(1px);filter:brightness(.96);box-shadow:0 2px 5px #15523d20}
+.secondary{
+  min-height:40px;border:1px solid #dce6da;border-radius:11px;
+  background:#fbfdf9;color:#315b48;font-weight:700
+}
+.text-button{color:#6e8075}
+input,select,textarea{
+  color:var(--ink);background:#fff;border:1px solid #dce5dc;border-radius:12px;
+  transition:border-color .15s ease,box-shadow .15s ease
+}
+input::placeholder,textarea::placeholder{color:#a1aca4}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:#77a98b;box-shadow:0 0 0 3px rgba(82,145,105,.13)
+}
+label{color:#40564a;font-size:12px;font-weight:700}
+.notice{border-radius:14px;background:#edf5eb;border:1px solid #dce9d5;color:#45644e}
+.login-view{padding:27px 24px;border-radius:22px}
+.login-view h1{margin-top:8px}
+.login-view .primary{margin-top:12px}
+.hero-card{border-radius:22px;padding:25px 23px;box-shadow:0 12px 28px rgba(16,73,54,.18)}
+.hero-status{font-size:23px}
+.hero-time{font-size:40px;letter-spacing:-1.4px}
+.manager-bottom-nav{
+  width:min(760px,100%);left:50%;transform:translateX(-50%);
+  padding:9px 10px calc(9px + env(safe-area-inset-bottom));
+  background:rgba(255,254,250,.96);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:1px solid #e0e8df;box-shadow:0 -8px 26px rgba(24,56,39,.07);
+  gap:4px
+}
+.manager-nav-item{border-radius:12px;min-width:0;color:#7a8980;padding:7px 2px}
+.manager-nav-item span{font-size:19px;margin-bottom:2px}
+.manager-nav-item small{font-size:10px;font-weight:700;white-space:nowrap}
+.manager-nav-item.active{background:#eaf3e9;color:#176247}
+.calendar-toolbar{gap:6px;flex-wrap:wrap}
+.calendar-toolbar .secondary{padding:9px 11px}
+.calendar-summary{color:#728278;font-size:12px}
+.schedule-calendar{border-radius:16px;overflow:hidden}
+.calendar-day{border-color:#e8eee7}
+.calendar-day>header{background:#f6f9f4}
+.calendar-shift{border-radius:9px;background:#e8f2e8;border:1px solid #d8e8d8}
+.report-card{padding:16px}
+.timesheet-card{padding:10px;border-radius:16px}
+.timesheet th{background:#f1f6ef;color:#52685b}
+.timesheet td{color:#34493d}
+.payroll-table th{background:#f1f6ef;color:#52685b}
+.toast{border:1px solid #ffffff20;box-shadow:0 8px 24px #102f2280}
+
+/* Праздничные детали остаются акцентом, а не мешают чтению */
+.topbar .brand:after{content:"";display:none}
+.topbar{background-image:
+  radial-gradient(circle at 79% 25px,#c94c43 0 4px,#f3c8a4 4.5px 5px,transparent 6px),
+  radial-gradient(circle at 87% 31px,#e6bd65 0 4px,#fff0bf 4.5px 5px,transparent 6px),
+  radial-gradient(circle at 95% 25px,#c94c43 0 4px,#f3c8a4 4.5px 5px,transparent 6px),
+  linear-gradient(112deg,#103e30 0%,#18553f 58%,#246348 100%)}
+.app:before{opacity:.16}
+.primary:after,.secondary:after,.sheet-link:after{height:9px;opacity:.72}
+.manager-heading:before{content:"✧  ✦  ✧";top:13px}
+.manager-heading:after{content:"❄  С наступающим Новым годом!  ✨"}
+.hero-card:after{opacity:.55}
+@media(hover:hover){
+  .primary:hover{filter:brightness(1.04);box-shadow:0 6px 15px rgba(21,82,61,.2)}
+  .secondary:hover{background:#f1f7ef}
+  .staff-row:hover{background:#fbfdf9}
+}
+:focus-visible{outline:3px solid rgba(93,157,113,.42);outline-offset:2px}
+@media(max-width:600px){
+  .app{max-width:100%}
+  main{padding:20px 15px 28px}
+  .topbar{height:66px;padding:0 17px}
+  h1{font-size:26px}
+  .manager-heading{padding:17px 16px;margin-bottom:19px}
+  .manager-heading h1{font-size:26px}
+  .list-card{padding-left:13px;padding-right:13px}
+  .stats{gap:8px}
+  .stats-featured .stat{padding:13px 9px}
+  .manager-bottom-nav{gap:1px;padding-left:5px;padding-right:5px}
+  .manager-nav-item small{font-size:9px}
+  .manager-nav-item span{font-size:18px}
+  .hero-card{padding:22px 19px}
+}
+@media(max-width:370px){
+  main{padding-left:11px;padding-right:11px}
+  .manager-nav-item small{font-size:8px}
+  .manager-nav-item span{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
