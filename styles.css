@@ -1089,3 +1089,29 @@ label{color:#40564a;font-size:12px;font-weight:700}
 #managerTimesheet .timesheet th:nth-child(4),#managerTimesheet .timesheet td:nth-child(4){width:17%!important}
 #managerTimesheet .timesheet th:nth-child(5),#managerTimesheet .timesheet td:nth-child(5){width:20%!important}
 #managerTimesheet .timesheet td .ts-name{font-size:10px!important;line-height:1.3!important;font-weight:700!important;overflow-wrap:anywhere!important}
+
+
+/* Месячный Гантт: компактная матрица сотрудников и дней */
+.month-gantt-scroll{width:100%;overflow-x:auto;border:1px solid #e6ece5;border-radius:13px;background:#fff;overscroll-behavior-x:contain}
+.month-gantt-grid{min-width:max-content;display:grid;grid-template-columns:150px repeat(var(--month-days),34px);font-size:10px}
+.month-gantt-header,.month-gantt-row{display:contents}
+.month-gantt-corner,.month-gantt-dayhead,.month-gantt-name,.month-gantt-cell{min-height:38px;border-bottom:1px solid #edf1ec;border-right:1px solid #f0f3ef}
+.month-gantt-corner{position:sticky;left:0;z-index:4;display:flex;align-items:center;padding:0 10px;background:#edf4eb;color:#496452;font-weight:800}
+.month-gantt-dayhead{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#edf4eb;color:#496452}
+.month-gantt-dayhead b{font-size:10px}.month-gantt-dayhead small{font-size:8px;text-transform:uppercase;color:#829184}
+.month-gantt-dayhead.today{background:#dcebd8;color:#245d36}
+.month-gantt-name{position:sticky;left:0;z-index:2;display:flex;align-items:center;padding:5px 9px;background:#fff;color:#35503e;font-size:10px;font-weight:750;white-space:normal;overflow-wrap:anywhere}
+.month-gantt-row:nth-child(even) .month-gantt-name{background:#fbfdf9}
+.month-gantt-cell{display:flex;align-items:center;justify-content:center;min-width:0;padding:0;border-top:0;border-left:0;border-right:1px solid #f0f3ef;border-bottom:1px solid #edf1ec;border-radius:0;font-size:10px;font-weight:850;cursor:pointer}
+.month-gantt-cell.state-off{background:#fff;color:#d6ddd6}
+.month-gantt-cell.state-planned{background:#dceaf5;color:#315d7d}
+.month-gantt-cell.state-missed{background:#f4d5d1;color:#9b3931}
+.month-gantt-cell.state-working{background:#f8e8bd;color:#85601c}
+.month-gantt-cell.state-worked{background:#d6ebd8;color:#28613a}
+.month-gantt-cell.state-excused-sick,.month-gantt-cell.state-excused-timeoff{background:#e5e7eb;color:#606873}
+.month-gantt-cell:active{filter:brightness(.94)}
+.month-gantt-hint{margin-top:9px;color:#859187;font-size:9px;line-height:1.45}
+.gantt-shift.gantt-actual{border:1px solid rgba(30,75,45,.22);box-shadow:0 1px 3px rgba(20,50,30,.12)}
+.gantt-shift.gantt-unplanned{outline:2px dashed rgba(40,90,120,.6);outline-offset:-2px}
+.gantt-shift.gantt-planned{border:1px dashed rgba(50,90,120,.25)}
+@media(max-width:600px){.month-gantt-grid{grid-template-columns:118px repeat(var(--month-days),31px)}.month-gantt-corner,.month-gantt-name{font-size:9px;padding-left:7px;padding-right:6px}.month-gantt-cell{font-size:9px}.month-gantt-dayhead b{font-size:9px}}
