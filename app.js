@@ -118,64 +118,46 @@ async function loadEmployeeView() {
   show("employeeView");
 }
 async function loadManagerView() {
-  const { start, end } = localDayBounds();
-  const [profilesResult, eventsResult] = await Promise.all([
+  const { start, end } = localDayBounds(), todayKey = localDateInput();
+  const [profilesResult, eventsResult, dayStatusResult] = await Promise.all([
     db.from("profiles").select("id, full_name, role, is_active, username").eq("role", "employee").order("full_name"),
-    db.from("attendance_events").select("id, user_id, event_type, occurred_at").gte("occurred_at", start).lt("occurred_at", end).order("occurred_at", { ascending: true })
+    db.from("attendance_events").select("id, user_id, event_type, occurred_at").gte("occurred_at", start).lt("occurred_at", end).order("occurred_at", { ascending: true }),
+    db.from("employee_day_statuses").select("id,employee_id,status,from_date,to_date,comment").lte("from_date", todayKey).gte("to_date", todayKey)
   ]);
-  if (profilesResult.error) throw profilesResult.error;
-  if (eventsResult.error) throw eventsResult.error;
-  allEmployeeProfiles = profilesResult.data || [];
-  managerProfiles = allEmployeeProfiles.filter(p => p.is_active);
-  const payTermsResult = await db.from("employee_pay_terms").select("*").order("effective_from", { ascending: false });
-  if (payTermsResult.error) throw payTermsResult.error;
-  employeePayTerms = payTermsResult.data || [];
-  setupPayTermsEditor();
-  await loadScheduleData();
-  setScheduleDefaults();
-  setupDayStatusForm();
-  managerEvents = eventsResult.data || [];
-  const eventsByUser = new Map();
-  for (const e of managerEvents) {
-    if (!eventsByUser.has(e.user_id)) eventsByUser.set(e.user_id, []);
-    eventsByUser.get(e.user_id).push(e);
-  }
-  const latestByUser = new Map();
-  for (const [userId, events] of eventsByUser) latestByUser.set(userId, events[events.length - 1]);
-  const working = managerProfiles.filter(p => latestByUser.get(p.id)?.event_type === "check_in").length;
-  const finished = managerProfiles.filter(p => latestByUser.get(p.id)?.event_type === "check_out").length;
-  const missing = managerProfiles.length - working - finished;
-  $("todayLabel").textContent = new Intl.DateTimeFormat("ru-RU", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric"
-  }).format(new Date());
-  $("workingCount").textContent = working;
-  $("missingCount").textContent = missing;
-  $("finishedCount").textContent = finished;
-  $("staffList").innerHTML = managerProfiles.length ? managerProfiles.map(p => {
-    const events = eventsByUser.get(p.id) || [];
-    const last = latestByUser.get(p.id);
-    const state = !last ? "Нет отметки" : last.event_type === "check_in" ? "На работе" : "Смена закрыта";
-    const kind = state === "На работе" ? "on" : "";
-    const firstIn = events.find(e => e.event_type === "check_in");
-    const lastOut = [...events].reverse().find(e => e.event_type === "check_out");
-    const arrival = firstIn ? formatTime(firstIn.occurred_at) : "—";
-    const departure = lastOut ? formatTime(lastOut.occurred_at) : "—";
-    const detail = `Приход: ${arrival} · Уход: ${departure}`;
-    return `<div class="staff-row"><div><b>${escapeHtml(p.full_name)}</b><small>${detail}</small></div><span class="staff-status ${kind}">${state}</span></div>`;
-  }).join("") : '<div class="empty">Пока нет активных сотрудников</div>';
-  const today = new Date();
-  const dateValue = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,"0"), String(d.getDate()).padStart(2,"0")].join("-");
-  setPayrollMonthDefaults();
-  $("reportFrom").value = dateValue(today);
-  $("reportTo").value = dateValue(today);
-  reportProfiles = allEmployeeProfiles;
-  renderEmployeeAdmin();
-  await loadReport();
-  if (!$("correctionDate").value) $("correctionDate").value = localDateInput();
-  await loadCorrectionDay();
-  show("managerView");
-  $("managerBottomNav").hidden = false;
-  setManagerPage("today");
+  if(profilesResult.error)throw profilesResult.error;if(eventsResult.error)throw eventsResult.error;if(dayStatusResult.error)throw dayStatusResult.error;
+  allEmployeeProfiles=profilesResult.data||[];managerProfiles=allEmployeeProfiles.filter(p=>p.is_active);
+  const payTermsResult=await db.from("employee_pay_terms").select("*").order("effective_from",{ascending:false});if(payTermsResult.error)throw payTermsResult.error;
+  employeePayTerms=payTermsResult.data||[];setupPayTermsEditor();await loadScheduleData();setScheduleDefaults();setupDayStatusForm();
+  managerEvents=eventsResult.data||[];renderTodayDashboard(managerEvents,calendarShifts||[],dayStatusResult.data||[],todayKey);
+  const today=new Date(),dateValue=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  $("todayLabel").textContent=new Intl.DateTimeFormat("ru-RU",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(today);
+  setPayrollMonthDefaults();$("reportFrom").value=dateValue(today);$("reportTo").value=dateValue(today);reportProfiles=allEmployeeProfiles;
+  renderEmployeeAdmin();await loadReport();if(!$("correctionDate").value)$("correctionDate").value=localDateInput();await loadCorrectionDay();
+  show("managerView");$("managerBottomNav").hidden=false;setManagerPage("today");
+}
+function renderTodayDashboard(events,shifts,dayStatuses,todayKey){
+  const now=new Date(),eventsByUser=new Map(),shiftsByUser=new Map();
+  for(const e of events){if(!eventsByUser.has(e.user_id))eventsByUser.set(e.user_id,[]);eventsByUser.get(e.user_id).push(e);}
+  for(const s of shifts.filter(x=>x.shift_date===todayKey)){if(!shiftsByUser.has(s.employee_id))shiftsByUser.set(s.employee_id,[]);shiftsByUser.get(s.employee_id).push(s);}
+  const rows=managerProfiles.map(profile=>{
+    const ev=eventsByUser.get(profile.id)||[],ss=(shiftsByUser.get(profile.id)||[]).sort((x,y)=>x.start_time.localeCompare(y.start_time));
+    const ds=dayStatuses.find(x=>x.employee_id===profile.id);let open=false,first=null,lastOut=null;
+    for(const e of ev){if(e.event_type==="check_in"){if(!first)first=e;open=true;}else if(open){lastOut=e;open=false;}}
+    const arrival=first?new Date(first.occurred_at):null,departure=!open&&lastOut?new Date(lastOut.occurred_at):null;
+    const ps=ss.length?new Date(todayKey+"T"+ss[0].start_time):null,pe=ss.length?new Date(todayKey+"T"+ss[ss.length-1].end_time):null;
+    let status,kind,detail="";
+    if(ds){status=ds.status==="sick_leave"?"Больничный":"Согласованный выходной";kind=ds.status==="sick_leave"?"sick":"timeoff";detail=ds.comment?escapeHtml(ds.comment):"Отсутствие согласовано руководителем";}
+    else if(open){status="На работе";kind="on";detail="Приход "+formatTime(first.occurred_at);if(ps&&arrival>new Date(ps.getTime()+900000))detail+=" · Опоздание "+Math.floor((arrival-ps)/60000)+" мин";if(ss.length)detail+=" · Плановый уход "+ss[ss.length-1].end_time.slice(0,5);}
+    else if(departure){status="Завершил";kind="done";detail="Приход "+(arrival?formatTime(arrival):"—")+" · Уход "+formatTime(departure);if(pe&&departure<new Date(pe.getTime()-900000))detail+=" · Ранний уход "+Math.floor((pe-departure)/60000)+" мин";}
+    else if(!ss.length){status="Выходной по графику";kind="off";detail="Сегодня смена не запланирована";}
+    else{const s=new Date(todayKey+"T"+ss[0].start_time),e=new Date(todayKey+"T"+ss[ss.length-1].end_time);if(now<new Date(s.getTime()+900000)){status="Ожидается";kind="expected";detail="Смена "+ss[0].start_time.slice(0,5)+"–"+ss[ss.length-1].end_time.slice(0,5);}else if(now<e){status="Не отметился";kind="missing";detail="Начало смены "+ss[0].start_time.slice(0,5);}else{status="Отсутствие";kind="absent";detail="Смена "+ss[0].start_time.slice(0,5)+"–"+ss[ss.length-1].end_time.slice(0,5)+" · отметок нет";}}
+    return{profile,status,kind,detail,arrival,departure,ps,pe,hasShift:ss.length>0};
+  });
+  const n=k=>rows.filter(r=>r.kind===k).length;
+  $("workingCount").textContent=n("on");$("missingCount").textContent=n("missing")+n("absent");$("finishedCount").textContent=n("done");
+  $("scheduledCount").textContent=rows.filter(r=>r.hasShift&&!["sick","timeoff"].includes(r.kind)).length;$("expectedCount").textContent=n("expected");$("offCount").textContent=n("off")+n("sick")+n("timeoff");
+  $("staffList").innerHTML=rows.length?rows.sort((x,y)=>({on:0,missing:1,absent:2,expected:3,done:4,off:5,timeoff:6,sick:7}[x.kind]??9)-({on:0,missing:1,absent:2,expected:3,done:4,off:5,timeoff:6,sick:7}[y.kind]??9)||x.profile.full_name.localeCompare(y.profile.full_name,"ru")).map(r=>'<div class="today-staff-row"><div class="today-staff-main"><div class="today-staff-name">'+escapeHtml(r.profile.full_name)+'</div><div class="today-staff-detail">'+r.detail+'</div><div class="today-staff-times">'+(r.hasShift?"План: "+r.ps.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+"–"+r.pe.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):"Без смены по графику")+(r.arrival?" · Приход: "+formatTime(r.arrival):"")+(r.departure?" · Уход: "+formatTime(r.departure):"")+'</div></div><span class="today-status '+r.kind+'">'+r.status+'</span></div>').join(""):'<div class="today-empty"><span>🎄</span><b>Пока нет сотрудников</b><small>Добавьте сотрудников, чтобы видеть ход смены.</small></div>';
+  const attention=n("missing")+n("absent");$("todayAttention").innerHTML=attention?'<span class="today-attention-dot"></span><span><b>'+attention+' требуют внимания</b><small>Есть сотрудники без отметки или с отсутствием</small></span>':'<span class="today-attention-dot calm"></span><span><b>Всё спокойно</b><small>Нет пропущенных отметок по текущему графику</small></span>';
 }
 
 async function loadReport(){
