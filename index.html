@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="СКУД ПФЦ">
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=20261221-clean1">
+  <link rel="stylesheet" href="./styles.css?v=20261221-edit1">
 </head>
 <body>
   <main class="app-shell">
@@ -115,8 +115,25 @@
     </section>
   </main>
 
+
+  <div id="editEmployeeModal" class="modal-backdrop" hidden>
+    <form id="editEmployeeForm" class="panel edit-modal">
+      <div class="modal-heading"><div><div class="eyebrow">КАРТОЧКА СОТРУДНИКА</div><h2>Редактирование</h2></div><button id="cancelEmployeeEditBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+      <input id="editEmployeeId" type="hidden">
+      <label for="editEmployeeName">ФИО</label>
+      <input id="editEmployeeName" type="text" required>
+      <label for="editEmployeeUsername">Логин</label>
+      <input id="editEmployeeUsername" type="text" autocapitalize="none" autocomplete="off" required>
+      <label for="editEmployeeRate">Почасовая ставка, ₽/час</label>
+      <input id="editEmployeeRate" type="number" min="0" step="0.01" inputmode="decimal" required>
+      <label for="editEmployeePassword">Новый пароль</label>
+      <input id="editEmployeePassword" type="password" autocomplete="new-password" placeholder="Оставьте пустым без изменений">
+      <div id="editEmployeeHint" class="form-hint" aria-live="polite"></div>
+      <div class="modal-actions"><button id="cancelEmployeeEditBtn2" class="secondary-button" type="button">Отмена</button><button id="saveEmployeeEditsBtn" class="primary-button" type="submit">Сохранить</button></div>
+    </form>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-clean1"></script>
+  <script src="./app.js?v=20261221-edit1"></script>
 </body>
 </html>
