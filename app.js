@@ -928,6 +928,39 @@ async function refreshScheduleCalendar() {
   }).join("");
   $("scheduleCalendarMeta").textContent = profiles.length+" активных сотрудников · "+scheduleCalendarEntries.length+" записей плана";
   renderScheduleDayDetails(localDateKey(scheduleCalendarDate));
+  refreshScheduleActualForDate(localDateKey(scheduleCalendarDate)).catch(error=>toast(error.message||"Не удалось загрузить NFC-отметки."));
+}
+async function refreshScheduleActualForDate(key) {
+  const start=parseLocalDate(key);
+  const from=new Date(start); from.setDate(from.getDate()-2);
+  const end=new Date(start); end.setDate(end.getDate()+1);
+  const {data,error}=await db.from("attendance_events")
+    .select("id,user_id,event_type,occurred_at,source")
+    .gte("occurred_at",from.toISOString())
+    .lt("occurred_at",end.toISOString())
+    .order("occurred_at",{ascending:true})
+    .limit(10000);
+  if(error) throw error;
+  const byDay=new Map(), open=new Map();
+  (data||[]).forEach(event=>{
+    const current=open.get(event.user_id);
+    if(event.event_type==="check_in"){
+      const shift={employee_id:event.user_id,arrival:event.occurred_at,departure:null,source:event.source};
+      open.set(event.user_id,shift);
+      const day=localDateKey(event.occurred_at);
+      if(!byDay.has(day))byDay.set(day,[]);
+      byDay.get(day).push(shift);
+    }else if(event.event_type==="check_out"){
+      if(current){current.departure=event.occurred_at;open.delete(event.user_id);}
+      else{
+        const day=localDateKey(event.occurred_at);
+        if(!byDay.has(day))byDay.set(day,[]);
+        byDay.get(day).push({employee_id:event.user_id,arrival:null,departure:event.occurred_at,source:event.source});
+      }
+    }
+  });
+  window.__scheduleActualByDay=byDay;
+  if(selectedScheduleDate===key) renderScheduleDayDetails(key);
 }
 function renderScheduleDayDetails(key) {
   selectedScheduleDate=key;
@@ -1177,6 +1210,7 @@ $("scheduleCalendarGrid").addEventListener("click",event=>{
   const cell=event.target.closest("[data-schedule-date]");
   if(!cell)return;
   renderScheduleDayDetails(cell.dataset.scheduleDate);
+  refreshScheduleActualForDate(cell.dataset.scheduleDate).catch(error=>toast(error.message||"Не удалось загрузить NFC-отметки."));
   document.querySelectorAll(".schedule-day-cell").forEach(item=>item.classList.toggle("selected",item===cell));
 });
 
