@@ -197,7 +197,8 @@ async function refreshTimesheet() {
   const now = Date.now();
   const rows = profiles.map(profile => {
     const events = byEmployee.get(profile.id) || [];
-    let open = null, workedMs = 0, shifts = 0, anomalies = 0;
+    let open = null, workedMs = 0, anomalies = 0;
+    const shiftDays = new Set();
     const markedDays = new Set();
     events.forEach(event => {
       const timestamp = new Date(event.occurred_at).getTime();
@@ -205,7 +206,7 @@ async function refreshTimesheet() {
         if (open) anomalies++;
         open = event;
         if (timestamp >= monthStart && timestamp < monthEnd) {
-          shifts++;
+          shiftDays.add(localDateKey(event.occurred_at));
           markedDays.add(localDateKey(event.occurred_at));
         }
       } else if (event.event_type === "check_out") {
@@ -225,10 +226,13 @@ async function refreshTimesheet() {
     if (open) {
       const from = new Date(open.occurred_at).getTime();
       workedMs += Math.max(0,Math.min(now,monthEnd)-Math.max(from,monthStart));
-      if (from >= monthStart && from < monthEnd) shifts++;
-      if (from >= monthStart && from < monthEnd) markedDays.add(localDateKey(open.occurred_at));
+      if (from >= monthStart && from < monthEnd) {
+        shiftDays.add(localDateKey(open.occurred_at));
+        markedDays.add(localDateKey(open.occurred_at));
+      }
     }
     const hours = workedMs/3600000;
+    const shifts = shiftDays.size;
     const rate = Number(profile.hourly_rate || 0);
     return {profile,hours,shifts,anomalies,markedDays:markedDays.size,rate,pay:hours*rate,openShift};
   });
