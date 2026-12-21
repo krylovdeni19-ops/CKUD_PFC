@@ -208,24 +208,57 @@ function plural(value, forms) {
   return forms[2];
 }
 async function refreshEmployee() {
-  const {start,end} = dayBounds();
-  const {data,error} = await db.from("attendance_events").select("id,event_type,occurred_at").eq("user_id",currentUser.id).gte("occurred_at",start).lt("occurred_at",end).order("occurred_at",{ascending:true});
+  const {start:todayStart,end:todayEnd} = dayBounds();
+  const weekStart = new Date();
+  weekStart.setHours(0,0,0,0);
+  weekStart.setDate(weekStart.getDate()-6);
+  const {data,error} = await db.from("attendance_events")
+    .select("id,event_type,occurred_at")
+    .eq("user_id",currentUser.id)
+    .gte("occurred_at",weekStart.toISOString())
+    .order("occurred_at",{ascending:true});
   if (error) throw error;
   const events = data || [];
+  const todayEvents = events.filter(event => {
+    const time = new Date(event.occurred_at);
+    return time >= new Date(todayStart) && time < new Date(todayEnd);
+  });
   let open = false, arrival = null, departure = null;
-  events.forEach(event => {
+  todayEvents.forEach(event => {
     if (event.event_type === "check_in") {open = true; arrival = event;}
     else if (event.event_type === "check_out" && open) {open = false; departure = event;}
   });
+
   $("employeeName").textContent = currentProfile.full_name;
   $("employeeDate").textContent = formatLongDate();
-  $("employeeStatus").textContent = open ? "На работе" : "Не на работе";
-  $("employeeStatusDot").style.background = open ? "#23845b" : "#a5abb3";
+  $("employeeStatus").textContent = open ? "Вы на смене" : "Смена завершена";
+  $("employeeStatusDot").style.background = open ? "#23845b" : "#89929d";
+  $("employeeStatusCard").classList.toggle("is-working",open);
+  $("employeeStatusCard").classList.toggle("is-finished",!open);
   $("arrivalTime").textContent = arrival ? formatTime(arrival.occurred_at) : "—:—";
   $("departureTime").textContent = departure && !open ? formatTime(departure.occurred_at) : "—:—";
-  $("employeeMessage").textContent = open ? "Смена открыта. Не забудьте отметить уход." : "Отметьтесь у NFC-метки на входе.";
+  $("employeeMessage").textContent = open ? "Не забудьте отметить уход у NFC-метки." : "Когда начнёте работу, приложите телефон к NFC-метке на входе.";
   $("employeeShiftDuration").hidden = !open || !arrival;
   $("employeeShiftDuration").textContent = open && arrival ? "На смене: " + formatDuration(Date.now() - new Date(arrival.occurred_at).getTime()) : "";
+
+  const lastEvent = events.length ? events[events.length-1] : null;
+  $("employeeLastMark").textContent = lastEvent
+    ? "Последняя отметка: " + (lastEvent.event_type === "check_in" ? "приход" : "уход") + " · " + formatDateKey(localDateKey(lastEvent.occurred_at)) + " в " + formatTime(lastEvent.occurred_at)
+    : "Отметок пока нет.";
+
+  let shifts = 0, workedMs = 0, openAt = null;
+  events.forEach(event => {
+    if (event.event_type === "check_in") {
+      shifts++;
+      if (openAt === null) openAt = new Date(event.occurred_at).getTime();
+    } else if (event.event_type === "check_out" && openAt !== null) {
+      workedMs += Math.max(0,new Date(event.occurred_at).getTime()-openAt);
+      openAt = null;
+    }
+  });
+  if (openAt !== null) workedMs += Math.max(0,Date.now()-openAt);
+  $("employeeWeekShifts").textContent = String(shifts);
+  $("employeeWeekHours").textContent = (workedMs/3600000).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1}) + " ч";
 }
 async function recordAttendance(eventType) {
   if (attendanceBusy) return;
