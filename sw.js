@@ -1,5 +1,5 @@
-const CACHE_NAME = "ckud-pfc-shift-duration-v1";
-const APP_SHELL = ["./","./manifest.webmanifest","./styles.css?v=20261221-shift-duration1","./app.js?v=20261221-shift-duration1"];
+const CACHE_NAME = "ckud-pfc-employee-home-v2";
+const APP_SHELL = ["./","./manifest.webmanifest","./styles.css?v=20261221-employee-home2","./app.js?v=20261221-shift-duration1"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE_NAME).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
