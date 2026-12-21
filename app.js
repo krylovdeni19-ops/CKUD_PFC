@@ -921,7 +921,13 @@ async function refreshScheduleCalendar() {
     const outside=day.getMonth()!==scheduleCalendarDate.getMonth() && scheduleCalendarMode==="month";
     const actualRows=actualByDay.get(key)||[],actualEmployees=new Map();actualRows.forEach(row=>{if(!actualEmployees.has(row.employee_id))actualEmployees.set(row.employee_id,[]);actualEmployees.get(row.employee_id).push(row);});
     const plannedByEmployee=new Map(working.map(e=>[e.employee_id,e])),employeeIds=[...new Set([...plannedByEmployee.keys(),...actualEmployees.keys()])];
-    const chips=employeeIds.slice(0,3).map(id=>{const entry=plannedByEmployee.get(id),name=names.get(id)||"Сотрудник",summary=summarizeActualShifts(actualEmployees.get(id)||[]),time=summary?actualSummaryText(summary):(entry?.planned_start?String(entry.planned_start).slice(0,5)+"–"+String(entry.planned_end||"").slice(0,5):(entry?"Гибко":"Факт"));return '<span class="schedule-day-chip '+(entry?.status==="free_visit"?"flexible":"")+'">'+escapeHtml(name.split(" ")[0])+' · '+escapeHtml(time)+'</span>';}).join("");
+    const chips=employeeIds.slice(0,3).map(id=>{
+      const entry=plannedByEmployee.get(id),name=names.get(id)||"Сотрудник";
+      const summary=summarizeActualShifts(actualEmployees.get(id)||[]);
+      const planText=entry?(entry.planned_start?String(entry.planned_start).slice(0,5)+"–"+String(entry.planned_end||"").slice(0,5):(entry.status==="free_visit"?"Гибко":scheduleStatusLabel(entry))):"Нет плана";
+      const factText=summary?actualSummaryText(summary):"";
+      return '<span class="schedule-day-person"><b>'+escapeHtml(name.split(" ")[0])+'</b>'+(entry?'<small class="schedule-plan-chip">План · '+escapeHtml(planText)+'</small>':'')+(summary?'<small class="schedule-fact-chip">Факт · '+escapeHtml(factText)+'</small>':'')+'</span>';
+    }).join("");
     return '<button type="button" class="schedule-day-cell'+(isToday?' today':'')+(outside?' outside':'')+'" data-schedule-date="'+key+'"><span class="schedule-day-number">'+day.getDate()+'</span><span class="schedule-day-count">'+employeeIds.length+' работают'+(off?' · '+off+' выходн.':'')+'</span><span class="schedule-day-chips">'+chips+(employeeIds.length>3?'<i>+'+(employeeIds.length-3)+'</i>':'')+'</span></button>';
   }).join("");
   $("scheduleCalendarMeta").textContent = profiles.length+" активных сотрудников · "+scheduleCalendarEntries.length+" записей плана";
@@ -967,7 +973,17 @@ function renderScheduleDayDetails(key) {
   $("scheduleSelectedDate").textContent=formatLongDate(parseLocalDate(key));
   const addButton='<button type="button" class="primary-button schedule-add-button" id="addScheduleEntryBtn">＋ Добавить запись</button>';
   const actualByEmployee=new Map();actual.forEach(s=>{if(!actualByEmployee.has(s.employee_id))actualByEmployee.set(s.employee_id,[]);actualByEmployee.get(s.employee_id).push(s);});
-  const actualMarkup=id=>{const summary=summarizeActualShifts(actualByEmployee.get(id)||[]);return summary?'<small class="schedule-actual-time">Факт: '+escapeHtml(actualSummaryText(summary))+'</small>':'';};
+  const actualMarkup=(id,entry)=>{
+    const summary=summarizeActualShifts(actualByEmployee.get(id)||[]);
+    if(!summary)return "";
+    let state="fact-ok";
+    if(entry?.planned_start&&entry?.planned_end&&summary.start!==null&&summary.end!==null){
+      const plannedStart=new Date(key+"T"+String(entry.planned_start).slice(0,5)+":00").getTime();
+      const plannedEnd=new Date(key+"T"+String(entry.planned_end).slice(0,5)+":00").getTime();
+      if(summary.start>plannedStart+5*60000||summary.end<plannedEnd-5*60000)state="fact-warning";
+    }else if(entry&&["day_off","vacation","sick_leave"].includes(entry.status))state="fact-warning";
+    return '<small class="schedule-fact-line '+state+'">Факт · '+escapeHtml(actualSummaryText(summary))+'</small>';
+  };
   if(!entries.length&&!actual.length){namesNode.innerHTML=addButton+'<div class="empty-state">На эту дату нет записей графика и NFC-отметок.</div>';bindScheduleEntryButtons();return;}
   const order={work:0,extra_work:1,free_visit:2,day_off:3,vacation:4,sick_leave:5};
   entries.sort((a,b)=>(order[a.status]??9)-(order[b.status]??9));
@@ -977,12 +993,14 @@ function renderScheduleDayDetails(key) {
     const profileName=window.__scheduleProfileNames?.[e.employee_id]||"Сотрудник";
     const time=e.planned_start?(String(e.planned_start).slice(0,5)+"–"+String(e.planned_end).slice(0,5)):"Без фиксированного времени";
     const hours=e.planned_hours!=null?" · "+Number(e.planned_hours).toLocaleString("ru-RU")+" ч":"";
-    const actualHtml=actualMarkup(e.employee_id);
-    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b><small>'+escapeHtml(time)+hours+(e.note?' · '+escapeHtml(e.note):'')+'</small>'+actualHtml+'</div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
+    const planClass=e.planned_start?"schedule-plan-line":"schedule-plan-line flexible-plan";
+    const planHtml='<small class="'+planClass+'">План · '+escapeHtml(time+hours)+'</small>';
+    const actualHtml=actualMarkup(e.employee_id,e);
+    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b>'+planHtml+actualHtml+(e.note?'<small>'+escapeHtml(e.note)+'</small>':'')+'</div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
   }).join("");
   const actualOnly=[...actualByEmployee.keys()].filter(id=>!shown.has(id)).map(id=>{
     const name=window.__scheduleProfileNames?.[id]||"Сотрудник";
-    return '<div class="schedule-detail-row actual-only"><div><b>'+escapeHtml(name)+'</b><small>Нет записи в плане</small>'+actualMarkup(id)+'</div><span class="schedule-status">Факт</span></div>';
+    return '<div class="schedule-detail-row actual-only"><div><b>'+escapeHtml(name)+'</b><small>Нет записи в плане</small>'+actualMarkup(id,null)+'</div><span class="schedule-status">Факт</span></div>';
   }).join("");
   namesNode.innerHTML=addButton+plannedHtml+actualOnly;
   bindScheduleEntryButtons();
