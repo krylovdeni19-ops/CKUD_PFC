@@ -298,12 +298,13 @@ async function loadTimesheetEmployeeDetails(profile, monthValue) {
   if (open) addShift(open);
   const dayHtml = [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([key,shifts]) => {
     const dayTotal = shifts.reduce((sum,shift)=>sum+(shift.duration||0),0);
+    const dayPay = dayTotal / 3600000 * Number(profile.hourly_rate || 0);
     const shiftHtml = shifts.map(shift => {
       if (shift.orphan) return '<div class="history-event anomaly"><i class="out"></i><span>Уход без найденного прихода</span><b>'+formatTime(shift.departure)+'</b></div>';
       const label = shift.open ? 'Смена открыта' : shift.unclosed ? 'Нет закрытия' : 'Отработано';
       return '<div class="history-event"><i></i><span>'+formatTime(shift.arrival)+' — '+(shift.departure?formatTime(shift.departure):'сейчас')+' · '+label+'</span><b>'+formatDuration(shift.duration)+'</b></div>';
     }).join("");
-    return '<div class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(dayTotal)+'</span></div><div class="history-events">'+shiftHtml+'</div></div>';
+    return '<div class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(dayTotal)+' · '+formatRubles(dayPay)+'</span></div><div class="history-events">'+shiftHtml+'</div></div>';
   }).join("");
   const monthName = new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(start);
   $("historyContent").innerHTML =
@@ -632,7 +633,7 @@ $("timesheetList").addEventListener("click",event => {
   if (!card) return;
   const profileId = card.dataset.timesheetEmployee;
   const monthValue = $("timesheetMonth").value;
-  db.from("profiles").select("id,full_name").eq("id",profileId).single()
+  db.from("profiles").select("id,full_name,hourly_rate").eq("id",profileId).single()
     .then(({data,error}) => {
       if (error) throw error;
       return loadTimesheetEmployeeDetails(data,monthValue);
