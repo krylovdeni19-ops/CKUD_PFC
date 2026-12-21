@@ -173,6 +173,19 @@
       <div class="modal-actions"><button id="cancelEmployeeEditBtn2" class="secondary-button" type="button">Отмена</button><button id="saveEmployeeEditsBtn" class="primary-button" type="submit">Сохранить</button></div>
     </form>
   </div>
+  <div id="manualShiftModal" class="modal-backdrop" hidden>
+    <form id="manualShiftForm" class="panel edit-modal manual-shift-modal">
+      <div class="modal-heading"><div><div class="eyebrow">РУЧНОЙ ВВОД В ТАБЕЛЬ</div><h2 id="manualShiftTitle">Добавить смену задним числом</h2><p id="manualShiftEmployee" class="employee-actions-status"></p></div><button id="cancelManualShiftBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+      <label for="manualShiftStart">Дата и время прихода</label>
+      <input id="manualShiftStart" type="datetime-local" required>
+      <label for="manualShiftEnd">Дата и время ухода</label>
+      <input id="manualShiftEnd" type="datetime-local" required>
+      <label for="manualShiftNote">Комментарий (необязательно)</label>
+      <textarea id="manualShiftNote" rows="2" maxlength="300" placeholder="Например: смена до установки СКУД"></textarea>
+      <div id="manualShiftHint" class="form-hint" aria-live="polite"></div>
+      <div class="modal-actions"><button id="cancelManualShiftBtn2" class="secondary-button" type="button">Отмена</button><button id="manualShiftSaveBtn" class="primary-button" type="submit">Добавить смену</button></div>
+    </form>
+  </div>
   <div id="historyModal" class="modal-backdrop" hidden>
     <div class="panel history-modal">
       <div class="modal-heading"><div><div class="eyebrow">ИСТОРИЯ ПОСЕЩЕНИЙ</div><h2 id="historyEmployeeName">Сотрудник</h2></div><button id="closeHistoryBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
