@@ -86,3 +86,16 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
 .modal-actions{display:flex;gap:9px;margin-top:18px}
 .modal-actions .primary-button{flex:1;margin:0}
 .modal-actions .secondary-button{padding:0 18px;font-size:13px}
+
+/* Цветовой контроль статусов посещения */
+.staff-card{border-left-width:4px}
+.staff-card.working{border-left-color:#23845b}
+.staff-card.finished{border-left-color:#a5abb3}
+.staff-card.missing{border-left-color:#d94b4b}
+.staff-card.anomaly{border-left-color:#d88727;background:#fffaf2}
+.staff-status.anomaly{background:#fff0d9;color:#9b5b12}
+.staff-status.missing{background:#fdeaea;color:#b83232}
+.status-legend{display:flex;flex-wrap:wrap;gap:9px 14px;margin:-3px 0 13px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.status-legend span{display:flex;align-items:center;gap:6px;color:#68707b;font-size:10px;font-weight:600}
+.legend-dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.legend-dot.green{background:#23845b}.legend-dot.gray{background:#a5abb3}.legend-dot.red{background:#d94b4b}.legend-dot.orange{background:#d88727}
