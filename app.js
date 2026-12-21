@@ -147,6 +147,106 @@ async function refreshManager() {
     $("employeeActionsModal").hidden = false;
   }));
 }
+function formatRubles(value) {
+  return Math.round(value || 0).toLocaleString("ru-RU") + " ₽";
+}
+function monthRange(value) {
+  const [year,month] = value.split("-").map(Number);
+  const start = new Date(year,month-1,1);
+  const end = new Date(year,month,1);
+  const queryStart = new Date(start);
+  queryStart.setDate(queryStart.getDate()-7);
+  return {start,end,queryStart};
+}
+async function refreshTimesheet() {
+  const picker = $("timesheetMonth");
+  if (!picker) return;
+  if (!picker.value) {
+    const now = new Date();
+    picker.value = now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  }
+  const {start,end,queryStart} = monthRange(picker.value);
+  const monthEnd = end.getTime();
+  const monthStart = start.getTime();
+  $("timesheetList").innerHTML = '<div class="loading-state">Формируем табель…</div>';
+  const [profilesResult] = await Promise.all([
+    db.from("profiles").select("id,full_name,is_active,hourly_rate").eq("role","employee").order("full_name")
+  ]);
+  if (profilesResult.error) throw profilesResult.error;
+  const profiles = profilesResult.data || [];
+  const allEvents = [];
+  let offset = 0;
+  while (true) {
+    const {data,error} = await db.from("attendance_events")
+      .select("id,user_id,event_type,occurred_at")
+      .gte("occurred_at",queryStart.toISOString())
+      .lt("occurred_at",end.toISOString())
+      .order("occurred_at",{ascending:true})
+      .range(offset,offset+999);
+    if (error) throw error;
+    const batch = data || [];
+    allEvents.push(...batch);
+    if (batch.length < 1000) break;
+    offset += 1000;
+  }
+  const byEmployee = new Map();
+  allEvents.forEach(event => {
+    if (!byEmployee.has(event.user_id)) byEmployee.set(event.user_id,[]);
+    byEmployee.get(event.user_id).push(event);
+  });
+  const now = Date.now();
+  const rows = profiles.map(profile => {
+    const events = byEmployee.get(profile.id) || [];
+    let open = null, workedMs = 0, shifts = 0, anomalies = 0;
+    const markedDays = new Set();
+    events.forEach(event => {
+      const timestamp = new Date(event.occurred_at).getTime();
+      if (event.event_type === "check_in") {
+        if (open) anomalies++;
+        open = event;
+        if (timestamp >= monthStart && timestamp < monthEnd) {
+          shifts++;
+          markedDays.add(localDateKey(event.occurred_at));
+        }
+      } else if (event.event_type === "check_out") {
+        if (!open) {
+          if (timestamp >= monthStart) anomalies++;
+          return;
+        }
+        const from = new Date(open.occurred_at).getTime();
+        const to = timestamp;
+        const overlap = Math.max(0,Math.min(to,monthEnd)-Math.max(from,monthStart));
+        workedMs += overlap;
+        if (timestamp >= monthStart && timestamp < monthEnd) markedDays.add(localDateKey(event.occurred_at));
+        open = null;
+      }
+    });
+    const openShift = Boolean(open);
+    if (open) {
+      const from = new Date(open.occurred_at).getTime();
+      workedMs += Math.max(0,Math.min(now,monthEnd)-Math.max(from,monthStart));
+      if (from >= monthStart && from < monthEnd) shifts++;
+      if (from >= monthStart && from < monthEnd) markedDays.add(localDateKey(open.occurred_at));
+    }
+    const hours = workedMs/3600000;
+    const rate = Number(profile.hourly_rate || 0);
+    return {profile,hours,shifts,anomalies,markedDays:markedDays.size,rate,pay:hours*rate,openShift};
+  });
+  const totalMs = rows.reduce((sum,row)=>sum+row.hours*3600000,0);
+  $("timesheetTotalHours").textContent = (totalMs/3600000).toLocaleString("ru-RU",{maximumFractionDigits:1})+" ч";
+  $("timesheetTotalShifts").textContent = String(rows.reduce((sum,row)=>sum+row.shifts,0));
+  $("timesheetTotalPay").textContent = formatRubles(rows.reduce((sum,row)=>sum+row.pay,0));
+  $("timesheetSubtitle").textContent = new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(start);
+  $("timesheetList").innerHTML = rows.length ? rows.map(row => {
+    const status = row.openShift ? '<span class="timesheet-badge open">Смена открыта</span>' : row.anomalies ? '<span class="timesheet-badge warning">Есть нарушения: '+row.anomalies+'</span>' : '<span class="timesheet-badge">Без ошибок</span>';
+    return '<article class="timesheet-employee-card'+(row.openShift?' is-open':'')+'">'+
+      '<div class="timesheet-employee-top"><div><b>'+escapeHtml(row.profile.full_name)+'</b><small>'+(row.profile.is_active?'Активен':'Отключён')+' · '+formatRubles(row.rate)+'/час</small></div>'+status+'</div>'+
+      '<div class="timesheet-metrics"><div><span>Часы</span><b>'+row.hours.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+' ч</b></div><div><span>Смены</span><b>'+row.shifts+'</b></div><div><span>Дней с отметками</span><b>'+row.markedDays+'</b></div></div>'+
+      '<div class="timesheet-pay"><span>Предварительное начисление</span><b>'+formatRubles(row.pay)+'</b></div>'+
+    '</article>';
+  }).join("") : '<div class="empty-state">Сотрудников пока нет.</div>';
+  $("timesheetUpdated").textContent = "Обновлено в "+formatTime(new Date());
+}
 function localDateKey(value) {
   const d = new Date(value);
   return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
@@ -319,7 +419,10 @@ async function refreshCurrentView(showMessage = false) {
   const indicator = $("pullIndicator");
   if (indicator) { indicator.classList.add("refreshing"); indicator.textContent = "Обновляем…"; }
   try {
-    if (currentProfile?.role === "manager") await refreshManager();
+    if (currentProfile?.role === "manager") {
+      await refreshManager();
+      if (!$("timesheetSection").hidden) await refreshTimesheet();
+    }
     else if (currentProfile?.role === "employee") await refreshEmployee();
     setLastUpdated();
     if (showMessage) toast("Данные обновлены.");
@@ -348,7 +451,9 @@ function setupPullToRefresh() {
 function startAutoRefresh() {
   clearInterval(refreshTimer);
   refreshTimer = setInterval(() => {
-    if (currentProfile?.role === "manager" && !$("managerView").hidden) refreshManager().catch(error => toast(error.message));
+    if (currentProfile?.role === "manager" && !$("managerView").hidden) {
+      refreshManager().then(() => !$("timesheetSection").hidden ? refreshTimesheet() : null).catch(error => toast(error.message));
+    }
     else if (currentProfile?.role === "employee" && !$("employeeView").hidden) refreshEmployee().catch(error => toast(error.message));
   }, 30000);
 }
@@ -454,7 +559,11 @@ $("closeHistoryBtn").addEventListener("click",() => $("historyModal").hidden = t
 $("employeeHistoryBtn").addEventListener("click",() => loadEmployeeHistory(currentProfile).catch(error => toast(error.message || "Не удалось загрузить историю.")));
 $("historyModal").addEventListener("click",event => { if (event.target === $("historyModal")) $("historyModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
-$("refreshBtn").addEventListener("click",() => refreshManager().then(() => toast("Данные обновлены.")).catch(error => toast(error.message)));
+$("refreshBtn").addEventListener("click",() => {
+  const task = $("timesheetSection").hidden ? refreshManager() : refreshTimesheet();
+  task.then(() => toast("Данные обновлены.")).catch(error => toast(error.message));
+});
+$("timesheetMonth").addEventListener("change",() => refreshTimesheet().catch(error => toast(error.message || "Не удалось сформировать табель.")));
 $("closeEmployeeActionsBtn").addEventListener("click",() => $("employeeActionsModal").hidden = true);
 $("employeeActionsModal").addEventListener("click",event => { if (event.target === $("employeeActionsModal")) $("employeeActionsModal").hidden = true; });
 $("employeeHistoryAction").addEventListener("click",() => {
@@ -492,7 +601,12 @@ $("employeeToggleAction").addEventListener("click",async () => {
     toast(error.message || "Не удалось изменить сотрудника.");
   } finally { button.disabled = false; }
 });
-document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => setSection(button.dataset.section)));
+document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => {
+  setSection(button.dataset.section);
+  if (button.dataset.section === "timesheetSection") refreshTimesheet().catch(error => {
+    $("timesheetList").innerHTML = '<div class="empty-state">Не удалось загрузить табель: '+escapeHtml(error.message)+'</div>';
+  });
+}));
 setupPullToRefresh();
 (async function init() {
   $("todayDate").textContent = formatLongDate();
