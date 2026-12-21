@@ -185,3 +185,16 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
   white-space:nowrap;
   padding:0 4px;
 }
+
+/* Карточки сотрудников в табеле открывают подробности */
+.timesheet-employee-card{display:block;width:100%;text-align:left;color:var(--ink);font:inherit;cursor:pointer;appearance:none}
+.timesheet-employee-card:active{transform:scale(.995)}
+.timesheet-employee-top>span:first-child{min-width:0}
+.timesheet-metrics>span{min-width:0}
+.timesheet-card-hint{display:flex;align-items:center;justify-content:space-between;margin-top:11px;padding-top:9px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.timesheet-card-hint b{font-size:20px;color:var(--accent);line-height:1}
+.timesheet-detail-summary{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin:12px 0}
+.timesheet-detail-summary>div{padding:13px;background:#f4f6f7;border-radius:12px}
+.timesheet-detail-summary span{display:block;font-size:10px;color:var(--muted)}
+.timesheet-detail-summary b{display:block;font-size:18px;margin-top:5px}
+.history-event.anomaly{color:#a76513}
