@@ -10,7 +10,7 @@
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261221-schedule1">
+  <link rel="stylesheet" href="./styles.css?v=20261221-calendar1">
 </head>
 <body>
   <div id="pullIndicator" class="pull-indicator" aria-live="polite">Потяните вниз, чтобы обновить</div>
@@ -65,8 +65,28 @@
       <div class="section-tabs" role="tablist" aria-label="Разделы">
         <button class="section-tab active" data-section="todaySection" type="button">Сегодня</button>
         <button class="section-tab" data-section="timesheetSection" type="button">Табель</button>
-        <button class="section-tab" data-section="staffSection" type="button">Сотрудники</button>
+        <button class="section-tab" data-section="staffSection" type="button">Сотрудники</button><button class="section-tab" data-section="scheduleCalendarSection" type="button">График</button>
       </div>
+
+      <section id="scheduleCalendarSection" class="manager-section" hidden>
+        <div class="section-heading"><div><h2>График сотрудников</h2><p id="scheduleCalendarMeta">Плановые смены и выходные</p></div></div>
+        <div class="schedule-calendar-toolbar">
+          <button id="scheduleCalendarPrev" class="secondary-button" type="button" aria-label="Назад">‹</button>
+          <b id="scheduleCalendarTitle">Декабрь 2026</b>
+          <button id="scheduleCalendarNext" class="secondary-button" type="button" aria-label="Вперёд">›</button>
+          <button id="scheduleCalendarToday" class="secondary-button" type="button">Сегодня</button>
+        </div>
+        <div class="schedule-calendar-modes">
+          <button type="button" data-calendar-mode="week">Неделя</button>
+          <button type="button" data-calendar-mode="14days">14 дней</button>
+          <button type="button" data-calendar-mode="month" class="active">Месяц</button>
+        </div>
+        <div id="scheduleCalendarGrid" class="schedule-calendar-grid"><div class="loading-state">Загружаем календарь…</div></div>
+        <div class="schedule-calendar-details panel">
+          <div class="section-heading"><div><h3 id="scheduleSelectedDate">Выберите день</h3><p>Сотрудники по графику</p></div></div>
+          <div id="scheduleCalendarDetails"><div class="empty-state">Нажмите на дату в календаре.</div></div>
+        </div>
+      </section>
 
       <section id="todaySection" class="manager-section">
         <div class="section-heading">
@@ -233,6 +253,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-schedule1"></script>
+  <script src="./app.js?v=20261221-calendar1"></script>
 </body>
 </html>
