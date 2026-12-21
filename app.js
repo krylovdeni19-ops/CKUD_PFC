@@ -860,6 +860,18 @@ function calendarTitle(start,end) {
   const last = new Date(end); last.setDate(last.getDate()-1);
   return fmt.format(start)+" — "+fmt.format(last)+(start.getFullYear()===last.getFullYear()?" "+last.getFullYear():"");
 }
+function schedulePlanFactState(entry,summary,key){
+  if(!entry&&!summary)return "neutral";
+  if(!entry&&summary)return "warning";
+  if(entry&&["day_off","vacation","sick_leave"].includes(entry.status))return summary?"warning":"neutral";
+  if(!summary)return "plan";
+  if(entry?.planned_start&&entry?.planned_end&&summary.start!==null&&summary.end!==null){
+    const plannedStart=new Date(key+"T"+String(entry.planned_start).slice(0,5)+":00").getTime();
+    const plannedEnd=new Date(key+"T"+String(entry.planned_end).slice(0,5)+":00").getTime();
+    if(summary.start>plannedStart+5*60000||summary.end<plannedEnd-5*60000)return "warning";
+  }
+  return "fact";
+}
 function scheduleStatusLabel(entry) {
   return ({work:"Работа",extra_work:"Доп. смена",day_off:"Выходной",vacation:"Отпуск",sick_leave:"Больничный",free_visit:"Свободное посещение"})[entry.status] || entry.status;
 }
@@ -924,9 +936,10 @@ async function refreshScheduleCalendar() {
     const chips=employeeIds.slice(0,3).map(id=>{
       const entry=plannedByEmployee.get(id),name=names.get(id)||"Сотрудник";
       const summary=summarizeActualShifts(actualEmployees.get(id)||[]);
+      const state=schedulePlanFactState(entry,summary,key);
       const planText=entry?(entry.planned_start?String(entry.planned_start).slice(0,5)+"–"+String(entry.planned_end||"").slice(0,5):(entry.status==="free_visit"?"Гибко":scheduleStatusLabel(entry))):"Нет плана";
       const factText=summary?actualSummaryText(summary):"";
-      return '<span class="schedule-day-person"><b>'+escapeHtml(name.split(" ")[0])+'</b>'+(entry?'<small class="schedule-plan-chip">План · '+escapeHtml(planText)+'</small>':'')+(summary?'<small class="schedule-fact-chip">Факт · '+escapeHtml(factText)+'</small>':'')+'</span>';
+      return '<span class="schedule-day-person"><b class="schedule-person-name name-'+state+'">'+escapeHtml(name.split(" ")[0])+'</b>'+(entry?'<small class="schedule-plan-chip">План · '+escapeHtml(planText)+'</small>':'')+(summary?'<small class="schedule-fact-chip">Факт · '+escapeHtml(factText)+'</small>':'')+'</span>';
     }).join("");
     return '<button type="button" class="schedule-day-cell'+(isToday?' today':'')+(outside?' outside':'')+'" data-schedule-date="'+key+'"><span class="schedule-day-number">'+day.getDate()+'</span><span class="schedule-day-count">'+employeeIds.length+' работают'+(off?' · '+off+' выходн.':'')+'</span><span class="schedule-day-chips">'+chips+(employeeIds.length>3?'<i>+'+(employeeIds.length-3)+'</i>':'')+'</span></button>';
   }).join("");
@@ -995,12 +1008,14 @@ function renderScheduleDayDetails(key) {
     const hours=e.planned_hours!=null?" · "+Number(e.planned_hours).toLocaleString("ru-RU")+" ч":"";
     const planClass=e.planned_start?"schedule-plan-line":"schedule-plan-line flexible-plan";
     const planHtml='<small class="'+planClass+'">План · '+escapeHtml(time+hours)+'</small>';
+    const summary=summarizeActualShifts(actualByEmployee.get(e.employee_id)||[]);
+    const nameState=schedulePlanFactState(e,summary,key);
     const actualHtml=actualMarkup(e.employee_id,e);
-    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b>'+planHtml+actualHtml+(e.note?'<small>'+escapeHtml(e.note)+'</small>':'')+'</div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
+    return '<div class="schedule-detail-row"><div><b class="schedule-person-name name-'+nameState+'">'+escapeHtml(profileName)+'</b>'+planHtml+actualHtml+(e.note?'<small>'+escapeHtml(e.note)+'</small>':'')+'</div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
   }).join("");
   const actualOnly=[...actualByEmployee.keys()].filter(id=>!shown.has(id)).map(id=>{
     const name=window.__scheduleProfileNames?.[id]||"Сотрудник";
-    return '<div class="schedule-detail-row actual-only"><div><b>'+escapeHtml(name)+'</b><small>Нет записи в плане</small>'+actualMarkup(id,null)+'</div><span class="schedule-status">Факт</span></div>';
+    return '<div class="schedule-detail-row actual-only"><div><b class="schedule-person-name name-warning">'+escapeHtml(name)+'</b><small>Нет записи в плане</small>'+actualMarkup(id,null)+'</div><span class="schedule-status">Факт</span></div>';
   }).join("");
   namesNode.innerHTML=addButton+plannedHtml+actualOnly;
   bindScheduleEntryButtons();
