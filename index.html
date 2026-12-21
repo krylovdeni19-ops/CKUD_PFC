@@ -9,15 +9,18 @@
   <meta name="apple-mobile-web-app-title" content="СКУД ПФЦ">
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=20261221-shift-duration1">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./styles.css?v=20261221-pwa-refresh1">
 </head>
 <body>
+  <div id="pullIndicator" class="pull-indicator" aria-live="polite">Потяните вниз, чтобы обновить</div>
   <main class="app-shell">
     <header class="topbar">
       <a class="brand" href="./" aria-label="СКУД ПФЦ">
         <span class="brand-icon">П</span>
         <span><b>СКУД ПФЦ</b><small>Учёт рабочего времени</small></span>
       </a>
+      <span id="lastUpdated" class="last-updated" aria-live="polite"></span>
       <button id="logoutBtn" class="icon-button" type="button" hidden aria-label="Выйти">↗</button>
     </header>
 
@@ -154,6 +157,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-shift-history1"></script>
+  <script src="./app.js?v=20261221-pwa-refresh1"></script>
 </body>
 </html>
