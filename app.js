@@ -108,6 +108,10 @@ async function refreshManager() {
   $("workingCount").textContent = String(working);
   $("todayCount").textContent = rows.length + " " + plural(rows.length,["сотрудник","сотрудника","сотрудников"]);
   $("summarySubtext").textContent = "На сегодня добавлено " + rows.length + " сотрудников";
+  $("countWorking").textContent = String(rows.filter(row => row.status === "working").length);
+  $("countFinished").textContent = String(rows.filter(row => row.status === "finished").length);
+  $("countMissing").textContent = String(rows.filter(row => row.status === "missing").length);
+  $("countAnomaly").textContent = String(rows.filter(row => row.status === "anomaly").length);
   $("staffTodayList").innerHTML = rows.length ? rows.map(row => {
     const statusText = row.status === "anomaly" ? "Проверить отметки" : row.open ? "На работе · смена открыта" : row.status === "finished" ? "Смена закрыта" : "Нет отметок";
     const arrival = row.lastArrival ? formatTime(row.lastArrival.occurred_at) : "—:—";
@@ -125,8 +129,12 @@ async function refreshManager() {
   $("staffAdminList").innerHTML = profiles.length ? profiles.map(profile => `
     <div class="admin-staff-row">
       <div><b>${escapeHtml(profile.full_name)}</b><small>${profile.is_active ? "Активен" : "Отключён"} · ${profile.username ? "Логин: " + escapeHtml(profile.username) : "Логин не указан"}</small></div>
-      <div class="admin-actions"><button class="secondary-button employee-edit" data-id="${profile.id}" type="button">Изменить</button><button class="secondary-button employee-toggle" data-id="${profile.id}" data-active="${profile.is_active ? "1" : "0"}" type="button">${profile.is_active ? "Отключить" : "Вернуть"}</button></div><small class="rate-line">${Number(profile.hourly_rate || 0).toLocaleString("ru-RU")} ₽/час</small>
+      <div class="admin-actions"><button class="secondary-button employee-history" data-id="${profile.id}" type="button">История</button><button class="secondary-button employee-edit" data-id="${profile.id}" type="button">Изменить</button><button class="secondary-button employee-toggle" data-id="${profile.id}" data-active="${profile.is_active ? "1" : "0"}" type="button">${profile.is_active ? "Отключить" : "Вернуть"}</button></div><small class="rate-line">${Number(profile.hourly_rate || 0).toLocaleString("ru-RU")} ₽/час</small>
     </div>`).join("") : '<div class="empty-state">Список сотрудников пуст.</div>';
+  document.querySelectorAll(".employee-history").forEach(button => button.addEventListener("click", () => {
+    const profile = profiles.find(item => item.id === button.dataset.id);
+    if (profile) loadEmployeeHistory(profile).catch(error => toast(error.message || "Не удалось загрузить историю."));
+  }));
   document.querySelectorAll(".employee-edit").forEach(button => button.addEventListener("click", () => {
     const profile = profiles.find(item => item.id === button.dataset.id);
     if (!profile) return;
@@ -154,6 +162,40 @@ async function refreshManager() {
       button.disabled = false;
     }
   }));
+}
+function localDateKey(value) {
+  const d = new Date(value);
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
+function formatDateKey(key) {
+  const [y,m,d] = key.split("-").map(Number);
+  return new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",year:"numeric"}).format(new Date(y,m-1,d));
+}
+function formatDuration(ms) {
+  const minutes = Math.max(0,Math.round(ms/60000));
+  return Math.floor(minutes/60) + " ч " + String(minutes%60).padStart(2,"0") + " мин";
+}
+async function loadEmployeeHistory(profile) {
+  $("historyEmployeeName").textContent = profile.full_name;
+  $("historyContent").innerHTML = '<div class="loading-state">Загружаем историю…</div>';
+  $("historyModal").hidden = false;
+  const {data,error} = await db.from("attendance_events").select("id,event_type,occurred_at").eq("user_id",profile.id).order("occurred_at",{ascending:false}).limit(300);
+  if (error) throw error;
+  const events = (data || []).sort((a,b)=>new Date(a.occurred_at)-new Date(b.occurred_at));
+  if (!events.length) { $("historyContent").innerHTML = '<div class="empty-state">У этого сотрудника пока нет отметок.</div>'; return; }
+  const days = new Map();
+  events.forEach(event => { const key = localDateKey(event.occurred_at); if (!days.has(key)) days.set(key,[]); days.get(key).push(event); });
+  const html = [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([key,list]) => {
+    let openAt = null, total = 0;
+    const items = list.map(event => {
+      if (event.event_type === "check_in") { openAt = new Date(event.occurred_at); return {label:"Приход",time:formatTime(event.occurred_at),kind:"in"}; }
+      const start = openAt; if (start) total += new Date(event.occurred_at)-start; openAt = null;
+      return {label:"Уход",time:formatTime(event.occurred_at),kind:"out"};
+    });
+    const stillOpen = !!openAt; const duration = total + (stillOpen ? Date.now()-openAt : 0);
+    return '<section class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(duration)+(stillOpen ? " · открыта" : "")+'</span></div><div class="history-events">'+items.map(item=>'<div class="history-event"><i class="'+item.kind+'"></i><span>'+item.label+'</span><b>'+item.time+'</b></div>').join("")+'</div></section>';
+  }).join("");
+  $("historyContent").innerHTML = html + '<p class="form-hint">Показаны последние 300 отметок. Продолжительность считается по парам приход–уход.</p>';
 }
 function plural(value, forms) {
   const n = Math.abs(value) % 100, last = n % 10;
@@ -313,6 +355,8 @@ $("editEmployeeForm").addEventListener("submit",saveEmployeeEdits);
 $("cancelEmployeeEditBtn").addEventListener("click",() => $("editEmployeeModal").hidden = true);
 $("cancelEmployeeEditBtn2").addEventListener("click",() => $("editEmployeeModal").hidden = true);
 $("editEmployeeModal").addEventListener("click",event => { if (event.target === $("editEmployeeModal")) $("editEmployeeModal").hidden = true; });
+$("closeHistoryBtn").addEventListener("click",() => $("historyModal").hidden = true);
+$("historyModal").addEventListener("click",event => { if (event.target === $("historyModal")) $("historyModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => refreshManager().then(() => toast("Данные обновлены.")).catch(error => toast(error.message)));
 document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => setSection(button.dataset.section)));
