@@ -572,7 +572,6 @@ async function refreshCurrentView(showMessage = false) {
       await refreshManager();
       if (!$("timesheetSection").hidden) await refreshTimesheet();
       if (!$("scheduleCalendarSection").hidden) await refreshScheduleCalendar();
-      if (!$("scheduleCalendarSection").hidden) await refreshScheduleCalendar();
     }
     else if (currentProfile?.role === "employee") await refreshEmployee();
     setLastUpdated();
@@ -1030,6 +1029,22 @@ document.querySelectorAll(".section-tab").forEach(button => button.addEventListe
     $("timesheetList").innerHTML = '<div class="empty-state">Не удалось загрузить табель: '+escapeHtml(error.message)+'</div>';
   });
 }));
+
+$("scheduleCalendarPrev").addEventListener("click",()=>shiftScheduleCalendar(-1).catch(error=>toast(error.message)));
+$("scheduleCalendarNext").addEventListener("click",()=>shiftScheduleCalendar(1).catch(error=>toast(error.message)));
+$("scheduleCalendarToday").addEventListener("click",()=>{scheduleCalendarDate=new Date();refreshScheduleCalendar().catch(error=>toast(error.message));});
+document.querySelectorAll("[data-calendar-mode]").forEach(button=>button.addEventListener("click",()=>{
+  scheduleCalendarMode=button.dataset.calendarMode;
+  document.querySelectorAll("[data-calendar-mode]").forEach(item=>item.classList.toggle("active",item===button));
+  refreshScheduleCalendar().catch(error=>toast(error.message));
+}));
+$("scheduleCalendarGrid").addEventListener("click",event=>{
+  const cell=event.target.closest("[data-schedule-date]");
+  if(!cell)return;
+  renderScheduleDayDetails(cell.dataset.scheduleDate);
+  document.querySelectorAll(".schedule-day-cell").forEach(item=>item.classList.toggle("selected",item===cell));
+});
+
 setupPullToRefresh();
 (async function init() {
   $("todayDate").textContent = formatLongDate();
