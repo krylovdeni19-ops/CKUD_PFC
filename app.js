@@ -844,12 +844,12 @@ async function refreshScheduleCalendar() {
   const from = localDateKey(start), toDate = new Date(end); toDate.setDate(toDate.getDate()-1);
   const to = localDateKey(toDate);
   $("scheduleCalendarTitle").textContent = calendarTitle(start,end);
-  const [generated,profilesResult,entriesResult] = await Promise.all([
-    db.rpc("pfc_generate_schedule",{p_from:from,p_to:to}),
+  const generated = await db.rpc("pfc_generate_schedule",{p_from:from,p_to:to});
+  if (generated.error) throw generated.error;
+  const [profilesResult,entriesResult] = await Promise.all([
     db.from("profiles").select("id,full_name,is_active").eq("role","employee").eq("is_active",true).order("full_name"),
     db.from("pfc_schedule_entries").select("id,employee_id,work_date,status,planned_start,planned_end,planned_hours,note,source").gte("work_date",from).lte("work_date",to).order("planned_start",{ascending:true})
   ]);
-  if (generated.error) throw generated.error;
   if (profilesResult.error) throw profilesResult.error;
   if (entriesResult.error) throw entriesResult.error;
   const profiles = profilesResult.data || [];
