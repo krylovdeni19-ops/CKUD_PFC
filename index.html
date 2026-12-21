@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="СКУД ПФЦ">
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=20261221-status1">
+  <link rel="stylesheet" href="./styles.css?v=20261221-summary-history1">
 </head>
 <body>
   <main class="app-shell">
@@ -51,6 +51,12 @@
         <div class="summary-label">СЕЙЧАС НА РАБОТЕ</div>
         <div class="summary-number"><strong id="workingCount">0</strong><span>человек</span></div>
         <div class="summary-foot"><span class="live-dot"></span><span id="summarySubtext">Данные за сегодня</span></div>
+      </div>
+      <div class="daily-counters" aria-label="Сводка по статусам">
+        <div class="counter green"><b id="countWorking">0</b><span>На работе</span></div>
+        <div class="counter gray"><b id="countFinished">0</b><span>Ушли</span></div>
+        <div class="counter red"><b id="countMissing">0</b><span>Нет отметок</span></div>
+        <div class="counter orange"><b id="countAnomaly">0</b><span>Проверить</span></div>
       </div>
 
       <div class="section-tabs" role="tablist" aria-label="Разделы">
@@ -138,8 +144,14 @@
       <div class="modal-actions"><button id="cancelEmployeeEditBtn2" class="secondary-button" type="button">Отмена</button><button id="saveEmployeeEditsBtn" class="primary-button" type="submit">Сохранить</button></div>
     </form>
   </div>
+  <div id="historyModal" class="modal-backdrop" hidden>
+    <div class="panel history-modal">
+      <div class="modal-heading"><div><div class="eyebrow">ИСТОРИЯ ПОСЕЩЕНИЙ</div><h2 id="historyEmployeeName">Сотрудник</h2></div><button id="closeHistoryBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+      <div id="historyContent"><div class="loading-state">Загружаем…</div></div>
+    </div>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-status1"></script>
+  <script src="./app.js?v=20261221-summary-history1"></script>
 </body>
 </html>
