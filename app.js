@@ -176,12 +176,32 @@ async function refreshTimesheet() {
   const {start,end,queryStart} = monthRange(picker.value);
   const monthEnd = end.getTime();
   const monthStart = start.getTime();
+  const fromKey = picker.value+"-01";
+  const toDate = new Date(end.getTime()-86400000);
+  const toKey = toDate.getFullYear()+"-"+String(toDate.getMonth()+1).padStart(2,"0")+"-"+String(toDate.getDate()).padStart(2,"0");
   $("timesheetList").innerHTML = '<div class="loading-state">Формируем табель…</div>';
-  const [profilesResult] = await Promise.all([
-    db.from("profiles").select("id,full_name,is_active,hourly_rate").eq("role","employee").order("full_name")
+  if (currentProfile?.role === "manager") {
+    const generated = await db.rpc("pfc_generate_schedule",{p_from:fromKey,p_to:toKey});
+    if (generated.error) throw generated.error;
+  }
+  const [profilesResult,scheduleResult] = await Promise.all([
+    db.from("profiles").select("id,full_name,is_active,hourly_rate").eq("role","employee").order("full_name"),
+    db.from("pfc_schedule_entries").select("employee_id,work_date,status,planned_hours").gte("work_date",fromKey).lt("work_date",toKey).order("work_date")
   ]);
   if (profilesResult.error) throw profilesResult.error;
+  if (scheduleResult.error) throw scheduleResult.error;
   const profiles = profilesResult.data || [];
+  const plannedByEmployee = new Map();
+  (scheduleResult.data || []).forEach(entry => {
+    if (!plannedByEmployee.has(entry.employee_id)) plannedByEmployee.set(entry.employee_id,{hours:0,days:0,flexible:0});
+    const plan = plannedByEmployee.get(entry.employee_id);
+    if (["work","extra_work"].includes(entry.status) && Number.isFinite(Number(entry.planned_hours))) {
+      plan.hours += Number(entry.planned_hours);
+      plan.days++;
+    } else if (entry.status === "free_visit") {
+      plan.flexible++;
+    }
+  });
   const allEvents = [];
   let offset = 0;
   while (true) {
@@ -242,7 +262,9 @@ async function refreshTimesheet() {
     const hours = workedMs/3600000;
     const shifts = shiftDays.size;
     const rate = Number(profile.hourly_rate || 0);
-    return {profile,hours,shifts,anomalies,markedDays:markedDays.size,rate,pay:hours*rate,openShift};
+    const plan = plannedByEmployee.get(profile.id) || {hours:0,days:0,flexible:0};
+    const difference = hours-plan.hours;
+    return {profile,hours,shifts,anomalies,markedDays:markedDays.size,rate,pay:hours*rate,openShift,plannedHours:plan.hours,plannedDays:plan.days,flexibleDays:plan.flexible,difference};
   });
   const totalMs = rows.reduce((sum,row)=>sum+row.hours*3600000,0);
   $("timesheetTotalHours").textContent = (totalMs/3600000).toLocaleString("ru-RU",{maximumFractionDigits:1})+" ч";
@@ -253,7 +275,8 @@ async function refreshTimesheet() {
     const status = row.openShift ? '<span class="timesheet-badge open">Смена открыта</span>' : row.anomalies ? '<span class="timesheet-badge warning">Есть нарушения: '+row.anomalies+'</span>' : '<span class="timesheet-badge">Без ошибок</span>';
     return '<button type="button" class="timesheet-employee-card'+(row.openShift?' is-open':'')+'" data-timesheet-employee="'+escapeHtml(row.profile.id)+'">'+
       '<span class="timesheet-employee-top"><span><b>'+escapeHtml(row.profile.full_name)+'</b><small>'+(row.profile.is_active?'Активен':'Отключён')+' · '+formatRubles(row.rate)+'/час</small></span>'+status+'</span>'+
-      '<span class="timesheet-metrics"><span><span>Часы</span><b>'+row.hours.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+' ч</b></span><span><span>Смены</span><b>'+row.shifts+'</b></span><span><span>Дней с отметками</span><b>'+row.markedDays+'</b></span></span>'+
+      '<span class="timesheet-metrics"><span><span>Факт</span><b>'+row.hours.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+' ч</b></span><span><span>По графику</span><b>'+row.plannedHours.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+' ч</b></span><span><span>Смены</span><b>'+row.shifts+'</b></span></span>'+
+      '<span class="timesheet-plan-difference'+(Math.abs(row.difference)<0.05?' neutral':row.difference>0?' positive':' negative')+'"><span>Разница с графиком</span><b>'+(row.difference>0?'+':'')+row.difference.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+' ч</b>'+(row.flexibleDays?' <small>Гибких дней: '+row.flexibleDays+'</small>':'')+'</span>'+
       '<span class="timesheet-pay"><span>Предварительное начисление</span><b>'+formatRubles(row.pay)+'</b></span>'+
       '<span class="timesheet-card-hint">Нажмите, чтобы посмотреть смены и часы <b>›</b></span>'+
     '</button>';
