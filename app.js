@@ -69,7 +69,7 @@ async function openAccount(user) {
 async function refreshManager() {
   const {start,end} = dayBounds();
   const [profilesResult,eventsResult] = await Promise.all([
-    db.from("profiles").select("id,full_name,is_active,username").eq("role","employee").order("full_name"),
+    db.from("profiles").select("id,full_name,is_active,username,hourly_rate").eq("role","employee").order("full_name"),
     db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",start).lt("occurred_at",end).order("occurred_at",{ascending:true})
   ]);
   if (profilesResult.error) throw profilesResult.error;
@@ -121,8 +121,20 @@ async function refreshManager() {
   $("staffAdminList").innerHTML = profiles.length ? profiles.map(profile => `
     <div class="admin-staff-row">
       <div><b>${escapeHtml(profile.full_name)}</b><small>${profile.is_active ? "Активен" : "Отключён"} · ${profile.username ? "Логин: " + escapeHtml(profile.username) : "Логин не указан"}</small></div>
-      <button class="secondary-button employee-toggle" data-id="${profile.id}" data-active="${profile.is_active ? "1" : "0"}" type="button">${profile.is_active ? "Удалить" : "Вернуть"}</button>
+      <div class="admin-actions"><button class="secondary-button employee-edit" data-id="${profile.id}" type="button">Изменить</button><button class="secondary-button employee-toggle" data-id="${profile.id}" data-active="${profile.is_active ? "1" : "0"}" type="button">${profile.is_active ? "Отключить" : "Вернуть"}</button></div><small class="rate-line">${Number(profile.hourly_rate || 0).toLocaleString("ru-RU")} ₽/час</small>
     </div>`).join("") : '<div class="empty-state">Список сотрудников пуст.</div>';
+  document.querySelectorAll(".employee-edit").forEach(button => button.addEventListener("click", () => {
+    const profile = profiles.find(item => item.id === button.dataset.id);
+    if (!profile) return;
+    $("editEmployeeId").value = profile.id;
+    $("editEmployeeName").value = profile.full_name || "";
+    $("editEmployeeUsername").value = profile.username || "";
+    $("editEmployeeRate").value = Number(profile.hourly_rate || 0);
+    $("editEmployeePassword").value = "";
+    $("editEmployeePassword").placeholder = "Оставьте пустым без изменений";
+    $("editEmployeeHint").textContent = "";
+    $("editEmployeeModal").hidden = false;
+  }));
   document.querySelectorAll(".employee-toggle").forEach(button => button.addEventListener("click", async () => {
     const isActive = button.dataset.active === "1";
     const confirmed = confirm(isActive ? "Убрать сотрудника из активного списка? История отметок сохранится." : "Вернуть сотрудника в активный список?");
@@ -229,6 +241,38 @@ async function createEmployee(event) {
     button.textContent = "Добавить сотрудника";
   }
 }
+async function saveEmployeeEdits(event) {
+  event.preventDefault();
+  const employeeId = $("editEmployeeId").value;
+  const fullName = $("editEmployeeName").value.trim();
+  const username = $("editEmployeeUsername").value.trim().toLowerCase();
+  const hourlyRate = Number($("editEmployeeRate").value);
+  const password = $("editEmployeePassword").value;
+  if (!fullName || !/^[a-z0-9._-]{3,24}$/.test(username) || !Number.isFinite(hourlyRate) || hourlyRate < 0 || (password && password.length < 8)) {
+    $("editEmployeeHint").textContent = "Проверьте ФИО, логин, ставку и пароль (если меняете — от 8 символов).";
+    return;
+  }
+  const button = $("saveEmployeeEditsBtn");
+  button.disabled = true;
+  button.textContent = "Сохраняем…";
+  try {
+    const {data:sessionData} = await db.auth.getSession();
+    const {data,error} = await db.functions.invoke("update-employee", {
+      body:{employee_id:employeeId,full_name:fullName,username,hourly_rate:hourlyRate,...(password ? {password} : {})},
+      headers:{Authorization:"Bearer " + sessionData.session.access_token}
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    $("editEmployeeModal").hidden = true;
+    toast("Карточка сотрудника обновлена.");
+    await refreshManager();
+  } catch (error) {
+    $("editEmployeeHint").textContent = error.message || "Не удалось сохранить изменения.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Сохранить";
+  }
+}
 async function logout() {
   clearInterval(refreshTimer);
   await db.auth.signOut();
@@ -261,6 +305,9 @@ $("loginForm").addEventListener("submit", async event => {
   }
 });
 $("createEmployeeForm").addEventListener("submit",createEmployee);
+$("editEmployeeForm").addEventListener("submit",saveEmployeeEdits);
+$("cancelEmployeeEditBtn").addEventListener("click",() => $("editEmployeeModal").hidden = true);
+$("editEmployeeModal").addEventListener("click",event => { if (event.target === $("editEmployeeModal")) $("editEmployeeModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => refreshManager().then(() => toast("Данные обновлены.")).catch(error => toast(error.message)));
 document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => setSection(button.dataset.section)));
