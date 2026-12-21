@@ -889,7 +889,7 @@ async function refreshScheduleCalendar() {
   const [profilesResult,entriesResult,eventsResult] = await Promise.all([
     db.from("profiles").select("id,full_name,is_active").eq("role","employee").eq("is_active",true).order("full_name"),
     db.from("pfc_schedule_entries").select("id,employee_id,work_date,status,planned_start,planned_end,planned_hours,note,source").gte("work_date",from).lte("work_date",to).order("planned_start",{ascending:true}),
-    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",eventFrom.toISOString()).lt("occurred_at",end.toISOString()).order("occurred_at",{ascending:true}).limit(10000)
+    db.from("attendance_events").select("id,user_id,event_type,occurred_at,source").order("occurred_at",{ascending:true}).limit(10000)
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (entriesResult.error) throw entriesResult.error;
