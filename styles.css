@@ -227,3 +227,15 @@ button:not(.section-tab){min-height:44px}
 .history-open-button,.primary-button,.secondary-button,.refresh-button{min-height:48px}
 button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Ручное добавление исторических смен */
+.manual-shift-add{width:100%;margin:8px 0 12px}
+.manual-shift-footnote{margin:8px 0 0}
+.history-event.manual{background:#f2f7f4;border-radius:10px;padding:9px 10px;margin:5px 0}
+.history-event.manual>span{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.manual-shift-note{display:block;color:var(--muted);font-size:11px;font-weight:400}
+.manual-shift-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+.manual-shift-actions button{min-height:30px!important;padding:4px 9px;border:1px solid #d8e6dd;border-radius:8px;background:#fff;color:#286b52;font-size:11px;font-weight:650}
+.manual-shift-actions button:last-child{color:#b43e3e;border-color:#f0dada}
+.manual-shift-modal textarea{width:100%;resize:vertical;border:1px solid var(--line);border-radius:11px;padding:11px;color:var(--ink);background:#fff;font:inherit}
+.manual-shift-modal input{margin-bottom:5px}
