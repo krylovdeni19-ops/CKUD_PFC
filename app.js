@@ -821,7 +821,7 @@ async function saveEmployeeSchedule(event) {
     $("scheduleModal").hidden = true;
     toast("График сотрудника сохранён.");
     // Rebuild visible dates immediately using the newly saved setting.
-    if($("scheduleCalendarSection") && !$("scheduleCalendarSection").hidden){
+    if($("scheduleCalendarGrid")){
       await refreshScheduleCalendar();
     }
   } catch (error) {
