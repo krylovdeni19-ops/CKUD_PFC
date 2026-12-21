@@ -18,6 +18,9 @@ let selectedEmployeeForActions = null;
 let activeTimesheetProfile = null;
 let activeTimesheetMonth = null;
 let editingManualShiftId = null;
+let scheduleCalendarDate = new Date();
+let scheduleCalendarMode = "month";
+let scheduleCalendarEntries = [];
 
 function toast(message) {
   const node = $("toast");
@@ -47,7 +50,7 @@ function formatLongDate(date = new Date()) {
   return new Intl.DateTimeFormat("ru-RU", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(date);
 }
 function setSection(sectionId) {
-  ["todaySection","timesheetSection","staffSection"].forEach(id => $(id).hidden = id !== sectionId);
+  ["todaySection","timesheetSection","staffSection","scheduleCalendarSection"].forEach(id => $(id).hidden = id !== sectionId);
   document.querySelectorAll(".section-tab").forEach(button => button.classList.toggle("active", button.dataset.section === sectionId));
 }
 async function loadProfile(user) {
@@ -568,6 +571,8 @@ async function refreshCurrentView(showMessage = false) {
     if (currentProfile?.role === "manager") {
       await refreshManager();
       if (!$("timesheetSection").hidden) await refreshTimesheet();
+      if (!$("scheduleCalendarSection").hidden) await refreshScheduleCalendar();
+      if (!$("scheduleCalendarSection").hidden) await refreshScheduleCalendar();
     }
     else if (currentProfile?.role === "employee") await refreshEmployee();
     setLastUpdated();
@@ -799,6 +804,107 @@ async function saveEmployeeSchedule(event) {
   }
 }
 
+
+function localDateKey(date) {
+  return date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+String(date.getDate()).padStart(2,"0");
+}
+function parseLocalDate(value) {
+  const [y,m,d] = value.split("-").map(Number);
+  return new Date(y,m-1,d);
+}
+function calendarRange() {
+  const anchor = new Date(scheduleCalendarDate.getFullYear(),scheduleCalendarDate.getMonth(),scheduleCalendarDate.getDate());
+  let start, end;
+  if (scheduleCalendarMode === "week" || scheduleCalendarMode === "14days") {
+    start = new Date(anchor);
+    const weekday = (start.getDay()+6)%7;
+    start.setDate(start.getDate()-weekday);
+    if (scheduleCalendarMode === "14days") end = new Date(start.getFullYear(),start.getMonth(),start.getDate()+14);
+    else end = new Date(start.getFullYear(),start.getMonth(),start.getDate()+7);
+  } else {
+    start = new Date(anchor.getFullYear(),anchor.getMonth(),1);
+    start.setDate(start.getDate()-((start.getDay()+6)%7));
+    end = new Date(start.getFullYear(),start.getMonth(),start.getDate()+42);
+  }
+  return {start,end};
+}
+function calendarTitle(start,end) {
+  const fmt = new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long"});
+  if (scheduleCalendarMode === "month") return new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(scheduleCalendarDate);
+  const last = new Date(end); last.setDate(last.getDate()-1);
+  return fmt.format(start)+" — "+fmt.format(last)+(start.getFullYear()===last.getFullYear()?" "+last.getFullYear():"");
+}
+function scheduleStatusLabel(entry) {
+  return ({work:"Работа",extra_work:"Доп. смена",day_off:"Выходной",vacation:"Отпуск",sick_leave:"Больничный",free_visit:"Свободное посещение"})[entry.status] || entry.status;
+}
+async function refreshScheduleCalendar() {
+  const grid = $("scheduleCalendarGrid");
+  if (!grid) return;
+  grid.innerHTML = '<div class="loading-state">Формируем календарь…</div>';
+  const {start,end} = calendarRange();
+  const from = localDateKey(start), toDate = new Date(end); toDate.setDate(toDate.getDate()-1);
+  const to = localDateKey(toDate);
+  $("scheduleCalendarTitle").textContent = calendarTitle(start,end);
+  const [generated,profilesResult,entriesResult] = await Promise.all([
+    db.rpc("pfc_generate_schedule",{p_from:from,p_to:to}),
+    db.from("profiles").select("id,full_name,is_active").eq("role","employee").eq("is_active",true).order("full_name"),
+    db.from("pfc_schedule_entries").select("id,employee_id,work_date,status,planned_start,planned_end,planned_hours,note,source").gte("work_date",from).lte("work_date",to).order("planned_start",{ascending:true})
+  ]);
+  if (generated.error) throw generated.error;
+  if (profilesResult.error) throw profilesResult.error;
+  if (entriesResult.error) throw entriesResult.error;
+  const profiles = profilesResult.data || [];
+  const names = new Map(profiles.map(p=>[p.id,p.full_name]));
+  window.__scheduleProfileNames = Object.fromEntries(names);
+  scheduleCalendarEntries = entriesResult.data || [];
+  const byDay = new Map();
+  scheduleCalendarEntries.forEach(entry=>{
+    if (!byDay.has(entry.work_date)) byDay.set(entry.work_date,[]);
+    byDay.get(entry.work_date).push(entry);
+  });
+  const days = [];
+  for(let d=new Date(start);d<end;d.setDate(d.getDate()+1)) days.push(new Date(d));
+  const weekdays = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+  grid.innerHTML = weekdays.map(x=>'<div class="schedule-weekday">'+x+'</div>').join("") + days.map(day=>{
+    const key=localDateKey(day), entries=byDay.get(key)||[];
+    const working=entries.filter(e=>["work","extra_work","free_visit"].includes(e.status));
+    const off=entries.filter(e=>e.status==="day_off").length;
+    const isToday=key===localDateKey(new Date());
+    const outside=day.getMonth()!==scheduleCalendarDate.getMonth() && scheduleCalendarMode==="month";
+    const chips=working.slice(0,3).map(e=>{
+      const name=names.get(e.employee_id)||"Сотрудник";
+      const time=e.planned_start?String(e.planned_start).slice(0,5):"Гибко";
+      return '<span class="schedule-day-chip '+(e.status==="free_visit"?"flexible":"")+'">'+escapeHtml(name.split(" ")[0])+' · '+time+'</span>';
+    }).join("");
+    return '<button type="button" class="schedule-day-cell'+(isToday?' today':'')+(outside?' outside':'')+'" data-schedule-date="'+key+'"><span class="schedule-day-number">'+day.getDate()+'</span><span class="schedule-day-count">'+working.length+' работают'+(off?' · '+off+' выходн.':'')+'</span><span class="schedule-day-chips">'+chips+(working.length>3?'<i>+'+(working.length-3)+'</i>':'')+'</span></button>';
+  }).join("");
+  $("scheduleCalendarMeta").textContent = profiles.length+" активных сотрудников · "+scheduleCalendarEntries.length+" записей плана";
+  renderScheduleDayDetails(localDateKey(scheduleCalendarDate));
+}
+function renderScheduleDayDetails(key) {
+  const entries=scheduleCalendarEntries.filter(e=>e.work_date===key);
+  const namesNode=$("scheduleCalendarDetails");
+  const date=parseLocalDate(key);
+  $("scheduleSelectedDate").textContent=formatLongDate(date);
+  if(!entries.length){namesNode.innerHTML='<div class="empty-state">На эту дату нет записей графика.</div>';return;}
+  const order={work:0,extra_work:1,free_visit:2,day_off:3,vacation:4,sick_leave:5};
+  entries.sort((a,b)=>(order[a.status]??9)-(order[b.status]??9));
+  namesNode.innerHTML=entries.map(e=>{
+    const profileName=window.__scheduleProfileNames?.[e.employee_id]||"Сотрудник";
+    const time=e.planned_start?(String(e.planned_start).slice(0,5)+"–"+String(e.planned_end).slice(0,5)):"Без фиксированного времени";
+    const hours=e.planned_hours!=null?" · "+Number(e.planned_hours).toLocaleString("ru-RU")+" ч":"";
+    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b><small>'+escapeHtml(time)+hours+(e.note?' · '+escapeHtml(e.note):'')+'</small></div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span></div>';
+  }).join("");
+}
+async function shiftScheduleCalendar(delta) {
+  const unit=scheduleCalendarMode==="month"?"month":scheduleCalendarMode==="14days"?"day":"week";
+  const amount=scheduleCalendarMode==="14days"?delta*14:delta;
+  scheduleCalendarDate=new Date(scheduleCalendarDate);
+  if(unit==="month") scheduleCalendarDate.setMonth(scheduleCalendarDate.getMonth()+amount);
+  else scheduleCalendarDate.setDate(scheduleCalendarDate.getDate()+(unit==="week"?amount*7:amount));
+  await refreshScheduleCalendar();
+}
+
 async function logout() {
   clearInterval(refreshTimer);
   await db.auth.signOut();
@@ -858,7 +964,7 @@ $("cancelManualShiftBtn2").addEventListener("click",() => $("manualShiftModal").
 $("manualShiftModal").addEventListener("click",event => { if (event.target === $("manualShiftModal")) $("manualShiftModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => {
-  const task = $("timesheetSection").hidden ? refreshManager() : refreshTimesheet();
+  const task = !$("scheduleCalendarSection").hidden ? refreshScheduleCalendar() : $("timesheetSection").hidden ? refreshManager() : refreshTimesheet();
   task.then(() => toast("Данные обновлены.")).catch(error => toast(error.message));
 });
 $("timesheetMonth").addEventListener("change",() => refreshTimesheet().catch(error => toast(error.message || "Не удалось сформировать табель.")));
@@ -919,6 +1025,7 @@ $("employeeToggleAction").addEventListener("click",async () => {
 });
 document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => {
   setSection(button.dataset.section);
+  if (button.dataset.section === "scheduleCalendarSection") refreshScheduleCalendar().catch(error => toast(error.message || "Не удалось загрузить календарь."));
   if (button.dataset.section === "timesheetSection") refreshTimesheet().catch(error => {
     $("timesheetList").innerHTML = '<div class="empty-state">Не удалось загрузить табель: '+escapeHtml(error.message)+'</div>';
   });
