@@ -15,6 +15,9 @@ let attendanceBusy = false;
 let pullStartY = 0;
 let pullAllowed = false;
 let selectedEmployeeForActions = null;
+let activeTimesheetProfile = null;
+let activeTimesheetMonth = null;
+let editingManualShiftId = null;
 
 function toast(message) {
   const node = $("toast");
@@ -253,18 +256,21 @@ async function refreshTimesheet() {
   $("timesheetUpdated").textContent = "Обновлено в "+formatTime(new Date());
 }
 async function loadTimesheetEmployeeDetails(profile, monthValue) {
+  activeTimesheetProfile = profile;
+  activeTimesheetMonth = monthValue;
   const {start,end,queryStart} = monthRange(monthValue);
   $("historyEmployeeName").textContent = profile.full_name + " · табель";
   $("historyContent").innerHTML = '<div class="loading-state">Загружаем смены…</div>';
   $("historyModal").hidden = false;
   const {data,error} = await db.from("attendance_events")
-    .select("id,event_type,occurred_at")
+    .select("id,event_type,occurred_at,source,manual_shift_id,note")
     .eq("user_id",profile.id)
     .gte("occurred_at",queryStart.toISOString())
     .lt("occurred_at",end.toISOString())
     .order("occurred_at",{ascending:true})
     .limit(2000);
   if (error) throw error;
+  window.__ckudManualShifts = [];
   const monthStart = start.getTime(), monthEnd = end.getTime(), now = Date.now();
   const days = new Map();
   let open = null, totalMs = 0, shiftCount = 0;
@@ -283,11 +289,14 @@ async function loadTimesheetEmployeeDetails(profile, monthValue) {
   (data || []).forEach(event => {
     if (event.event_type === "check_in") {
       if (open) { open.unclosed = true; addShift(open); }
-      open = {date:localDateKey(event.occurred_at),arrival:event.occurred_at,departure:null,open:true};
+      open = {date:localDateKey(event.occurred_at),arrival:event.occurred_at,departure:null,open:true,source:event.source,manual_shift_id:event.manual_shift_id,note:event.note};
+      if (event.source === "manual" && event.manual_shift_id) window.__ckudManualShifts.push(open);
     } else if (event.event_type === "check_out") {
       if (open) {
         open.departure = event.occurred_at;
         open.open = false;
+        if (event.source === "manual") { open.source = "manual"; open.manual_shift_id = event.manual_shift_id; open.note = event.note || open.note; }
+        if (open.source === "manual" && open.manual_shift_id) { const saved = window.__ckudManualShifts.find(item => item.manual_shift_id === open.manual_shift_id); if (saved) { saved.departure = event.occurred_at; saved.note = event.note || saved.note; } }
         addShift(open);
         open = null;
       } else if (new Date(event.occurred_at).getTime() >= monthStart) {
@@ -301,15 +310,85 @@ async function loadTimesheetEmployeeDetails(profile, monthValue) {
     const dayPay = dayTotal / 3600000 * Number(profile.hourly_rate || 0);
     const shiftHtml = shifts.map(shift => {
       if (shift.orphan) return '<div class="history-event anomaly"><i class="out"></i><span>Уход без найденного прихода</span><b>'+formatTime(shift.departure)+'</b></div>';
-      const label = shift.open ? 'Смена открыта' : shift.unclosed ? 'Нет закрытия' : 'Отработано';
-      return '<div class="history-event"><i></i><span>'+formatTime(shift.arrival)+' — '+(shift.departure?formatTime(shift.departure):'сейчас')+' · '+label+'</span><b>'+formatDuration(shift.duration)+'</b></div>';
+      const label = shift.source === "manual" ? "Внесено руководителем" : shift.open ? "Смена открыта" : shift.unclosed ? "Нет закрытия" : "Отработано";
+      const note = shift.note ? '<small class="manual-shift-note">'+escapeHtml(shift.note)+'</small>' : '';
+      const actions = shift.source === "manual" && shift.manual_shift_id ? '<span class="manual-shift-actions"><button type="button" data-edit-manual-shift="'+escapeHtml(shift.manual_shift_id)+'">Изменить</button><button type="button" data-delete-manual-shift="'+escapeHtml(shift.manual_shift_id)+'">Удалить</button></span>' : '';
+      return '<div class="history-event'+(shift.source === "manual" ? ' manual' : '')+'"><i></i><span>'+formatTime(shift.arrival)+' — '+(shift.departure?formatTime(shift.departure):'сейчас')+' · '+label+note+actions+'</span><b>'+formatDuration(shift.duration)+'</b></div>';
     }).join("");
     return '<div class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(dayTotal)+' · '+formatRubles(dayPay)+'</span></div><div class="history-events">'+shiftHtml+'</div></div>';
   }).join("");
   const monthName = new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(start);
   $("historyContent").innerHTML =
+    (currentProfile?.role === "manager" ? '<button type="button" class="primary-button manual-shift-add" data-add-manual-shift>＋ Добавить смену</button>' : '')+
     '<div class="timesheet-detail-summary"><div><span>Отработано за '+escapeHtml(monthName)+'</span><b>'+formatDuration(totalMs)+'</b></div><div><span>Смен</span><b>'+shiftCount+'</b></div></div>'+
-    (dayHtml || '<div class="empty-state">За этот месяц отметок нет.</div>');
+    (dayHtml || '<div class="empty-state">За этот месяц отметок нет.</div>')+
+    (currentProfile?.role === "manager" ? '<p class="form-hint manual-shift-footnote">Ручные смены отмечены отдельно и не меняют исходные NFC-отметки.</p>' : '');
+}
+function toLocalDateTimeInput(value) {
+  const d = value ? new Date(value) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  const pad = n => String(n).padStart(2,"0");
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+}
+function openManualShiftModal(shift = null) {
+  if (!activeTimesheetProfile || currentProfile?.role !== "manager") return;
+  editingManualShiftId = shift?.manual_shift_id || null;
+  $("manualShiftTitle").textContent = editingManualShiftId ? "Изменить ручную смену" : "Добавить смену задним числом";
+  $("manualShiftEmployee").textContent = activeTimesheetProfile.full_name;
+  $("manualShiftStart").value = shift?.arrival ? toLocalDateTimeInput(shift.arrival) : "";
+  $("manualShiftEnd").value = shift?.departure ? toLocalDateTimeInput(shift.departure) : "";
+  $("manualShiftNote").value = shift?.note || "";
+  $("manualShiftHint").textContent = "";
+  $("manualShiftSaveBtn").textContent = editingManualShiftId ? "Сохранить изменения" : "Добавить смену";
+  $("manualShiftModal").hidden = false;
+}
+async function saveManualShift(event) {
+  event.preventDefault();
+  if (!activeTimesheetProfile || currentProfile?.role !== "manager") return;
+  const startValue = $("manualShiftStart").value;
+  const endValue = $("manualShiftEnd").value;
+  const start = new Date(startValue), end = new Date(endValue);
+  if (!startValue || !endValue || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start || end > new Date()) {
+    $("manualShiftHint").textContent = "Укажите корректные дату и время. Уход должен быть позже прихода и не в будущем.";
+    return;
+  }
+  const button = $("manualShiftSaveBtn");
+  button.disabled = true;
+  button.textContent = "Сохраняем…";
+  try {
+    const params = {
+      p_employee_id:activeTimesheetProfile.id,
+      p_arrival:start.toISOString(),
+      p_departure:end.toISOString(),
+      p_note:$("manualShiftNote").value.trim() || null
+    };
+    const {error} = editingManualShiftId
+      ? await db.rpc("manager_update_manual_shift",{p_shift_id:editingManualShiftId,...params})
+      : await db.rpc("manager_add_manual_shift",params);
+    if (error) throw error;
+    $("manualShiftModal").hidden = true;
+    toast(editingManualShiftId ? "Ручная смена изменена." : "Смена добавлена в табель.");
+    await loadTimesheetEmployeeDetails(activeTimesheetProfile,activeTimesheetMonth);
+    await refreshTimesheet();
+  } catch (error) {
+    $("manualShiftHint").textContent = error.message || "Не удалось сохранить смену.";
+  } finally {
+    button.disabled = false;
+    button.textContent = editingManualShiftId ? "Сохранить изменения" : "Добавить смену";
+  }
+}
+async function deleteManualShift(shiftId) {
+  if (currentProfile?.role !== "manager" || !shiftId) return;
+  if (!confirm("Удалить эту ручную смену из табеля? Исходные NFC-отметки не затрагиваются.")) return;
+  try {
+    const {error} = await db.rpc("manager_delete_manual_shift",{p_shift_id:shiftId});
+    if (error) throw error;
+    toast("Ручная смена удалена.");
+    await loadTimesheetEmployeeDetails(activeTimesheetProfile,activeTimesheetMonth);
+    await refreshTimesheet();
+  } catch (error) {
+    toast(error.message || "Не удалось удалить смену.");
+  }
 }
 function localDateKey(value) {
   const d = new Date(value);
@@ -622,6 +701,29 @@ $("editEmployeeModal").addEventListener("click",event => { if (event.target === 
 $("closeHistoryBtn").addEventListener("click",() => $("historyModal").hidden = true);
 $("employeeHistoryBtn").addEventListener("click",() => loadEmployeeHistory(currentProfile).catch(error => toast(error.message || "Не удалось загрузить историю.")));
 $("historyModal").addEventListener("click",event => { if (event.target === $("historyModal")) $("historyModal").hidden = true; });
+$("historyContent").addEventListener("click",event => {
+  if (event.target.closest("[data-add-manual-shift]")) { openManualShiftModal(); return; }
+  const editButton = event.target.closest("[data-edit-manual-shift]");
+  if (editButton) {
+    const id = editButton.dataset.editManualShift;
+    const day = [...$("historyContent").querySelectorAll(".history-day")];
+    const eventRow = editButton.closest(".history-event");
+    const text = eventRow?.querySelector("span")?.textContent || "";
+    const times = text.match(/(\\d{1,2}:\\d{2}) — (\\d{1,2}:\\d{2})/);
+    const dateText = eventRow?.closest(".history-day")?.querySelector(".history-day-head b")?.textContent;
+    const allEvents = window.__ckudManualShifts || [];
+    const shift = allEvents.find(item => item.manual_shift_id === id);
+    if (shift) openManualShiftModal(shift);
+    else toast("Не удалось открыть смену для изменения. Обновите табель.");
+    return;
+  }
+  const deleteButton = event.target.closest("[data-delete-manual-shift]");
+  if (deleteButton) deleteManualShift(deleteButton.dataset.deleteManualShift);
+});
+$("manualShiftForm").addEventListener("submit",saveManualShift);
+$("cancelManualShiftBtn").addEventListener("click",() => $("manualShiftModal").hidden = true);
+$("cancelManualShiftBtn2").addEventListener("click",() => $("manualShiftModal").hidden = true);
+$("manualShiftModal").addEventListener("click",event => { if (event.target === $("manualShiftModal")) $("manualShiftModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => {
   const task = $("timesheetSection").hidden ? refreshManager() : refreshTimesheet();
