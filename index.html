@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="СКУД ПФЦ">
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=20261221-summary-history1">
+  <link rel="stylesheet" href="./styles.css?v=20261221-shift-duration1">
 </head>
 <body>
   <main class="app-shell">
@@ -113,7 +113,7 @@
       </div>
       <div class="employee-status-card">
         <span class="status-indicator" id="employeeStatusDot"></span>
-        <div><div class="summary-label">ТЕКУЩИЙ СТАТУС</div><strong id="employeeStatus">Не на работе</strong></div>
+        <div><div class="summary-label">ТЕКУЩИЙ СТАТУС</div><strong id="employeeStatus">Не на работе</strong><p id="employeeShiftDuration" class="employee-shift-duration" hidden></p></div>
       </div>
       <div class="panel employee-day-card">
         <h2>Сегодня</h2>
@@ -152,6 +152,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-summary-history1"></script>
+  <script src="./app.js?v=20261221-shift-duration1"></script>
 </body>
 </html>
