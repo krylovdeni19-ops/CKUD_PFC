@@ -975,18 +975,12 @@ function renderScheduleDayDetails(key) {
   const actual=window.__scheduleActualByDay?.get(key)||[];
   const namesNode=$("scheduleCalendarDetails");
   $("scheduleSelectedDate").textContent=formatLongDate(parseLocalDate(key));
-  const addButton='<div class="schedule-legend"><span><i class="plan-dot"></i> План</span><span><i class="fact-dot"></i> Факт</span><span><i class="warning-dot"></i> Отклонение</span></div><button type="button" class="primary-button schedule-add-button" id="addScheduleEntryBtn">＋ Добавить запись</button>';
+  const addButton='<div class="schedule-legend"><span><i class="plan-dot"></i> План</span><span><i class="fact-dot"></i> Факт</span><span><i class="warning-dot"></i> Не вышел</span></div><button type="button" class="primary-button schedule-add-button" id="addScheduleEntryBtn">＋ Добавить запись</button>';
   const actualByEmployee=new Map();actual.forEach(s=>{if(!actualByEmployee.has(s.employee_id))actualByEmployee.set(s.employee_id,[]);actualByEmployee.get(s.employee_id).push(s);});
   const actualMarkup=(id,entry)=>{
     const summary=summarizeActualShifts(actualByEmployee.get(id)||[]);
     if(!summary)return "";
-    let state="fact-ok";
-    if(entry?.planned_start&&entry?.planned_end&&summary.start!==null&&summary.end!==null){
-      const plannedStart=new Date(key+"T"+String(entry.planned_start).slice(0,5)+":00").getTime();
-      const plannedEnd=new Date(key+"T"+String(entry.planned_end).slice(0,5)+":00").getTime();
-      if(summary.start>plannedStart+5*60000||summary.end<plannedEnd-5*60000)state="fact-warning";
-    }else if(entry&&["day_off","vacation","sick_leave"].includes(entry.status))state="fact-warning";
-    return '<small class="schedule-fact-line '+state+'">Факт · '+escapeHtml(actualSummaryText(summary))+'</small>';
+    return '<small class="schedule-fact-line fact-ok">Факт · '+escapeHtml(actualSummaryText(summary))+'</small>';
   };
   if(!entries.length&&!actual.length){namesNode.innerHTML=addButton+'<div class="empty-state">На эту дату нет записей графика и NFC-отметок.</div>';bindScheduleEntryButtons();return;}
   const order={work:0,extra_work:1,free_visit:2,day_off:3,vacation:4,sick_leave:5};
