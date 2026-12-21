@@ -1,11 +1,15 @@
 {
-  "name": "СКУД ПФЦ",
+  "name": "СКУД ПФЦ — Учёт рабочего времени",
   "short_name": "СКУД ПФЦ",
+  "description": "Учёт рабочего времени сотрудников ПФЦ",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f7f8fa",
   "theme_color": "#f7f8fa",
-  "lang": "ru"
+  "lang": "ru",
+  "icons": [
+    {"src": "./icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
 }
