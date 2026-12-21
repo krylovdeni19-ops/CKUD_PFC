@@ -12,6 +12,8 @@ let currentUser = null;
 let currentProfile = null;
 let refreshTimer = null;
 let attendanceBusy = false;
+let pullStartY = 0;
+let pullAllowed = false;
 
 function toast(message) {
   const node = $("toast");
@@ -128,6 +130,7 @@ async function refreshManager() {
     </article>`;
   }).join("") : '<div class="empty-state">Сотрудников пока нет.<br>Добавьте первого сотрудника во вкладке «Сотрудники».</div>';
   $("updatedAt").textContent = "Обновлено в " + formatTime(new Date());
+  setLastUpdated();
   $("staffTotal").textContent = profiles.length + " " + plural(profiles.length,["сотрудник","сотрудника","сотрудников"]);
   $("staffAdminList").innerHTML = profiles.length ? profiles.map(profile => `
     <div class="admin-staff-row">
@@ -267,6 +270,7 @@ async function refreshEmployee() {
   });
 
   $("employeeName").textContent = currentProfile.full_name;
+  setLastUpdated();
   $("employeeDate").textContent = formatLongDate();
   $("employeeStatus").textContent = open ? "Вы на смене" : departure ? "Смена завершена" : "Не на смене";
   $("employeeStatusDot").style.background = open ? "#23845b" : "#89929d";
@@ -304,8 +308,11 @@ async function recordAttendance(eventType) {
     const {data,error} = await db.rpc("record_attendance",{p_event_type:eventType});
     if (error) throw error;
     const message = eventType === "check_in" ? "Приход записан" : "Уход записан";
-    $("nfcResult").textContent = message + " · " + formatTime(data?.occurred_at || new Date());
+    $("nfcResult").textContent = "✓ " + message + " · " + formatTime(data?.occurred_at || new Date());
     $("nfcResult").hidden = false;
+    $("nfcResult").classList.remove("success-pop");
+    void $("nfcResult").offsetWidth;
+    $("nfcResult").classList.add("success-pop");
     toast(message);
     await refreshEmployee();
   } catch (error) {
@@ -325,6 +332,40 @@ async function handleNfcAction() {
     await recordAttendance(action === "check-in" ? "check_in" : "check_out");
   }
   history.replaceState({}, "", location.pathname);
+}
+function setLastUpdated() {
+  const node = $("lastUpdated");
+  if (node) node.textContent = "Обновлено в " + formatTime(new Date());
+}
+async function refreshCurrentView(showMessage = false) {
+  const indicator = $("pullIndicator");
+  if (indicator) { indicator.classList.add("refreshing"); indicator.textContent = "Обновляем…"; }
+  try {
+    if (currentProfile?.role === "manager") await refreshManager();
+    else if (currentProfile?.role === "employee") await refreshEmployee();
+    setLastUpdated();
+    if (showMessage) toast("Данные обновлены.");
+  } catch (error) {
+    toast(error.message || "Не удалось обновить данные.");
+  } finally {
+    if (indicator) {
+      indicator.classList.remove("refreshing");
+      indicator.textContent = "Потяните вниз, чтобы обновить";
+    }
+  }
+}
+function setupPullToRefresh() {
+  const indicator = $("pullIndicator");
+  document.addEventListener("touchstart", event => {
+    pullAllowed = window.scrollY <= 2 && !document.querySelector(".modal-backdrop:not([hidden])");
+    pullStartY = pullAllowed ? event.touches[0].clientY : 0;
+  }, {passive:true});
+  document.addEventListener("touchend", event => {
+    if (!pullAllowed || !pullStartY) return;
+    const distance = event.changedTouches[0].clientY - pullStartY;
+    pullAllowed = false; pullStartY = 0;
+    if (distance > 85) refreshCurrentView(true);
+  }, {passive:true});
 }
 function startAutoRefresh() {
   clearInterval(refreshTimer);
@@ -437,6 +478,7 @@ $("historyModal").addEventListener("click",event => { if (event.target === $("hi
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => refreshManager().then(() => toast("Данные обновлены.")).catch(error => toast(error.message)));
 document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => setSection(button.dataset.section)));
+setupPullToRefresh();
 (async function init() {
   $("todayDate").textContent = formatLongDate();
   try {
