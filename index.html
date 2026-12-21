@@ -10,7 +10,7 @@
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261221-calendar1">
+  <link rel="stylesheet" href="./styles.css?v=20261221-calendar2">
 </head>
 <body>
   <div id="pullIndicator" class="pull-indicator" aria-live="polite">Потяните вниз, чтобы обновить</div>
@@ -251,8 +251,23 @@
       <div id="historyContent"><div class="loading-state">Загружаем…</div></div>
     </div>
   </div>
+  <div id="scheduleEntryModal" class="modal-backdrop" hidden>
+    <form id="scheduleEntryForm" class="panel edit-modal schedule-entry-modal">
+      <div class="modal-heading"><div><div class="eyebrow">КАЛЕНДАРЬ ГРАФИКА</div><h2 id="scheduleEntryTitle">Добавить запись графика</h2></div><button id="closeScheduleEntryBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+      <input id="scheduleEntryId" type="hidden">
+      <label for="scheduleEntryDate">Дата</label><input id="scheduleEntryDate" type="date" required>
+      <label for="scheduleEntryEmployee">Сотрудник</label><select id="scheduleEntryEmployee" class="schedule-select" required><option value="">Выберите сотрудника</option></select>
+      <label for="scheduleEntryStatus">Тип записи</label><select id="scheduleEntryStatus" class="schedule-select">
+        <option value="work">Рабочая смена</option><option value="extra_work">Дополнительная смена</option><option value="day_off">Выходной</option><option value="vacation">Отпуск</option><option value="sick_leave">Больничный</option><option value="free_visit">Свободное посещение</option>
+      </select>
+      <div id="scheduleEntryTimeFields"><div class="schedule-two-col"><div><label for="scheduleEntryStart">Начало</label><input id="scheduleEntryStart" type="time"></div><div><label for="scheduleEntryEnd">Окончание</label><input id="scheduleEntryEnd" type="time"></div></div>
+      <label for="scheduleEntryBreak">Перерыв, минут</label><input id="scheduleEntryBreak" type="number" min="0" max="600" value="60"></div>
+      <label for="scheduleEntryNote">Комментарий</label><textarea id="scheduleEntryNote" rows="2" maxlength="300" placeholder="Необязательно"></textarea>
+      <div class="modal-actions schedule-entry-actions"><button id="scheduleEntryDeleteBtn" class="danger-button" type="button" hidden>Удалить</button><button id="cancelScheduleEntryBtn" class="secondary-button" type="button">Отмена</button><button id="scheduleEntrySaveBtn" class="primary-button" type="submit">Сохранить</button></div>
+    </form>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-calendar1"></script>
+  <script src="./app.js?v=20261221-calendar2"></script>
 </body>
 </html>
