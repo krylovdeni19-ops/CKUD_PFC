@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="СКУД ПФЦ">
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css?v=20261221-edit1">
+  <link rel="stylesheet" href="./styles.css?v=20261221-status1">
 </head>
 <body>
   <main class="app-shell">
@@ -62,6 +62,12 @@
         <div class="section-heading">
           <div><h2>Отметки за день</h2><p id="todayCount">0 сотрудников</p></div>
           <span class="date-chip" id="todayShortDate"></span>
+        </div>
+        <div class="status-legend" aria-label="Обозначения статусов">
+          <span><i class="legend-dot green"></i>На работе</span>
+          <span><i class="legend-dot gray"></i>Смена закрыта</span>
+          <span><i class="legend-dot red"></i>Нет отметок</span>
+          <span><i class="legend-dot orange"></i>Проверить</span>
         </div>
         <div id="staffTodayList" class="staff-list">
           <div class="loading-state">Загружаем данные…</div>
@@ -134,6 +140,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-edit1"></script>
+  <script src="./app.js?v=20261221-status1"></script>
 </body>
 </html>
