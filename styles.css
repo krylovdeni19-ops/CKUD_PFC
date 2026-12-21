@@ -115,3 +115,5 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
 .history-event i.out{background:#89929d}
 .history-event b{font-size:13px;color:var(--ink);font-variant-numeric:tabular-nums}
 @media(max-width:370px){.daily-counters{gap:5px}.counter{padding:10px 4px}.counter span{font-size:9px}.counter b{font-size:20px}}
+
+.staff-shift-duration{margin-top:11px;padding-top:10px;border-top:1px solid #edf0f2;font-size:12px;color:#68756e}.staff-shift-duration b{color:#23845b;font-size:13px;font-variant-numeric:tabular-nums}.employee-shift-duration{margin:7px 0 0;color:#23845b;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
