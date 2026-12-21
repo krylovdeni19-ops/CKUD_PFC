@@ -10,7 +10,7 @@
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261221-employee-menu2">
+  <link rel="stylesheet" href="./styles.css?v=20261221-monthly-timesheet1">
 </head>
 <body>
   <div id="pullIndicator" class="pull-indicator" aria-live="polite">Потяните вниз, чтобы обновить</div>
@@ -64,6 +64,7 @@
 
       <div class="section-tabs" role="tablist" aria-label="Разделы">
         <button class="section-tab active" data-section="todaySection" type="button">Сегодня</button>
+        <button class="section-tab" data-section="timesheetSection" type="button">Табель</button>
         <button class="section-tab" data-section="staffSection" type="button">Сотрудники</button>
       </div>
 
@@ -84,6 +85,21 @@
         <div class="updated-at" id="updatedAt"></div>
       </section>
 
+
+      <section id="timesheetSection" class="manager-section" hidden>
+        <div class="section-heading timesheet-heading">
+          <div><h2>Табель за месяц</h2><p id="timesheetSubtitle">Фактическое рабочее время и начисления</p></div>
+          <input id="timesheetMonth" class="month-picker" type="month" aria-label="Выбрать месяц">
+        </div>
+        <div class="timesheet-totals">
+          <div><span>Отработано</span><b id="timesheetTotalHours">0 ч</b></div>
+          <div><span>Смен</span><b id="timesheetTotalShifts">0</b></div>
+          <div><span>К начислению</span><b id="timesheetTotalPay">0 ₽</b></div>
+        </div>
+        <div class="timesheet-note">Расчёт предварительный: часы считаются по парам «приход–уход», сумма — по текущей часовой ставке сотрудника. Дни отсутствия будут отмечаться отдельно после привязки табеля к графику смен.</div>
+        <div id="timesheetList" class="timesheet-list"><div class="loading-state">Выберите месяц…</div></div>
+        <div id="timesheetUpdated" class="updated-at"></div>
+      </section>
       <section id="staffSection" class="manager-section" hidden>
         <div class="section-heading">
           <div><h2>Сотрудники</h2><p>Добавление и управление доступом</p></div>
@@ -165,6 +181,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-employee-menu2"></script>
+  <script src="./app.js?v=20261221-monthly-timesheet1"></script>
 </body>
 </html>
