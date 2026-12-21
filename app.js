@@ -84,18 +84,22 @@ async function refreshManager() {
   });
   const rows = active.map(profile => {
     const list = byEmployee.get(profile.id) || [];
-    let open = false, firstArrival = null, lastArrival = null, lastDeparture = null;
+    let open = false, firstArrival = null, lastArrival = null, lastDeparture = null, anomaly = false;
     list.forEach(event => {
       if (event.event_type === "check_in") {
+        if (open) anomaly = true;
         open = true;
         lastArrival = event;
         if (!firstArrival) firstArrival = event;
-      } else if (event.event_type === "check_out" && open) {
-        open = false;
-        lastDeparture = event;
+      } else if (event.event_type === "check_out") {
+        if (!open) anomaly = true;
+        else {
+          open = false;
+          lastDeparture = event;
+        }
       }
     });
-    const status = open ? "working" : (list.length ? "finished" : "missing");
+    const status = anomaly ? "anomaly" : open ? "working" : (list.length ? "finished" : "missing");
     return {profile,open,firstArrival,lastArrival,lastDeparture,status};
   });
   const working = rows.filter(row => row.open).length;
@@ -105,10 +109,10 @@ async function refreshManager() {
   $("todayCount").textContent = rows.length + " " + plural(rows.length,["сотрудник","сотрудника","сотрудников"]);
   $("summarySubtext").textContent = "На сегодня добавлено " + rows.length + " сотрудников";
   $("staffTodayList").innerHTML = rows.length ? rows.map(row => {
-    const statusText = row.open ? "На работе" : row.status === "finished" ? "Ушёл" : "Нет отметок";
+    const statusText = row.status === "anomaly" ? "Проверить отметки" : row.open ? "На работе · смена открыта" : row.status === "finished" ? "Смена закрыта" : "Нет отметок";
     const arrival = row.lastArrival ? formatTime(row.lastArrival.occurred_at) : "—:—";
     const departure = row.open ? "—:—" : row.lastDeparture ? formatTime(row.lastDeparture.occurred_at) : "—:—";
-    return `<article class="staff-card">
+    return `<article class="staff-card ${row.status}">
       <div class="staff-card-top"><div class="staff-name">${escapeHtml(row.profile.full_name)}</div><span class="staff-status ${row.status}">${statusText}</span></div>
       <div class="staff-times">
         <div class="staff-time"><span>Приход</span><b class="${row.lastArrival ? "" : "empty-time"}">${arrival}</b></div>
