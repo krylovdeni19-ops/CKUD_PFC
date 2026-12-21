@@ -3,255 +3,120 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f8fa">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="СКУД ПФЦ">
-  <meta name="theme-color" content="#172033">
-  <title>Учёт времени — склад</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261220-gantt2">
+  <title>СКУД ПФЦ</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css?v=20261221-clean1">
 </head>
 <body>
-<div class="app">
-  <header class="topbar">
-    <div class="brand"><div class="brand-mark">В</div><div><b>Рабочее время</b><small>Склад · ПФЦ</small></div></div>
-    <button class="avatar" id="profileBtn" aria-label="Профиль">А</button>
-  </header>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="СКУД ПФЦ">
+        <span class="brand-icon">П</span>
+        <span><b>СКУД ПФЦ</b><small>Учёт рабочего времени</small></span>
+      </a>
+      <button id="logoutBtn" class="icon-button" type="button" hidden aria-label="Выйти">↗</button>
+    </header>
 
-  <main>
     <section id="loginView" class="login-view">
-      <div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ СОТРУДНИКА</div>
-      <h1>Вход в систему</h1>
-      <p class="muted">Войдите под своей учётной записью, чтобы отмечать начало и окончание смены.</p>
-      <label>Почта руководителя или логин сотрудника<input id="loginIdentifier" type="text" placeholder="Логин или name@example.com" autocomplete="username"></label>
-      <label>Пароль<input id="password" type="password" placeholder="Пароль" autocomplete="current-password"></label>
-      <button class="primary full" id="loginBtn">Войти</button>
-      <p class="hint" id="loginHint">ПРОВЕРКА ОБНОВЛЕНИЯ: версия 21. Если вы видите этот текст, GitHub Pages отдал новую страницу.</p>
-    </section>
-
-    <section id="employeeView" hidden>
-      <div class="hello-row"><div><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1 id="employeeName">Алексей</h1></div><span class="status" id="statusPill">Не на смене</span></div>
-      <div class="hero-card">
-        <div class="muted-light">ТЕКУЩИЙ СТАТУС</div>
-        <div class="hero-status" id="heroStatus">Не на работе</div>
-        <div class="hero-time" id="heroTime">—</div>
-        <div class="muted-light" id="heroCaption">Отметьтесь у входа, чтобы начать смену</div>
+      <div class="login-intro">
+        <div class="eyebrow">РАБОЧЕЕ ВРЕМЯ</div>
+        <h1>Вход в систему</h1>
+        <p>Руководитель — по электронной почте.<br>Сотрудник — по своему логину.</p>
       </div>
-      <div class="two-cards">
-        <div class="metric"><span>Приход</span><b id="arrivalTime">—:—</b><small>Сегодня</small></div>
-        <div class="metric"><span>Уход</span><b id="departureTime">—:—</b><small>Сегодня</small></div>
-      </div>
-      <div class="employee-personal-grid">
-        <section class="employee-personal-card"><div class="section-title">Следующая смена</div><div id="employeeNextShift" class="employee-next-shift"><span class="empty">Загрузка…</span></div></section>
-        <section class="employee-personal-card"><div class="section-title">Мой график · 7 дней</div><div id="employeeWeekSchedule" class="employee-week-list"></div></section>
-        <section class="employee-personal-card employee-month-card"><div class="section-title">Мой месяц</div><div class="employee-month-stats"><div><small>Отработано</small><b id="employeeMonthHours">—</b></div><div><small>Опоздания</small><b id="employeeLateCount">0</b></div><div><small>Ранние уходы</small><b id="employeeEarlyCount">0</b></div></div></section>
-        <section class="employee-personal-card"><div class="section-title">История отклонений</div><div id="employeeDeviationHistory" class="employee-week-list"></div></section>
-      </div>
-      <div class="section-title">Мои отметки за месяц</div>
-      <div class="list-card" id="historyList"><div class="empty">Пока нет отметок</div></div>
-      <div class="notice">Для отметки приложите телефон к NFC-метке «ПРИХОД» или «УХОД». Метка откроет нужную страницу автоматически.</div>
-      <button class="text-button" id="logoutBtn">Выйти из аккаунта</button>
+      <form id="loginForm" class="panel login-panel">
+        <label for="loginIdentifier">Почта или логин</label>
+        <input id="loginIdentifier" name="username" type="text" autocomplete="username" placeholder="name@example.com" required>
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Введите пароль" required>
+        <button id="loginBtn" class="primary-button" type="submit">Войти</button>
+        <div id="loginHint" class="form-hint" aria-live="polite"></div>
+      </form>
     </section>
 
     <section id="managerView" hidden>
-      <div class="manager-heading">
-        <div class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</div>
-        <h1 id="managerPageTitle">Сегодня</h1>
-        <div class="date-line" id="todayLabel"></div>
-        <a class="sheet-link" href="https://docs.google.com/spreadsheets/d/10QcVquPQytbFOu8S9GOqSogOjbXZIsUWtUckOnkHomc/edit" target="_blank" rel="noopener noreferrer">Открыть Google Таблицу ↗</a>
+      <div class="page-heading">
+        <div>
+          <div class="eyebrow">ПАНЕЛЬ РУКОВОДИТЕЛЯ</div>
+          <h1 id="todayDate">Сегодня</h1>
+          <p id="managerGreeting">Контроль отметок сотрудников</p>
+        </div>
+        <button id="refreshBtn" class="refresh-button" type="button" aria-label="Обновить">↻</button>
       </div>
 
-      <div id="managerToday" class="manager-page" data-manager-page="today">
-        <div class="today-overview"><div class="today-overview-head"><div><div class="today-kicker">ОПЕРАТИВНАЯ СВОДКА</div><h2>Смена сегодня</h2><p>Состояние сотрудников по рабочему графику</p></div><div class="today-live"><i></i> Сейчас</div></div>
-          <div class="today-stats"><div class="today-stat primary-stat"><span>На работе</span><b id="workingCount">0</b><small>открытые смены</small></div><div class="today-stat"><span>По графику</span><b id="scheduledCount">0</b><small>запланировано</small></div><div class="today-stat"><span>Ожидаются</span><b id="expectedCount">0</b><small>время выхода ещё не наступило</small></div><div class="today-stat"><span>Завершили</span><b id="finishedCount">0</b><small>смены закрыты</small></div></div>
-          <div class="today-attention" id="todayAttention"><span class="today-attention-dot calm"></span><span><b>Загрузка сводки…</b><small>Проверяем отметки и график</small></span></div></div>
-        <div class="today-list-heading"><div><h2>Команда</h2><p>Статус, план и фактические отметки</p></div><span id="offCount" class="today-off-count">0 выходных</span></div>
-        <div class="today-filter-bar" role="group" aria-label="Фильтр сотрудников">
-          <button type="button" class="active" data-today-filter="all">Все</button>
-          <button type="button" data-today-filter="on">На работе</button>
-          <button type="button" data-today-filter="missing">Внимание</button>
-          <button type="button" data-today-filter="expected">Ожидаются</button>
-          <button type="button" data-today-filter="done">Завершили</button>
-          <button type="button" data-today-filter="off">Выходные</button>
-        </div><div class="list-card today-staff-list" id="staffList"></div>
+      <div class="summary-card">
+        <div class="summary-label">СЕЙЧАС НА РАБОТЕ</div>
+        <div class="summary-number"><strong id="workingCount">0</strong><span>человек</span></div>
+        <div class="summary-foot"><span class="live-dot"></span><span id="summarySubtext">Данные за сегодня</span></div>
       </div>
 
-      <div id="managerTimesheet" class="manager-page" data-manager-page="timesheet" hidden>
-        <div class="section-title">Период отчёта</div>
-        <div class="report-filters">
-          <label>С даты<input type="date" id="reportFrom"></label>
-          <label>По дату<input type="date" id="reportTo"></label>
-        </div>
-        <div class="report-card">
-          <div><b>Рабочее время</b><small id="reportSummary">Выберите период</small></div>
-          <div class="export-actions"><button class="secondary" id="exportBtn">CSV</button><button class="primary" id="exportXlsxBtn">Excel</button></div>
-        </div>
-        <div class="section-title">Сводка по сотрудникам</div>
-        <div class="list-card report-list" id="reportList"><div class="empty">Выберите период для отчёта</div></div>
-        <div class="section-title">Детализация по дням</div>
-        <div class="list-card timesheet-card">
-          <div class="timesheet-table-wrap" id="timesheetTable"><div class="empty">Выберите период</div></div>
-        </div>
+      <div class="section-tabs" role="tablist" aria-label="Разделы">
+        <button class="section-tab active" data-section="todaySection" type="button">Сегодня</button>
+        <button class="section-tab" data-section="staffSection" type="button">Сотрудники</button>
       </div>
 
-      <div id="managerSchedule" class="manager-page" data-manager-page="schedule" hidden>
-        <div class="schedule-overview"><div class="schedule-overview-kicker">ПЛАНИРОВАНИЕ КОМАНДЫ</div><h2>График работы</h2><p>Все смены сотрудников в одном календаре. Нажмите на смену, чтобы изменить её.</p><div class="schedule-insights" id="scheduleInsights"><div class="schedule-insight"><span>Смен в периоде</span><b>—</b></div><div class="schedule-insight"><span>Сотрудников</span><b>—</b></div><div class="schedule-insight"><span>Вручную</span><b>—</b></div></div></div>
-        <div class="section-title schedule-section-title">Календарь сотрудников</div>
-        <div class="calendar-toolbar"><div class="calendar-range"><button type="button" class="secondary active" data-calendar-days="7">7 дней</button><button type="button" class="secondary" data-calendar-days="14">14 дней</button><button type="button" class="secondary" data-calendar-days="30">Месяц</button></div><button type="button" class="secondary" id="calendarPrev">‹</button><button type="button" class="secondary" id="calendarToday">Сегодня</button><button type="button" class="secondary" id="calendarNext">›</button></div>
-        <div class="calendar-summary" id="calendarSummary"></div>
-        <div class="schedule-view-switch" role="group" aria-label="Режим просмотра графика"><button type="button" class="active" data-schedule-view="calendar">▦ Календарь</button><button type="button" data-schedule-view="coverage">▤ Покрытие смен</button></div>
-        <div id="scheduleCalendar" class="schedule-calendar"><div class="empty">Загрузка графика…</div></div>
-        <div id="scheduleCoverage" class="schedule-coverage" hidden></div>
-        <div class="section-title">Шаблон графика сотрудника</div>
-        <div class="list-card schedule-card">
-          <label>Сотрудник<select id="scheduleEmployee"></select></label>
-          <label>Режим работы<select id="scheduleType"><option value="5_2">5/2 — выбранные дни недели</option><option value="2_2">2/2 — цикл</option><option value="3_3">3/3 — цикл</option><option value="flexible">Гибкий — смены вручную</option></select></label>
-          <div id="scheduleWeekdays" class="schedule-weekdays">
-            <div class="hint">Рабочие дни недели</div>
-            <div class="weekday-picks">
-              <label><input type="checkbox" value="1" checked> Пн</label><label><input type="checkbox" value="2" checked> Вт</label><label><input type="checkbox" value="3" checked> Ср</label><label><input type="checkbox" value="4" checked> Чт</label><label><input type="checkbox" value="5" checked> Пт</label><label><input type="checkbox" value="6"> Сб</label><label><input type="checkbox" value="0"> Вс</label>
+      <section id="todaySection" class="manager-section">
+        <div class="section-heading">
+          <div><h2>Отметки за день</h2><p id="todayCount">0 сотрудников</p></div>
+          <span class="date-chip" id="todayShortDate"></span>
+        </div>
+        <div id="staffTodayList" class="staff-list">
+          <div class="loading-state">Загружаем данные…</div>
+        </div>
+        <div class="updated-at" id="updatedAt"></div>
+      </section>
+
+      <section id="staffSection" class="manager-section" hidden>
+        <div class="section-heading">
+          <div><h2>Сотрудники</h2><p>Добавление и управление доступом</p></div>
+        </div>
+        <form id="createEmployeeForm" class="panel create-form">
+          <h3>Новый сотрудник</h3>
+          <label for="newEmployeeName">ФИО</label>
+          <input id="newEmployeeName" type="text" autocomplete="name" placeholder="Имя и фамилия" required>
+          <div class="form-grid">
+            <div>
+              <label for="newEmployeeUsername">Логин</label>
+              <input id="newEmployeeUsername" type="text" autocapitalize="none" autocomplete="off" placeholder="ivanov" required>
+            </div>
+            <div>
+              <label for="newEmployeePassword">Пароль</label>
+              <input id="newEmployeePassword" type="password" autocomplete="new-password" placeholder="От 8 символов" required>
             </div>
           </div>
-          <div id="scheduleCycle" class="schedule-form-grid" hidden><label>Первый рабочий день<input type="date" id="cycleAnchor"></label></div>
-          <div id="scheduleTimes" class="schedule-form-grid">
-            <label>Начало смены<input type="time" id="patternStart" value="09:00"></label><label>Окончание смены<input type="time" id="patternEnd" value="21:00"></label><label>Перерыв, минут<input type="number" id="patternBreak" min="0" max="600" step="5" value="60"></label>
-          </div>
-          <div class="schedule-form-grid"><label>Действует с<input type="date" id="patternFrom"></label><label>Действует по<input type="date" id="patternTo"></label></div>
-          <button class="primary full" id="savePatternBtn">Сохранить шаблон</button>
-          <p class="hint">Шаблон задаёт повторяющиеся правила. Исключения и дополнительные смены будут добавляться отдельно.</p>
-        </div>
-        <div class="section-title">Построить график</div>
-        <div class="list-card schedule-card">
-          <div class="schedule-form-grid"><label>С даты<input type="date" id="generateFrom"></label><label>По дату<input type="date" id="generateTo"></label></div>
-          <button class="primary full" id="generateScheduleBtn">Сформировать смены</button>
-          <p class="hint">Пересчитываются только автоматически созданные смены выбранного сотрудника. Ручные смены сохраняются.</p>
-        </div>
-        <div class="section-title">Смены вручную</div>
-        <div class="list-card schedule-card manual-shift-card" id="manualShiftFormAnchor">
-          <input type="hidden" id="manualShiftId">
-          <div class="manual-shift-heading"><b id="manualShiftHeading">Добавить смену</b><button type="button" class="text-button" id="cancelShiftEdit" hidden>Отмена</button></div>
-          <label>Сотрудник<select id="manualShiftEmployee"></select></label>
-          <div class="schedule-form-grid"><label>Дата смены<input type="date" id="manualShiftDate"></label><label>Перерыв, минут<input type="number" id="manualShiftBreak" min="0" max="600" step="5" value="60"></label></div>
-          <div class="schedule-form-grid"><label>Начало<input type="time" id="manualShiftStart" value="09:00"></label><label>Окончание<input type="time" id="manualShiftEnd" value="21:00"></label></div>
-          <label>Комментарий<input type="text" id="manualShiftNote" maxlength="160" placeholder="Например: подработка, замена"></label>
-          <div class="manual-shift-actions"><button class="primary" id="saveManualShift">Добавить смену</button><button class="secondary danger-button" id="deleteManualShift" hidden>Удалить</button></div>
-          <p class="hint">Можно назначать несколько смен одному сотруднику в один день. Ручная смена не меняет его основной шаблон.</p>
-        </div>
-        <div class="section-title">Согласованные отсутствия</div>
-        <div class="list-card schedule-card absence-card">
-          <label>Сотрудник<select id="dayStatusEmployee"></select></label>
-          <div class="schedule-form-grid"><label>Тип<select id="dayStatusType"><option value="time_off">Отгул</option><option value="sick_leave">Больничный</option></select></label><label>Комментарий (необязательно)<input type="text" id="dayStatusComment" maxlength="240" placeholder="Например: согласовано"></label></div>
-          <div class="schedule-form-grid"><label>С даты<input type="date" id="dayStatusFrom"></label><label>По дату<input type="date" id="dayStatusTo"></label></div>
-          <button class="primary full" id="saveDayStatusBtn">Назначить отсутствие</button><div class="hint">Комментарий необязателен. Руководитель и время внесения сохраняются автоматически.</div><div id="dayStatusList"></div>
-        </div>
-      </div>
+          <button id="createEmployeeBtn" class="primary-button" type="submit">Добавить сотрудника</button>
+          <p class="form-hint">Логин и пароль сотрудник использует для первого входа на своём телефоне. После входа авторизация сохраняется.</p>
+        </form>
+        <div class="section-heading staff-heading"><div><h2>Список</h2><p id="staffTotal">0 сотрудников</p></div></div>
+        <div id="staffAdminList" class="staff-list"><div class="loading-state">Загружаем…</div></div>
+      </section>
+    </section>
 
-      <div id="managerCorrections" class="manager-page" data-manager-page="corrections" hidden>
-        <div class="corrections-overview">
-          <div class="corrections-kicker">КОНТРОЛЬ И ПРОВЕРКА</div>
-          <h2>Правки отметок</h2>
-          <p>Исправляйте пропущенные или неверные отметки сотрудников. Все действия фиксируются в журнале.</p>
-          <div class="corrections-security"><span>🔒</span><div><b>Доступ руководителя</b><small>У каждой правки сохраняются причина, автор и время изменения.</small></div></div>
-        </div>
-        <div class="section-title corrections-section-title">Выбор сотрудника и даты</div>
-        <div class="list-card correction-card corrections-filter-card">
-          <label>Сотрудник<select id="correctionEmployee"></select></label>
-          <label>Дата<input type="date" id="correctionDate"></label>
-        </div>
-        <div class="section-title corrections-section-title">Отметки за выбранный день</div>
-        <div class="list-card corrections-events-card" id="correctionEvents"><div class="empty">Выберите сотрудника</div></div>
-        <input type="hidden" id="correctionEventId">
-        <div class="section-title corrections-section-title">Добавить или исправить отметку</div>
-        <div class="list-card correction-card corrections-edit-card">
-          <label>Тип отметки<select id="correctionType"><option value="check_in">Приход</option><option value="check_out">Уход</option></select></label>
-          <label>Фактические дата и время<input type="datetime-local" id="correctionTime"></label>
-          <label>Причина корректировки<textarea id="correctionReason" rows="3" placeholder="Например: сотрудник забыл приложить телефон при приходе"></textarea></label>
-          <button class="primary full" id="correctionSaveBtn">Добавить отметку</button>
-          <button class="text-button" id="correctionCancelBtn" hidden>Отменить редактирование</button>
-          <p class="hint">Укажите реальное время события и понятную причину. После сохранения запись попадёт в аудит.</p>
-        </div>
-        <div class="section-title corrections-section-title">Журнал аудита</div>
-        <div class="list-card corrections-audit-card" id="correctionAudit"><div class="empty">Загрузка истории…</div></div>
+    <section id="employeeView" hidden>
+      <div class="page-heading">
+        <div><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1 id="employeeName">Сотрудник</h1><p id="employeeDate"></p></div>
       </div>
-
-      <div id="managerEmployees" class="manager-page" data-manager-page="employees" hidden>
-        <div class="employees-overview">
-          <div class="employees-overview-kicker">УПРАВЛЕНИЕ КОМАНДОЙ</div>
-          <h2>Сотрудники</h2>
-          <p>Добавление сотрудников, доступ к системе и управление активностью.</p>
-          <div class="employees-stats" id="employeeStats">
-            <div class="employees-stat"><span>Всего</span><b>—</b></div>
-            <div class="employees-stat"><span>Активны</span><b>—</b></div>
-            <div class="employees-stat"><span>С доступом</span><b>—</b></div>
-          </div>
-        </div>
-        <div class="section-title employees-section-title">Новый сотрудник</div>
-        <div class="list-card employee-admin employee-create-card">
-          <label>ФИО сотрудника<input id="newEmployeeName" type="text" placeholder="Иванов Иван"></label>
-          <label>Логин для входа<input id="newEmployeeUsername" type="text" placeholder="Например, ivanov" autocomplete="off" autocapitalize="none"></label>
-          <label>Временный пароль<input id="newEmployeePassword" type="password" placeholder="Минимум 8 символов" autocomplete="new-password"></label>
-          <button class="primary full" id="createEmployeeBtn">＋ Добавить сотрудника</button>
-          <p class="hint">После добавления передайте сотруднику логин и временный пароль. Электронная почта не нужна.</p>
-        </div>
-        <div class="section-title employees-section-title">Команда</div>
-        <div class="list-card employee-admin-list" id="employeeAdminList"><div class="empty">Загрузка сотрудников…</div></div>
+      <div class="employee-status-card">
+        <span class="status-indicator" id="employeeStatusDot"></span>
+        <div><div class="summary-label">ТЕКУЩИЙ СТАТУС</div><strong id="employeeStatus">Не на работе</strong></div>
       </div>
-      <div id="managerPayroll" class="manager-page" data-manager-page="payroll" hidden>
-        <div class="payroll-overview">
-          <div class="payroll-kicker">РАСЧЁТЫ И НАЧИСЛЕНИЯ</div>
-          <h2>Зарплата</h2>
-          <p>Настройте индивидуальные условия оплаты и рассчитайте начисления по фактическому времени.</p>
-          <div class="payroll-principles">
-            <span>₽ Почасовая ставка</span><span>◷ Фактические часы</span><span>＋ Переработка отдельно</span>
-          </div>
+      <div class="panel employee-day-card">
+        <h2>Сегодня</h2>
+        <div class="time-pair">
+          <div><span>Приход</span><strong id="arrivalTime">—:—</strong></div>
+          <div><span>Уход</span><strong id="departureTime">—:—</strong></div>
         </div>
-        <div class="section-title payroll-section-title">Условия оплаты</div>
-        <div class="list-card schedule-card payroll-settings-card">
-          <label>Сотрудник<select id="payEmployee"></select></label>
-          <label>Часовая ставка, ₽<input id="payHourlyRate" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Например, 250"></label>
-          <label class="pay-checkbox"><input id="payLunchPaid" type="checkbox"> Обед оплачивается</label>
-          <label>Действует с<input id="payEffectiveFrom" type="date"></label>
-          <button class="primary full" id="savePayTermsBtn">Сохранить условия оплаты</button>
-          <p class="hint">При изменении ставки укажите дату начала действия. История предыдущих условий сохранится.</p>
-        </div>
-        <div class="section-title payroll-section-title">История ставок</div>
-        <div class="list-card payroll-history-card" id="payTermsHistory"><div class="empty">Выберите сотрудника</div></div>
-        <div class="section-title payroll-section-title">Период расчёта</div>
-        <div class="list-card schedule-card payroll-calc-card">
-          <div class="report-filters"><label>С даты<input type="date" id="payrollFrom"></label><label>По дату<input type="date" id="payrollTo"></label></div>
-          <button class="primary full" id="payrollCalculateBtn">₽ Рассчитать зарплату</button>
-          <div class="payroll-rules">
-            <b>Как рассчитывается</b>
-            <ul><li>Оплата по фактическому времени и ставке сотрудника.</li><li>Опоздание и ранний уход уменьшают оплачиваемые часы.</li><li>Переработка учитывается отдельно и пока оплачивается по обычной ставке.</li><li>Неоплачиваемый обед вычитается; отгулы и больничные не оплачиваются.</li></ul>
-            <small>Если смена ещё открыта, расчёт по ней предварительный.</small>
-          </div>
-        </div>
-        <div class="section-title payroll-section-title">Итог по сотрудникам</div>
-        <div class="list-card payroll-summary-card" id="payrollSummary"><div class="empty">Выберите период и нажмите «Рассчитать зарплату»</div></div>
-        <div class="section-title payroll-section-title">Детализация по дням</div>
-        <div class="list-card payroll-details-card" id="payrollDetails"><div class="empty">Расчёт ещё не выполнен</div></div>
+        <p id="employeeMessage" class="form-hint">Отметьтесь у NFC-метки на входе.</p>
       </div>
-
-      <button class="text-button manager-logout" id="managerLogout">Выйти из режима руководителя</button>
+      <div id="nfcResult" class="nfc-result" hidden></div>
     </section>
   </main>
 
-  <nav class="manager-bottom-nav" id="managerBottomNav" hidden aria-label="Главная навигация">
-    <button class="manager-nav-item active" type="button" data-manager-page-link="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><small>Сегодня</small></button>
-    <button class="manager-nav-item" type="button" data-manager-page-link="timesheet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h3m3 0h2"/></svg><small>Табель</small></button>
-    <button class="manager-nav-item" type="button" data-manager-page-link="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 14h3m2 0h3m-8 3h3"/></svg><small>График</small></button>
-    <button class="manager-nav-item" type="button" data-manager-page-link="employees"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20zm14-13a3 3 0 0 1 0 6m2 2a4 4 0 0 1 3 3.8V20"/></svg><small>Сотрудники</small></button>
-    <button class="manager-nav-item" type="button" data-manager-page-link="corrections"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4zM14.8 5.7l3.5 3.5"/></svg><small>Правки</small></button>
-    <button class="manager-nav-item" type="button" data-manager-page-link="payroll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h2m4 0h4m-7 3h2"/></svg><small>Зарплата</small></button>
-  </nav>
-  <nav class="bottom-nav" id="bottomNav" hidden>
-    <button class="nav-item active" data-view="employeeView"><span>◉</span>Сотрудник</button>
-    <button class="nav-item" data-view="managerView"><span>▦</span>Руководитель</button>
-  </nav>
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-<script src="app.js?v=20261220-gantt2"></script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js?v=20261221-clean1"></script>
 </body>
 </html>
