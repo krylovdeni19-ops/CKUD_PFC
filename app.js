@@ -231,7 +231,7 @@ async function refreshEmployee() {
 
   $("employeeName").textContent = currentProfile.full_name;
   $("employeeDate").textContent = formatLongDate();
-  $("employeeStatus").textContent = open ? "Вы на смене" : "Смена завершена";
+  $("employeeStatus").textContent = open ? "Вы на смене" : departure ? "Смена завершена" : "Не на смене";
   $("employeeStatusDot").style.background = open ? "#23845b" : "#89929d";
   $("employeeStatusCard").classList.toggle("is-working",open);
   $("employeeStatusCard").classList.toggle("is-finished",!open);
