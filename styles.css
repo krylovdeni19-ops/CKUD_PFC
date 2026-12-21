@@ -282,3 +282,12 @@ button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 .schedule-status.vacation{background:#fff3e5;color:#a76513}
 .schedule-status.sick_leave{background:#fff0f0;color:#b43e3e}
 @media(max-width:390px){.schedule-day-cell{min-height:76px;padding:5px 3px}.schedule-day-count{font-size:7px}.schedule-day-chip{font-size:7px;padding:2px}.schedule-calendar-toolbar{grid-template-columns:36px 1fr 36px auto;gap:4px}.schedule-calendar-toolbar button{padding:0 7px;font-size:11px}}
+
+.schedule-add-button{width:100%;margin:0 0 10px}
+.schedule-edit-button{min-height:34px;padding:5px 9px;font-size:11px;flex:0 0 auto}
+.schedule-detail-row{flex-wrap:wrap}
+.schedule-detail-row>div{flex:1;min-width:130px}
+.schedule-entry-modal{max-height:88vh;overflow-y:auto}
+.schedule-entry-actions{display:flex;gap:7px;flex-wrap:wrap}
+.schedule-entry-actions button{flex:1;min-width:72px}
+.danger-button{border:1px solid #f0caca;background:#fff0f0;color:#b43e3e;border-radius:10px;padding:11px 12px;font-weight:700}
