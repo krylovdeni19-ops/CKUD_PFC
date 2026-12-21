@@ -298,3 +298,6 @@ button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 .timesheet-plan-difference.negative b{color:#c04444}
 .timesheet-plan-difference.neutral b{color:var(--text)}
 .timesheet-plan-difference small{color:var(--muted);margin-left:auto}
+
+.schedule-actual-time{display:block!important;margin-top:5px;color:#16834a!important;font-weight:600}
+.schedule-detail-row.actual-only{border:1px dashed var(--border-color,#d7dbe0);border-radius:12px;padding:10px}
