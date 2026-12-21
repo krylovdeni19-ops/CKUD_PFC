@@ -820,6 +820,10 @@ async function saveEmployeeSchedule(event) {
     if (result.error) throw result.error;
     $("scheduleModal").hidden = true;
     toast("График сотрудника сохранён.");
+    // Rebuild visible dates immediately using the newly saved setting.
+    if($("scheduleCalendarSection") && !$("scheduleCalendarSection").hidden){
+      await refreshScheduleCalendar();
+    }
   } catch (error) {
     $("scheduleHint").textContent = error.message || "Не удалось сохранить график.";
   } finally {
@@ -861,8 +865,10 @@ function calendarTitle(start,end) {
   return fmt.format(start)+" — "+fmt.format(last)+(start.getFullYear()===last.getFullYear()?" "+last.getFullYear():"");
 }
 function schedulePlanFactState(entry,summary,key){
+  // Любая фактическая работа имеет приоритет над планом.
   if(summary)return "fact";
-  if(!entry||!["work","extra_work","free_visit"].includes(entry.status))return "neutral";
+  // Свободное посещение не является запланированной сменой.
+  if(!entry||entry.status==="free_visit"||!["work","extra_work"].includes(entry.status))return "neutral";
   return key<localDateKey(new Date())?"warning":"plan";
 }
 function scheduleStatusLabel(entry) {
@@ -920,7 +926,7 @@ async function refreshScheduleCalendar() {
   const weekdays = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
   grid.innerHTML = weekdays.map(x=>'<div class="schedule-weekday">'+x+'</div>').join("") + days.map(day=>{
     const key=localDateKey(day), entries=byDay.get(key)||[];
-    const working=entries.filter(e=>["work","extra_work","free_visit"].includes(e.status));
+    const working=entries.filter(e=>["work","extra_work"].includes(e.status));
     const off=entries.filter(e=>e.status==="day_off").length;
     const isToday=key===localDateKey(new Date());
     const outside=day.getMonth()!==scheduleCalendarDate.getMonth() && scheduleCalendarMode==="month";
@@ -971,7 +977,9 @@ function summarizeActualShifts(shifts){const valid=(shifts||[]).filter(s=>s.arri
 function actualSummaryText(s){if(!s)return '';return (s.start?formatTime(new Date(s.start).toISOString()):'—:—')+'–'+(s.end?formatTime(new Date(s.end).toISOString()):'ещё')+' · '+formatDuration(s.totalMs);}
 function renderScheduleDayDetails(key) {
   selectedScheduleDate=key;
-  const entries=scheduleCalendarEntries.filter(e=>e.work_date===key);
+  // Generated free_visit rows are only a marker of a flexible schedule,
+  // not a planned shift. Show the employee only when there is actual attendance.
+  const entries=scheduleCalendarEntries.filter(e=>e.work_date===key && !(e.status==="free_visit"&&e.source==="generated"));
   const actual=window.__scheduleActualByDay?.get(key)||[];
   const namesNode=$("scheduleCalendarDetails");
   $("scheduleSelectedDate").textContent=formatLongDate(parseLocalDate(key));
