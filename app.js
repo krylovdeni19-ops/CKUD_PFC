@@ -665,6 +665,134 @@ async function saveEmployeeEdits(event) {
     button.textContent = "Сохранить";
   }
 }
+
+let scheduleEmployee = null;
+const scheduleTypeLabels = {
+  five_two:"5/2", rotation:"Сменный цикл", weekly_custom:"Индивидуальный по неделе",
+  individual:"Индивидуальный", free_norm:"Свободное посещение с нормой", free_unlimited:"Свободное посещение без нормы"
+};
+function scheduleLocalDate(date = new Date()) {
+  const d = new Date(date);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function scheduleTypeChanged() {
+  const type = $("schedulePatternType").value;
+  $("scheduleWeekFields").hidden = !["five_two","weekly_custom","individual"].includes(type);
+  $("scheduleRotationFields").hidden = type !== "rotation";
+  $("scheduleTimeFields").hidden = ["free_norm","free_unlimited"].includes(type);
+  $("scheduleNormFields").hidden = type !== "free_norm";
+  if (type === "five_two") {
+    document.querySelectorAll("[name='scheduleDay']").forEach(input => { input.checked = Number(input.value) <= 5; });
+  }
+}
+async function openEmployeeSchedule(profile) {
+  if (!profile || currentProfile?.role !== "manager") return;
+  scheduleEmployee = profile;
+  $("employeeActionsModal").hidden = true;
+  $("scheduleEmployeeName").textContent = profile.full_name;
+  $("schedulePatternType").value = "five_two";
+  $("scheduleValidFrom").value = scheduleLocalDate();
+  $("scheduleStartTime").value = "09:00";
+  $("scheduleEndTime").value = "18:00";
+  $("scheduleBreakMinutes").value = "60";
+  $("scheduleRotationWork").value = "2";
+  $("scheduleRotationOff").value = "2";
+  $("scheduleCycleStart").value = scheduleLocalDate();
+  $("scheduleNormPeriod").value = "week";
+  $("scheduleNormHours").value = "20";
+  $("scheduleNote").value = "";
+  document.querySelectorAll("[name='scheduleDay']").forEach(input => { input.checked = Number(input.value) <= 5; });
+  $("scheduleHint").textContent = "Загружаем текущие настройки…";
+  $("scheduleModal").hidden = false;
+  try {
+    const {data,error} = await db.from("pfc_employee_schedule_settings")
+      .select("id,pattern_type,config,valid_from,note")
+      .eq("employee_id",profile.id).eq("is_active",true).maybeSingle();
+    if (error) throw error;
+    if (data) {
+      const c = data.config || {};
+      $("schedulePatternType").value = data.pattern_type;
+      $("scheduleValidFrom").value = data.valid_from || scheduleLocalDate();
+      $("scheduleStartTime").value = c.start_time || "09:00";
+      $("scheduleEndTime").value = c.end_time || "18:00";
+      $("scheduleBreakMinutes").value = String(c.break_minutes ?? 60);
+      $("scheduleRotationWork").value = c.work_days || 2;
+      $("scheduleRotationOff").value = c.off_days || 2;
+      $("scheduleCycleStart").value = c.cycle_start || scheduleLocalDate();
+      $("scheduleNormPeriod").value = c.norm_period || "week";
+      $("scheduleNormHours").value = c.norm_hours ?? 20;
+      $("scheduleNote").value = data.note || "";
+      const days = c.work_days instanceof Array ? c.work_days : c.days ? Object.keys(c.days).filter(k => c.days[k]?.working).map(Number) : [1,2,3,4,5];
+      document.querySelectorAll("[name='scheduleDay']").forEach(input => { input.checked = days.includes(Number(input.value)); });
+    }
+    scheduleTypeChanged();
+    $("scheduleHint").textContent = data ? "Настройки загружены. Можно изменить и сохранить." : "График ещё не задан. Выберите тип и параметры.";
+  } catch (error) {
+    $("scheduleHint").textContent = "Не удалось загрузить настройки: " + (error.message || "ошибка");
+  }
+}
+async function saveEmployeeSchedule(event) {
+  event.preventDefault();
+  if (!scheduleEmployee || currentProfile?.role !== "manager") return;
+  const type = $("schedulePatternType").value;
+  const validFrom = $("scheduleValidFrom").value;
+  if (!validFrom) { $("scheduleHint").textContent = "Укажите дату начала действия графика."; return; }
+  const config = {};
+  if (["five_two","weekly_custom","individual"].includes(type)) {
+    config.work_days = [...document.querySelectorAll("[name='scheduleDay']:checked")].map(input => Number(input.value));
+    if (!config.work_days.length) { $("scheduleHint").textContent = "Выберите хотя бы один рабочий день."; return; }
+  }
+  if (!["free_norm","free_unlimited"].includes(type)) {
+    config.start_time = $("scheduleStartTime").value;
+    config.end_time = $("scheduleEndTime").value;
+    config.break_minutes = Number($("scheduleBreakMinutes").value || 0);
+    if (!config.start_time || !config.end_time || config.start_time === config.end_time) {
+      $("scheduleHint").textContent = "Проверьте время начала и окончания смены."; return;
+    }
+  }
+  if (type === "rotation") {
+    config.work_days = Number($("scheduleRotationWork").value);
+    config.off_days = Number($("scheduleRotationOff").value);
+    config.cycle_start = $("scheduleCycleStart").value;
+    if (!config.work_days || !config.off_days || !config.cycle_start) {
+      $("scheduleHint").textContent = "Заполните цикл рабочих и выходных дней."; return;
+    }
+  }
+  if (type === "free_norm") {
+    config.norm_period = $("scheduleNormPeriod").value;
+    config.norm_hours = Number($("scheduleNormHours").value);
+    if (!Number.isFinite(config.norm_hours) || config.norm_hours <= 0) {
+      $("scheduleHint").textContent = "Укажите норму часов больше нуля."; return;
+    }
+  }
+  const button = $("scheduleSaveBtn");
+  button.disabled = true;
+  button.textContent = "Сохраняем…";
+  $("scheduleHint").textContent = "";
+  try {
+    const {data:existing,error:readError} = await db.from("pfc_employee_schedule_settings")
+      .select("id").eq("employee_id",scheduleEmployee.id).eq("is_active",true).maybeSingle();
+    if (readError) throw readError;
+    const payload = {
+      employee_id:scheduleEmployee.id, pattern_type:type, config,
+      valid_from:validFrom, valid_to:null, is_active:true,
+      note:$("scheduleNote").value.trim() || null,
+      created_by:currentUser.id, updated_at:new Date().toISOString()
+    };
+    const result = existing
+      ? await db.from("pfc_employee_schedule_settings").update(payload).eq("id",existing.id)
+      : await db.from("pfc_employee_schedule_settings").insert(payload);
+    if (result.error) throw result.error;
+    $("scheduleModal").hidden = true;
+    toast("График сотрудника сохранён.");
+  } catch (error) {
+    $("scheduleHint").textContent = error.message || "Не удалось сохранить график.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "Сохранить график";
+  }
+}
+
 async function logout() {
   clearInterval(refreshTimer);
   await db.auth.signOut();
@@ -741,6 +869,12 @@ $("timesheetList").addEventListener("click",event => {
     .catch(error => toast(error.message || "Не удалось загрузить смены сотрудника."));
 });
 $("closeEmployeeActionsBtn").addEventListener("click",() => $("employeeActionsModal").hidden = true);
+$("employeeScheduleAction").addEventListener("click",() => openEmployeeSchedule(selectedEmployeeForActions));
+$("schedulePatternType").addEventListener("change",scheduleTypeChanged);
+$("scheduleForm").addEventListener("submit",saveEmployeeSchedule);
+$("closeScheduleBtn").addEventListener("click",() => $("scheduleModal").hidden = true);
+$("cancelScheduleBtn").addEventListener("click",() => $("scheduleModal").hidden = true);
+$("scheduleModal").addEventListener("click",event => { if (event.target === $("scheduleModal")) $("scheduleModal").hidden = true; });
 $("employeeActionsModal").addEventListener("click",event => { if (event.target === $("employeeActionsModal")) $("employeeActionsModal").hidden = true; });
 $("employeeHistoryAction").addEventListener("click",() => {
   const profile = selectedEmployeeForActions;
