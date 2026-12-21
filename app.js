@@ -458,7 +458,7 @@ async function loadEmployeeHistory(profile) {
     const total = shifts.reduce((sum,shift)=>sum+(shift.duration||0),0);
     const rows = shifts.map(shift => {
       if (shift.orphan) return '<div class="history-shift anomaly"><div class="history-shift-times"><span>Нет пары прихода</span><b>Уход · '+formatTime(shift.departure)+'</b></div></div>';
-      return '<div class="history-shift'+(shift.open ? ' is-open' : '')+'"><div class="history-shift-times"><span>Приход <b>'+formatTime(shift.arrival)+'</b></span><span>Уход <b>'+(shift.departure ? formatTime(shift.departure) : '—:—')+'</b></span></div><div class="history-shift-total">'+formatDuration(shift.duration)+(shift.open ? ' · смена открыта' : '')+'</div></div>';
+      return '<div class="history-shift'+(shift.open ? ' is-open' : '')+'"><div class="history-shift-times"><span>Приход <b>'+formatTime(shift.arrival)+'</b></span><span>Уход <b>'+(shift.departure ? formatTime(shift.departure) : '—:—')+'</b></span></div><div class="history-shift-total">'+formatDuration(shift.duration)+(shift.open ? ' · смена открыта' : '')+(shift.source === "manual" ? ' · внесено руководителем' : '')+'</div></div>';
     }).join("");
     return '<section class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(total)+(shifts.some(shift=>shift.open) ? ' · открыта' : '')+'</span></div>'+rows+'</section>';
   }).join("");
