@@ -1004,11 +1004,11 @@ function renderScheduleDayDetails(key) {
     const summary=summarizeActualShifts(actualByEmployee.get(e.employee_id)||[]);
     const nameState=schedulePlanFactState(e,summary,key);
     const actualHtml=actualMarkup(e.employee_id,e);
-    return '<div class="schedule-detail-row"><div><b class="schedule-person-name name-'+nameState+'">'+escapeHtml(profileName)+'</b>'+planHtml+actualHtml+(e.note?'<small>'+escapeHtml(e.note)+'</small>':'')+'</div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
+    return '<div class="schedule-detail-row"><div><b class="schedule-person-name name-'+nameState+'">'+escapeHtml(profileName)+'</b>'+planHtml+actualHtml+(e.note?'<small>'+escapeHtml(e.note)+'</small>':'')+'</div><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
   }).join("");
   const actualOnly=[...actualByEmployee.keys()].filter(id=>!shown.has(id)).map(id=>{
     const name=window.__scheduleProfileNames?.[id]||"Сотрудник";
-    return '<div class="schedule-detail-row actual-only"><div><b class="schedule-person-name name-fact">'+escapeHtml(name)+'</b><small>Нет записи в плане</small>'+actualMarkup(id,null)+'</div><span class="schedule-status">Факт</span></div>';
+    return '<div class="schedule-detail-row actual-only"><div><b class="schedule-person-name name-fact">'+escapeHtml(name)+'</b><small>Нет записи в плане</small>'+actualMarkup(id,null)+'</div></div>';
   }).join("");
   namesNode.innerHTML=addButton+plannedHtml+actualOnly;
   bindScheduleEntryButtons();
