@@ -10,7 +10,7 @@
   <title>СКУД ПФЦ</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./icons/icon.svg">
-  <link rel="stylesheet" href="./styles.css?v=20261221-manual-shifts2">
+  <link rel="stylesheet" href="./styles.css?v=20261221-schedule1">
 </head>
 <body>
   <div id="pullIndicator" class="pull-indicator" aria-live="polite">Потяните вниз, чтобы обновить</div>
@@ -152,11 +152,50 @@
   <div id="employeeActionsModal" class="modal-backdrop" hidden>
     <div class="panel employee-actions-modal">
       <div class="modal-heading"><div><div class="eyebrow">УПРАВЛЕНИЕ СОТРУДНИКОМ</div><h2 id="employeeActionsName">Сотрудник</h2><p id="employeeActionsStatus" class="employee-actions-status"></p></div><button id="closeEmployeeActionsBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+      <button id="employeeScheduleAction" class="employee-action-button" type="button"><span>Настроить график</span><b>›</b></button>
       <button id="employeeHistoryAction" class="employee-action-button" type="button"><span>История смен</span><b>›</b></button>
       <button id="employeeEditAction" class="employee-action-button" type="button"><span>Изменить данные</span><b>›</b></button>
       <button id="employeeToggleAction" class="employee-action-button danger" type="button">Отключить сотрудника</button>
     </div>
   </div>
+
+  <div id="scheduleModal" class="modal-backdrop" hidden>
+    <form id="scheduleForm" class="panel edit-modal schedule-modal">
+      <div class="modal-heading"><div><div class="eyebrow">ГРАФИК СОТРУДНИКА</div><h2>Настройки графика</h2><p id="scheduleEmployeeName" class="employee-actions-status"></p></div><button id="closeScheduleBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+      <label for="schedulePatternType">Тип графика</label>
+      <select id="schedulePatternType" class="schedule-select">
+        <option value="five_two">5/2</option><option value="rotation">Сменный цикл (2/2, 3/3 и т. п.)</option>
+        <option value="weekly_custom">Индивидуальный по дням недели</option><option value="individual">Индивидуальный график</option>
+        <option value="free_norm">Свободное посещение с нормой часов</option><option value="free_unlimited">Свободное посещение без нормы</option>
+      </select>
+      <label for="scheduleValidFrom">Действует с</label><input id="scheduleValidFrom" type="date" required>
+      <div id="scheduleWeekFields" class="schedule-field-group">
+        <label>Рабочие дни недели</label>
+        <div class="schedule-days">
+          <label><input type="checkbox" name="scheduleDay" value="1">Пн</label><label><input type="checkbox" name="scheduleDay" value="2">Вт</label>
+          <label><input type="checkbox" name="scheduleDay" value="3">Ср</label><label><input type="checkbox" name="scheduleDay" value="4">Чт</label>
+          <label><input type="checkbox" name="scheduleDay" value="5">Пт</label><label><input type="checkbox" name="scheduleDay" value="6">Сб</label>
+          <label><input type="checkbox" name="scheduleDay" value="7">Вс</label>
+        </div>
+      </div>
+      <div id="scheduleRotationFields" class="schedule-field-group" hidden>
+        <div class="schedule-two-col"><div><label for="scheduleRotationWork">Рабочих дней</label><input id="scheduleRotationWork" type="number" min="1" max="31" value="2"></div><div><label for="scheduleRotationOff">Выходных дней</label><input id="scheduleRotationOff" type="number" min="1" max="31" value="2"></div></div>
+        <label for="scheduleCycleStart">Первый день цикла</label><input id="scheduleCycleStart" type="date">
+      </div>
+      <div id="scheduleTimeFields" class="schedule-field-group">
+        <div class="schedule-two-col"><div><label for="scheduleStartTime">Начало</label><input id="scheduleStartTime" type="time" value="09:00"></div><div><label for="scheduleEndTime">Окончание</label><input id="scheduleEndTime" type="time" value="18:00"></div></div>
+        <label for="scheduleBreakMinutes">Перерыв, минут</label><input id="scheduleBreakMinutes" type="number" min="0" max="600" value="60">
+      </div>
+      <div id="scheduleNormFields" class="schedule-field-group" hidden>
+        <label for="scheduleNormPeriod">Период нормы</label><select id="scheduleNormPeriod" class="schedule-select"><option value="week">В неделю</option><option value="month">В месяц</option><option value="day">В день</option></select>
+        <label for="scheduleNormHours">Норма часов</label><input id="scheduleNormHours" type="number" min="0.5" max="300" step="0.5" value="20">
+      </div>
+      <label for="scheduleNote">Комментарий (необязательно)</label><input id="scheduleNote" type="text" maxlength="250" placeholder="Например: по договорённости">
+      <div id="scheduleHint" class="form-hint" aria-live="polite"></div>
+      <div class="modal-actions"><button id="cancelScheduleBtn" class="secondary-button" type="button">Отмена</button><button id="scheduleSaveBtn" class="primary-button" type="submit">Сохранить график</button></div>
+    </form>
+  </div>
+
   <div id="editEmployeeModal" class="modal-backdrop" hidden>
     <form id="editEmployeeForm" class="panel edit-modal">
       <div class="modal-heading"><div><div class="eyebrow">КАРТОЧКА СОТРУДНИКА</div><h2>Редактирование</h2></div><button id="cancelEmployeeEditBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
@@ -194,6 +233,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-manual-shifts2"></script>
+  <script src="./app.js?v=20261221-schedule1"></script>
 </body>
 </html>
