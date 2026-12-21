@@ -318,3 +318,12 @@ button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 .schedule-legend .plan-dot{background:#4778d5}
 .schedule-legend .fact-dot{background:#26945c}
 .schedule-legend .warning-dot{background:#d45a55}
+
+/* Цвет ФИО по результату сравнения плана и факта */
+.schedule-person-name{display:inline-block!important;width:max-content;max-width:100%;padding:4px 8px;border-radius:7px;font-weight:800!important;line-height:1.25}
+.schedule-day-person>.schedule-person-name{display:block!important;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:8px!important;padding:3px 4px;margin-bottom:2px}
+.schedule-person-name.name-plan{color:#315fba!important;background:#edf3ff}
+.schedule-person-name.name-fact{color:#187747!important;background:#e8f5ed}
+.schedule-person-name.name-warning{color:#b33434!important;background:#fff0ef}
+.schedule-person-name.name-neutral{color:#657080!important;background:#eef1f4}
+.schedule-detail-row .schedule-person-name{font-size:13px!important}
