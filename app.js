@@ -243,13 +243,72 @@ async function refreshTimesheet() {
   $("timesheetSubtitle").textContent = new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(start);
   $("timesheetList").innerHTML = rows.length ? rows.map(row => {
     const status = row.openShift ? '<span class="timesheet-badge open">Смена открыта</span>' : row.anomalies ? '<span class="timesheet-badge warning">Есть нарушения: '+row.anomalies+'</span>' : '<span class="timesheet-badge">Без ошибок</span>';
-    return '<article class="timesheet-employee-card'+(row.openShift?' is-open':'')+'">'+
-      '<div class="timesheet-employee-top"><div><b>'+escapeHtml(row.profile.full_name)+'</b><small>'+(row.profile.is_active?'Активен':'Отключён')+' · '+formatRubles(row.rate)+'/час</small></div>'+status+'</div>'+
-      '<div class="timesheet-metrics"><div><span>Часы</span><b>'+row.hours.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+' ч</b></div><div><span>Смены</span><b>'+row.shifts+'</b></div><div><span>Дней с отметками</span><b>'+row.markedDays+'</b></div></div>'+
-      '<div class="timesheet-pay"><span>Предварительное начисление</span><b>'+formatRubles(row.pay)+'</b></div>'+
-    '</article>';
+    return '<button type="button" class="timesheet-employee-card'+(row.openShift?' is-open':'')+'" data-timesheet-employee="'+escapeHtml(row.profile.id)+'">'+
+      '<span class="timesheet-employee-top"><span><b>'+escapeHtml(row.profile.full_name)+'</b><small>'+(row.profile.is_active?'Активен':'Отключён')+' · '+formatRubles(row.rate)+'/час</small></span>'+status+'</span>'+
+      '<span class="timesheet-metrics"><span><span>Часы</span><b>'+row.hours.toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+' ч</b></span><span><span>Смены</span><b>'+row.shifts+'</b></span><span><span>Дней с отметками</span><b>'+row.markedDays+'</b></span></span>'+
+      '<span class="timesheet-pay"><span>Предварительное начисление</span><b>'+formatRubles(row.pay)+'</b></span>'+
+      '<span class="timesheet-card-hint">Нажмите, чтобы посмотреть смены и часы <b>›</b></span>'+
+    '</button>';
   }).join("") : '<div class="empty-state">Сотрудников пока нет.</div>';
   $("timesheetUpdated").textContent = "Обновлено в "+formatTime(new Date());
+}
+async function loadTimesheetEmployeeDetails(profile, monthValue) {
+  const {start,end,queryStart} = monthRange(monthValue);
+  $("historyEmployeeName").textContent = profile.full_name + " · табель";
+  $("historyContent").innerHTML = '<div class="loading-state">Загружаем смены…</div>';
+  $("historyModal").hidden = false;
+  const {data,error} = await db.from("attendance_events")
+    .select("id,event_type,occurred_at")
+    .eq("user_id",profile.id)
+    .gte("occurred_at",queryStart.toISOString())
+    .lt("occurred_at",end.toISOString())
+    .order("occurred_at",{ascending:true})
+    .limit(2000);
+  if (error) throw error;
+  const monthStart = start.getTime(), monthEnd = end.getTime(), now = Date.now();
+  const days = new Map();
+  let open = null, totalMs = 0, shiftCount = 0;
+  const addShift = shift => {
+    const from = shift.arrival ? new Date(shift.arrival).getTime() : null;
+    const to = shift.departure ? new Date(shift.departure).getTime() : now;
+    const overlap = from === null ? 0 : Math.max(0,Math.min(to,monthEnd)-Math.max(from,monthStart));
+    if (overlap <= 0 && !shift.orphan) return;
+    shift.duration = overlap;
+    totalMs += overlap;
+    if (!shift.orphan) shiftCount++;
+    const key = shift.date || localDateKey(shift.departure);
+    if (!days.has(key)) days.set(key,[]);
+    days.get(key).push(shift);
+  };
+  (data || []).forEach(event => {
+    if (event.event_type === "check_in") {
+      if (open) { open.unclosed = true; addShift(open); }
+      open = {date:localDateKey(event.occurred_at),arrival:event.occurred_at,departure:null,open:true};
+    } else if (event.event_type === "check_out") {
+      if (open) {
+        open.departure = event.occurred_at;
+        open.open = false;
+        addShift(open);
+        open = null;
+      } else if (new Date(event.occurred_at).getTime() >= monthStart) {
+        addShift({date:localDateKey(event.occurred_at),departure:event.occurred_at,orphan:true,duration:0});
+      }
+    }
+  });
+  if (open) addShift(open);
+  const dayHtml = [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([key,shifts]) => {
+    const dayTotal = shifts.reduce((sum,shift)=>sum+(shift.duration||0),0);
+    const shiftHtml = shifts.map(shift => {
+      if (shift.orphan) return '<div class="history-event anomaly"><i class="out"></i><span>Уход без найденного прихода</span><b>'+formatTime(shift.departure)+'</b></div>';
+      const label = shift.open ? 'Смена открыта' : shift.unclosed ? 'Нет закрытия' : 'Отработано';
+      return '<div class="history-event"><i></i><span>'+formatTime(shift.arrival)+' — '+(shift.departure?formatTime(shift.departure):'сейчас')+' · '+label+'</span><b>'+formatDuration(shift.duration)+'</b></div>';
+    }).join("");
+    return '<div class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(dayTotal)+'</span></div><div class="history-events">'+shiftHtml+'</div></div>';
+  }).join("");
+  const monthName = new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(start);
+  $("historyContent").innerHTML =
+    '<div class="timesheet-detail-summary"><div><span>Отработано за '+escapeHtml(monthName)+'</span><b>'+formatDuration(totalMs)+'</b></div><div><span>Смен</span><b>'+shiftCount+'</b></div></div>'+
+    (dayHtml || '<div class="empty-state">За этот месяц отметок нет.</div>');
 }
 function localDateKey(value) {
   const d = new Date(value);
@@ -568,6 +627,18 @@ $("refreshBtn").addEventListener("click",() => {
   task.then(() => toast("Данные обновлены.")).catch(error => toast(error.message));
 });
 $("timesheetMonth").addEventListener("change",() => refreshTimesheet().catch(error => toast(error.message || "Не удалось сформировать табель.")));
+$("timesheetList").addEventListener("click",event => {
+  const card = event.target.closest("[data-timesheet-employee]");
+  if (!card) return;
+  const profileId = card.dataset.timesheetEmployee;
+  const monthValue = $("timesheetMonth").value;
+  db.from("profiles").select("id,full_name").eq("id",profileId).single()
+    .then(({data,error}) => {
+      if (error) throw error;
+      return loadTimesheetEmployeeDetails(data,monthValue);
+    })
+    .catch(error => toast(error.message || "Не удалось загрузить смены сотрудника."));
+});
 $("closeEmployeeActionsBtn").addEventListener("click",() => $("employeeActionsModal").hidden = true);
 $("employeeActionsModal").addEventListener("click",event => { if (event.target === $("employeeActionsModal")) $("employeeActionsModal").hidden = true; });
 $("employeeHistoryAction").addEventListener("click",() => {
