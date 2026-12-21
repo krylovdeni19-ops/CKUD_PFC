@@ -133,6 +133,14 @@
   </main>
 
 
+  <div id="employeeActionsModal" class="modal-backdrop" hidden>
+    <div class="panel employee-actions-modal">
+      <div class="modal-heading"><div><div class="eyebrow">УПРАВЛЕНИЕ СОТРУДНИКОМ</div><h2 id="employeeActionsName">Сотрудник</h2><p id="employeeActionsStatus" class="employee-actions-status"></p></div><button id="closeEmployeeActionsBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
+      <button id="employeeHistoryAction" class="employee-action-button" type="button"><span>История смен</span><b>›</b></button>
+      <button id="employeeEditAction" class="employee-action-button" type="button"><span>Изменить данные</span><b>›</b></button>
+      <button id="employeeToggleAction" class="employee-action-button danger" type="button">Отключить сотрудника</button>
+    </div>
+  </div>
   <div id="editEmployeeModal" class="modal-backdrop" hidden>
     <form id="editEmployeeForm" class="panel edit-modal">
       <div class="modal-heading"><div><div class="eyebrow">КАРТОЧКА СОТРУДНИКА</div><h2>Редактирование</h2></div><button id="cancelEmployeeEditBtn" class="modal-close" type="button" aria-label="Закрыть">×</button></div>
