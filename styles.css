@@ -327,3 +327,11 @@ button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 .schedule-person-name.name-warning{color:#b33434!important;background:#fff0ef}
 .schedule-person-name.name-neutral{color:#657080!important;background:#eef1f4}
 .schedule-detail-row .schedule-person-name{font-size:13px!important}
+
+/* Calendar: only employee names, colored by plan / attendance */
+.schedule-day-person{display:block;min-width:0;margin:2px 0;padding:0;background:transparent;overflow:hidden}
+.schedule-day-person>.schedule-person-name{display:block!important;width:100%;max-width:100%;padding:3px 4px;margin:0;border-radius:5px;font-size:8px!important;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.schedule-day-person small{display:none!important}
+.schedule-detail-row .schedule-person-name.name-plan{color:#315fba!important;background:#edf3ff}
+.schedule-detail-row .schedule-person-name.name-fact{color:#187747!important;background:#e8f5ed}
+.schedule-detail-row .schedule-person-name.name-warning{color:#b33434!important;background:#fff0ef}
