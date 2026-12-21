@@ -738,10 +738,11 @@ async function saveEmployeeSchedule(event) {
   const validFrom = $("scheduleValidFrom").value;
   if (!validFrom) { $("scheduleHint").textContent = "Укажите дату начала действия графика."; return; }
   const config = {};
-  if (["five_two","weekly_custom","individual"].includes(type)) {
-    config.work_days = [...document.querySelectorAll("[name='scheduleDay']:checked")].map(input => Number(input.value));
-    if (!config.work_days.length) { $("scheduleHint").textContent = "Выберите хотя бы один рабочий день."; return; }
+  const selectedDays = [...document.querySelectorAll("[name='scheduleDay']:checked")].map(input => Number(input.value));
+  if (["five_two","weekly_custom","individual"].includes(type) && !selectedDays.length) {
+    $("scheduleHint").textContent = "Выберите хотя бы один рабочий день."; return;
   }
+  if (type === "five_two") config.work_days = selectedDays;
   if (!["free_norm","free_unlimited"].includes(type)) {
     config.start_time = $("scheduleStartTime").value;
     config.end_time = $("scheduleEndTime").value;
@@ -749,6 +750,11 @@ async function saveEmployeeSchedule(event) {
     if (!config.start_time || !config.end_time || config.start_time === config.end_time) {
       $("scheduleHint").textContent = "Проверьте время начала и окончания смены."; return;
     }
+  }
+  if (["weekly_custom","individual"].includes(type)) {
+    config.days = Object.fromEntries(selectedDays.map(day => [String(day), {
+      working:true, start_time:config.start_time, end_time:config.end_time, break_minutes:config.break_minutes
+    }]));
   }
   if (type === "rotation") {
     config.work_days = Number($("scheduleRotationWork").value);
