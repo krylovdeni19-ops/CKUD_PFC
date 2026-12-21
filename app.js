@@ -14,6 +14,7 @@ let refreshTimer = null;
 let attendanceBusy = false;
 let pullStartY = 0;
 let pullAllowed = false;
+let selectedEmployeeForActions = null;
 
 function toast(message) {
   const node = $("toast");
@@ -134,39 +135,16 @@ async function refreshManager() {
   $("staffTotal").textContent = profiles.length + " " + plural(profiles.length,["сотрудник","сотрудника","сотрудников"]);
   $("staffAdminList").innerHTML = profiles.length ? profiles.map(profile => `
     <div class="admin-staff-row">
-      <div><b>${escapeHtml(profile.full_name)}</b><small>${profile.is_active ? "Активен" : "Отключён"} · ${profile.username ? "Логин: " + escapeHtml(profile.username) : "Логин не указан"}</small></div>
-      <div class="admin-actions"><button class="secondary-button employee-history" data-id="${profile.id}" type="button">История</button><button class="secondary-button employee-edit" data-id="${profile.id}" type="button">Изменить</button><button class="secondary-button employee-toggle" data-id="${profile.id}" data-active="${profile.is_active ? "1" : "0"}" type="button">${profile.is_active ? "Отключить" : "Вернуть"}</button></div><small class="rate-line">${Number(profile.hourly_rate || 0).toLocaleString("ru-RU")} ₽/час</small>
+      <div class="admin-staff-info"><b>${escapeHtml(profile.full_name)}</b><small>${profile.is_active ? "Активен" : "Отключён"} · ${profile.username ? "Логин: " + escapeHtml(profile.username) : "Логин не указан"}</small><small class="rate-line">${Number(profile.hourly_rate || 0).toLocaleString("ru-RU")} ₽/час</small></div>
+      <button class="secondary-button employee-manage" data-id="${profile.id}" type="button">Управление <span aria-hidden="true">›</span></button>
     </div>`).join("") : '<div class="empty-state">Список сотрудников пуст.</div>';
-  document.querySelectorAll(".employee-history").forEach(button => button.addEventListener("click", () => {
-    const profile = profiles.find(item => item.id === button.dataset.id);
-    if (profile) loadEmployeeHistory(profile).catch(error => toast(error.message || "Не удалось загрузить историю."));
-  }));
-  document.querySelectorAll(".employee-edit").forEach(button => button.addEventListener("click", () => {
-    const profile = profiles.find(item => item.id === button.dataset.id);
-    if (!profile) return;
-    $("editEmployeeId").value = profile.id;
-    $("editEmployeeName").value = profile.full_name || "";
-    $("editEmployeeUsername").value = profile.username || "";
-    $("editEmployeeRate").value = Number(profile.hourly_rate || 0);
-    $("editEmployeePassword").value = "";
-    $("editEmployeePassword").placeholder = "Оставьте пустым без изменений";
-    $("editEmployeeHint").textContent = "";
-    $("editEmployeeModal").hidden = false;
-  }));
-  document.querySelectorAll(".employee-toggle").forEach(button => button.addEventListener("click", async () => {
-    const isActive = button.dataset.active === "1";
-    const confirmed = confirm(isActive ? "Убрать сотрудника из активного списка? История отметок сохранится." : "Вернуть сотрудника в активный список?");
-    if (!confirmed) return;
-    button.disabled = true;
-    try {
-      const {error} = await db.rpc("manager_set_employee_active",{p_employee_id:button.dataset.id,p_is_active:!isActive});
-      if (error) throw error;
-      toast(isActive ? "Сотрудник отключён. История сохранена." : "Сотрудник снова активен.");
-      await refreshManager();
-    } catch (error) {
-      toast(error.message || "Не удалось изменить сотрудника.");
-      button.disabled = false;
-    }
+  document.querySelectorAll(".employee-manage").forEach(button => button.addEventListener("click", () => {
+    selectedEmployeeForActions = profiles.find(item => item.id === button.dataset.id) || null;
+    if (!selectedEmployeeForActions) return;
+    $("employeeActionsName").textContent = selectedEmployeeForActions.full_name;
+    $("employeeActionsStatus").textContent = selectedEmployeeForActions.is_active ? "Активен" : "Отключён";
+    $("employeeToggleAction").textContent = selectedEmployeeForActions.is_active ? "Отключить сотрудника" : "Вернуть сотрудника";
+    $("employeeActionsModal").hidden = false;
   }));
 }
 function localDateKey(value) {
@@ -477,6 +455,43 @@ $("employeeHistoryBtn").addEventListener("click",() => loadEmployeeHistory(curre
 $("historyModal").addEventListener("click",event => { if (event.target === $("historyModal")) $("historyModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => refreshManager().then(() => toast("Данные обновлены.")).catch(error => toast(error.message)));
+$("closeEmployeeActionsBtn").addEventListener("click",() => $("employeeActionsModal").hidden = true);
+$("employeeActionsModal").addEventListener("click",event => { if (event.target === $("employeeActionsModal")) $("employeeActionsModal").hidden = true; });
+$("employeeHistoryAction").addEventListener("click",() => {
+  const profile = selectedEmployeeForActions;
+  $("employeeActionsModal").hidden = true;
+  if (profile) loadEmployeeHistory(profile).catch(error => toast(error.message || "Не удалось загрузить историю."));
+});
+$("employeeEditAction").addEventListener("click",() => {
+  const profile = selectedEmployeeForActions;
+  $("employeeActionsModal").hidden = true;
+  if (!profile) return;
+  $("editEmployeeId").value = profile.id;
+  $("editEmployeeName").value = profile.full_name || "";
+  $("editEmployeeUsername").value = profile.username || "";
+  $("editEmployeeRate").value = Number(profile.hourly_rate || 0);
+  $("editEmployeePassword").value = "";
+  $("editEmployeePassword").placeholder = "Оставьте пустым без изменений";
+  $("editEmployeeHint").textContent = "";
+  $("editEmployeeModal").hidden = false;
+});
+$("employeeToggleAction").addEventListener("click",async () => {
+  const profile = selectedEmployeeForActions;
+  if (!profile) return;
+  const isActive = profile.is_active;
+  if (!confirm(isActive ? "Убрать сотрудника из активного списка? История отметок сохранится." : "Вернуть сотрудника в активный список?")) return;
+  const button = $("employeeToggleAction");
+  button.disabled = true;
+  try {
+    const {error} = await db.rpc("manager_set_employee_active",{p_employee_id:profile.id,p_is_active:!isActive});
+    if (error) throw error;
+    $("employeeActionsModal").hidden = true;
+    toast(isActive ? "Сотрудник отключён. История сохранена." : "Сотрудник снова активен.");
+    await refreshManager();
+  } catch (error) {
+    toast(error.message || "Не удалось изменить сотрудника.");
+  } finally { button.disabled = false; }
+});
 document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => setSection(button.dataset.section)));
 setupPullToRefresh();
 (async function init() {
