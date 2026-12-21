@@ -44,7 +44,7 @@ function formatLongDate(date = new Date()) {
   return new Intl.DateTimeFormat("ru-RU", {weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(date);
 }
 function setSection(sectionId) {
-  ["todaySection","staffSection"].forEach(id => $(id).hidden = id !== sectionId);
+  ["todaySection","timesheetSection","staffSection"].forEach(id => $(id).hidden = id !== sectionId);
   document.querySelectorAll(".section-tab").forEach(button => button.classList.toggle("active", button.dataset.section === sectionId));
 }
 async function loadProfile(user) {
