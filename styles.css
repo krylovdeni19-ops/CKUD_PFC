@@ -133,3 +133,5 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
 .employee-week-stats>div{background:#f7f8fa;border-radius:12px;padding:15px}
 .employee-week-stats strong{display:block;font-size:25px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .employee-week-stats span{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+
+.history-open-button{margin-top:14px}.history-shift{padding:10px 11px;margin-top:7px;background:#f7f8fa;border-radius:11px}.history-shift.is-open{background:#e8f5ee;border:1px solid #cce8d7}.history-shift.anomaly{background:#fff5e8}.history-shift-times{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#68707b}.history-shift-times b{display:block;color:#202522;font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}.history-shift-total{margin-top:8px;font-size:12px;font-weight:700;color:#23845b}.history-day-head span{font-weight:650}
