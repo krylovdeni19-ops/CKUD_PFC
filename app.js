@@ -63,6 +63,7 @@ async function openAccount(user) {
   } else {
     showView("employeeView");
     await refreshEmployee();
+    startAutoRefresh();
   }
   await handleNfcAction();
 }
@@ -116,12 +117,14 @@ async function refreshManager() {
     const statusText = row.status === "anomaly" ? "Проверить отметки" : row.open ? "На работе · смена открыта" : row.status === "finished" ? "Смена закрыта" : "Нет отметок";
     const arrival = row.lastArrival ? formatTime(row.lastArrival.occurred_at) : "—:—";
     const departure = row.open ? "—:—" : row.lastDeparture ? formatTime(row.lastDeparture.occurred_at) : "—:—";
+    const shiftDuration = row.open && row.lastArrival ? `<div class="staff-shift-duration">На смене: <b>${formatDuration(Date.now() - new Date(row.lastArrival.occurred_at).getTime())}</b></div>` : "";
     return `<article class="staff-card ${row.status}">
       <div class="staff-card-top"><div class="staff-name">${escapeHtml(row.profile.full_name)}</div><span class="staff-status ${row.status}">${statusText}</span></div>
       <div class="staff-times">
         <div class="staff-time"><span>Приход</span><b class="${row.lastArrival ? "" : "empty-time"}">${arrival}</b></div>
         <div class="staff-time"><span>Уход</span><b class="${row.lastDeparture && !row.open ? "" : "empty-time"}">${departure}</b></div>
       </div>
+      ${shiftDuration}
     </article>`;
   }).join("") : '<div class="empty-state">Сотрудников пока нет.<br>Добавьте первого сотрудника во вкладке «Сотрудники».</div>';
   $("updatedAt").textContent = "Обновлено в " + formatTime(new Date());
@@ -221,6 +224,8 @@ async function refreshEmployee() {
   $("arrivalTime").textContent = arrival ? formatTime(arrival.occurred_at) : "—:—";
   $("departureTime").textContent = departure && !open ? formatTime(departure.occurred_at) : "—:—";
   $("employeeMessage").textContent = open ? "Смена открыта. Не забудьте отметить уход." : "Отметьтесь у NFC-метки на входе.";
+  $("employeeShiftDuration").hidden = !open || !arrival;
+  $("employeeShiftDuration").textContent = open && arrival ? "На смене: " + formatDuration(Date.now() - new Date(arrival.occurred_at).getTime()) : "";
 }
 async function recordAttendance(eventType) {
   if (attendanceBusy) return;
@@ -255,6 +260,7 @@ function startAutoRefresh() {
   clearInterval(refreshTimer);
   refreshTimer = setInterval(() => {
     if (currentProfile?.role === "manager" && !$("managerView").hidden) refreshManager().catch(error => toast(error.message));
+    else if (currentProfile?.role === "employee" && !$("employeeView").hidden) refreshEmployee().catch(error => toast(error.message));
   }, 30000);
 }
 async function createEmployee(event) {
