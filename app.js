@@ -931,13 +931,10 @@ async function refreshScheduleCalendar() {
   refreshScheduleActualForDate(localDateKey(scheduleCalendarDate)).catch(error=>toast(error.message||"Не удалось загрузить NFC-отметки."));
 }
 async function refreshScheduleActualForDate(key) {
-  const start=parseLocalDate(key);
-  const from=new Date(start); from.setDate(from.getDate()-2);
-  const end=new Date(start); end.setDate(end.getDate()+1);
+  // Load the same complete attendance history used by the employee history card.
+  // This avoids missing older or timezone-shifted events due to a date-window filter.
   const {data,error}=await db.from("attendance_events")
     .select("id,user_id,event_type,occurred_at,source")
-    .gte("occurred_at",from.toISOString())
-    .lt("occurred_at",end.toISOString())
     .order("occurred_at",{ascending:true})
     .limit(10000);
   if(error) throw error;
