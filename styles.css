@@ -164,3 +164,24 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
 .timesheet-pay{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;gap:8px}
 .timesheet-pay b{font-size:16px;color:var(--accent);white-space:nowrap}
 @media(max-width:390px){.timesheet-totals>div{padding:10px 8px}.timesheet-totals b{font-size:15px}.timesheet-badge{font-size:8px;padding:5px 6px}}
+
+/* Центрирование вкладок панели руководителя */
+.section-tabs{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  overflow:visible;
+}
+.section-tab{
+  flex:1 1 0;
+  min-width:0;
+  width:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  white-space:nowrap;
+  padding:0 4px;
+}
