@@ -198,3 +198,32 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
 .timesheet-detail-summary span{display:block;font-size:10px;color:var(--muted)}
 .timesheet-detail-summary b{display:block;font-size:18px;margin-top:5px}
 .history-event.anomaly{color:#a76513}
+
+
+/* Полировка интерфейса: анимации, статусы, зоны нажатия и загрузка */
+@keyframes cardEnter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes modalEnter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes loadingSpin{to{transform:rotate(360deg)}}
+.staff-card,.admin-staff-row,.timesheet-employee-card,.history-day{animation:cardEnter .24s ease both}
+.staff-list>.staff-card:nth-child(2),.timesheet-list>.timesheet-employee-card:nth-child(2){animation-delay:.025s}
+.staff-list>.staff-card:nth-child(3),.timesheet-list>.timesheet-employee-card:nth-child(3){animation-delay:.05s}
+.modal-backdrop:not([hidden])>.panel{animation:modalEnter .2s ease-out both}
+.loading-state{display:flex;align-items:center;justify-content:center;gap:10px;min-height:84px;padding:18px;color:var(--muted);font-size:13px}
+.loading-state:before{content:"";width:17px;height:17px;flex:0 0 17px;border:2px solid #dfe5e2;border-top-color:var(--accent);border-radius:50%;animation:loadingSpin .75s linear infinite}
+.staff-status,.timesheet-badge{font-weight:650}
+.staff-status.working,.timesheet-badge.open{background:#e8f5ed;color:#207448}
+.staff-status.finished,.timesheet-badge:not(.open):not(.warning){background:#eef1f4;color:#596575}
+.staff-status.missing{background:#fff0f0;color:#b43e3e}
+.staff-status.anomaly,.timesheet-badge.warning{background:#fff3e5;color:#a76513}
+.history-day{padding:14px 11px;margin:0 -11px;border-bottom:1px solid #e6eaed}
+.history-day:last-child{border-bottom:0}
+.history-day+.history-day{margin-top:2px}
+.history-day-head{padding-bottom:8px;border-bottom:1px solid #edf0f2}
+button,.section-tab,.employee-action-button,.refresh-button,.icon-button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:not(.section-tab){min-height:44px}
+.icon-button,.modal-close{min-width:44px;min-height:44px}
+.section-tab{min-height:44px}
+.timesheet-employee-card{min-height:44px;padding:15px}
+.history-open-button,.primary-button,.secondary-button,.refresh-button{min-height:48px}
+button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
