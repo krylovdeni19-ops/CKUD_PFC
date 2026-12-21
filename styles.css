@@ -144,3 +144,23 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
 
 /* Единая карточка управления сотрудником */
 .admin-staff-row{align-items:center}.admin-staff-info{min-width:0;flex:1}.admin-staff-info b{font-size:14px}.admin-staff-info small{overflow-wrap:anywhere}.admin-staff-row>.employee-manage{min-width:112px;height:38px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px}.employee-manage span{font-size:18px;line-height:10px}.employee-actions-modal{width:min(100%,420px);box-shadow:0 18px 60px rgba(0,0,0,.2)}.employee-actions-modal .modal-heading{margin-bottom:16px}.employee-actions-status{font-size:12px;color:var(--muted);margin:5px 0 0}.employee-action-button{width:100%;min-height:50px;padding:0 14px;margin-top:9px;border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:space-between;text-align:left;color:var(--ink);font-size:14px;font-weight:650}.employee-action-button b{font-size:21px;color:#9299a2}.employee-action-button.danger{justify-content:center;color:#b43e3e;background:#fff8f8;border-color:#f1dddd}.employee-action-button:disabled{opacity:.55}
+
+/* Месячный табель руководителя */
+.section-tabs{overflow-x:auto;scrollbar-width:none}.section-tabs::-webkit-scrollbar{display:none}.section-tab{flex:0 0 auto}
+.timesheet-heading{align-items:center;gap:12px}.month-picker{width:142px;min-width:132px;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font-size:13px}
+.timesheet-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.timesheet-totals>div{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 10px;min-width:0}
+.timesheet-totals span,.timesheet-metrics span,.timesheet-pay span{display:block;color:var(--muted);font-size:10px}
+.timesheet-totals b{display:block;font-size:17px;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timesheet-note{background:#f0f4f2;border-radius:11px;padding:11px 12px;color:#52665c;font-size:11px;line-height:1.45;margin-bottom:14px}
+.timesheet-list{display:grid;gap:10px}.timesheet-employee-card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px}
+.timesheet-employee-card.is-open{border-color:#b9dfc9}
+.timesheet-employee-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.timesheet-employee-top b{display:block;font-size:14px}.timesheet-employee-top small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.timesheet-badge{display:inline-flex;align-items:center;border-radius:20px;padding:5px 8px;background:#f0f2f4;color:#69717c;font-size:9px;white-space:nowrap}
+.timesheet-badge.open{background:#e8f5ed;color:#207448}.timesheet-badge.warning{background:#fff3e5;color:#a76513}
+.timesheet-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 11px}
+.timesheet-metrics b{display:block;font-size:15px;margin-top:5px}
+.timesheet-pay{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:10px;gap:8px}
+.timesheet-pay b{font-size:16px;color:var(--accent);white-space:nowrap}
+@media(max-width:390px){.timesheet-totals>div{padding:10px 8px}.timesheet-totals b{font-size:15px}.timesheet-badge{font-size:8px;padding:5px 6px}}
