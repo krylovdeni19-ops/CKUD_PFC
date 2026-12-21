@@ -75,3 +75,14 @@ input:focus{border-color:#6a9c87;box-shadow:0 0 0 3px rgba(40,107,82,.1)}
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#202522;color:#fff;padding:12px 16px;border-radius:12px;font-size:12px;line-height:1.4;max-width:calc(100% - 36px);width:max-content;text-align:center;transition:opacity .18s,transform .18s;z-index:10}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 @media(max-width:390px){.app-shell{padding-left:15px;padding-right:15px}.page-heading h1{font-size:25px}.summary-number strong{font-size:49px}.form-grid{grid-template-columns:1fr;gap:0}}
+
+.admin-actions{display:flex;gap:6px;align-items:center}
+.rate-line{display:block;color:var(--muted);font-size:11px;margin:6px 0 0 2px}
+.modal-backdrop{position:fixed;inset:0;z-index:20;background:rgba(15,20,25,.48);display:flex;align-items:center;justify-content:center;padding:18px}
+.edit-modal{width:min(100%,460px);max-height:90vh;overflow:auto;box-shadow:0 18px 60px rgba(0,0,0,.2)}
+.modal-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-heading h2{font-size:21px;margin:7px 0 0}
+.modal-close{width:34px;height:34px;border:0;border-radius:10px;background:#f0f1f3;font-size:23px;color:var(--ink)}
+.modal-actions{display:flex;gap:9px;margin-top:18px}
+.modal-actions .primary-button{flex:1;margin:0}
+.modal-actions .secondary-button{padding:0 18px;font-size:13px}
