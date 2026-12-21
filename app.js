@@ -873,14 +873,36 @@ async function refreshScheduleCalendar() {
   $("scheduleCalendarTitle").textContent = calendarTitle(start,end);
   const generated = await db.rpc("pfc_generate_schedule",{p_from:from,p_to:to});
   if (generated.error) throw generated.error;
-  const [profilesResult,entriesResult] = await Promise.all([
+  const eventFrom = new Date(start); eventFrom.setDate(eventFrom.getDate()-2);
+  const [profilesResult,entriesResult,eventsResult] = await Promise.all([
     db.from("profiles").select("id,full_name,is_active").eq("role","employee").eq("is_active",true).order("full_name"),
-    db.from("pfc_schedule_entries").select("id,employee_id,work_date,status,planned_start,planned_end,planned_hours,note,source").gte("work_date",from).lte("work_date",to).order("planned_start",{ascending:true})
+    db.from("pfc_schedule_entries").select("id,employee_id,work_date,status,planned_start,planned_end,planned_hours,note,source").gte("work_date",from).lte("work_date",to).order("planned_start",{ascending:true}),
+    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",eventFrom.toISOString()).lt("occurred_at",end.toISOString()).order("occurred_at",{ascending:true}).limit(10000)
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (entriesResult.error) throw entriesResult.error;
+  if (eventsResult.error) throw eventsResult.error;
   const profiles = profilesResult.data || [];
   const names = new Map(profiles.map(p=>[p.id,p.full_name]));
+  const actualByDay = new Map(), openByEmployee = new Map();
+  (eventsResult.data || []).forEach(event=>{
+    let shift=openByEmployee.get(event.user_id);
+    if(event.event_type==="check_in"){
+      shift={employee_id:event.user_id,arrival:event.occurred_at,departure:null};
+      openByEmployee.set(event.user_id,shift);
+      const day=localDateKey(event.occurred_at);
+      if(!actualByDay.has(day))actualByDay.set(day,[]);
+      actualByDay.get(day).push(shift);
+    }else if(event.event_type==="check_out"){
+      if(shift){shift.departure=event.occurred_at;openByEmployee.delete(event.user_id);}
+      else{
+        const day=localDateKey(event.occurred_at);
+        if(!actualByDay.has(day))actualByDay.set(day,[]);
+        actualByDay.get(day).push({employee_id:event.user_id,arrival:null,departure:event.occurred_at});
+      }
+    }
+  });
+  window.__scheduleActualByDay=actualByDay;
   window.__scheduleProfileNames = Object.fromEntries(names);
   scheduleCalendarEntries = entriesResult.data || [];
   const byDay = new Map();
@@ -910,18 +932,32 @@ async function refreshScheduleCalendar() {
 function renderScheduleDayDetails(key) {
   selectedScheduleDate=key;
   const entries=scheduleCalendarEntries.filter(e=>e.work_date===key);
+  const actual=window.__scheduleActualByDay?.get(key)||[];
   const namesNode=$("scheduleCalendarDetails");
   $("scheduleSelectedDate").textContent=formatLongDate(parseLocalDate(key));
   const addButton='<button type="button" class="primary-button schedule-add-button" id="addScheduleEntryBtn">＋ Добавить запись</button>';
-  if(!entries.length){namesNode.innerHTML=addButton+'<div class="empty-state">На эту дату нет записей графика.</div>';bindScheduleEntryButtons();return;}
+  const actualMarkup=shift=>{
+    const arrival=shift.arrival?formatTime(shift.arrival):"—:—";
+    const departure=shift.departure?formatTime(shift.departure):"ещё не отмечен";
+    return '<small class="schedule-actual-time">Факт NFC: приход '+arrival+' · уход '+departure+'</small>';
+  };
+  if(!entries.length&&!actual.length){namesNode.innerHTML=addButton+'<div class="empty-state">На эту дату нет записей графика и NFC-отметок.</div>';bindScheduleEntryButtons();return;}
   const order={work:0,extra_work:1,free_visit:2,day_off:3,vacation:4,sick_leave:5};
   entries.sort((a,b)=>(order[a.status]??9)-(order[b.status]??9));
-  namesNode.innerHTML=addButton+entries.map(e=>{
+  const shown=new Set();
+  const plannedHtml=entries.map(e=>{
+    shown.add(e.employee_id);
     const profileName=window.__scheduleProfileNames?.[e.employee_id]||"Сотрудник";
     const time=e.planned_start?(String(e.planned_start).slice(0,5)+"–"+String(e.planned_end).slice(0,5)):"Без фиксированного времени";
     const hours=e.planned_hours!=null?" · "+Number(e.planned_hours).toLocaleString("ru-RU")+" ч":"";
-    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b><small>'+escapeHtml(time)+hours+(e.note?' · '+escapeHtml(e.note):'')+'</small></div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
+    const actualHtml=actual.filter(x=>x.employee_id===e.employee_id).map(actualMarkup).join("");
+    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b><small>'+escapeHtml(time)+hours+(e.note?' · '+escapeHtml(e.note):'')+'</small>'+actualHtml+'</div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
   }).join("");
+  const actualOnly=actual.filter(x=>!shown.has(x.employee_id)).map(x=>{
+    const name=window.__scheduleProfileNames?.[x.employee_id]||"Сотрудник";
+    return '<div class="schedule-detail-row actual-only"><div><b>'+escapeHtml(name)+'</b><small>Нет записи в плане</small>'+actualMarkup(x)+'</div><span class="schedule-status">Факт</span></div>';
+  }).join("");
+  namesNode.innerHTML=addButton+plannedHtml+actualOnly;
   bindScheduleEntryButtons();
 }
 function bindScheduleEntryButtons(){
