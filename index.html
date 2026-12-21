@@ -111,7 +111,7 @@
       <div class="page-heading">
         <div><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1 id="employeeName">Сотрудник</h1><p id="employeeDate"></p></div>
       </div>
-      <div class="employee-status-card">
+      <div id="employeeStatusCard" class="employee-status-card is-finished">
         <span class="status-indicator" id="employeeStatusDot"></span>
         <div><div class="summary-label">ТЕКУЩИЙ СТАТУС</div><strong id="employeeStatus">Не на работе</strong><p id="employeeShiftDuration" class="employee-shift-duration" hidden></p></div>
       </div>
@@ -121,9 +121,9 @@
           <div><span>Приход</span><strong id="arrivalTime">—:—</strong></div>
           <div><span>Уход</span><strong id="departureTime">—:—</strong></div>
         </div>
-        <p id="employeeMessage" class="form-hint">Отметьтесь у NFC-метки на входе.</p>
+        <p id="employeeMessage" class="form-hint">Отметьтесь у NFC-метки на входе.</p>\n        <p id="employeeLastMark" class="employee-last-mark">Отметок пока нет.</p>
       </div>
-      <div id="nfcResult" class="nfc-result" hidden></div>
+      <div class="panel employee-week-card"><h2>За последние 7 дней</h2><div class="employee-week-stats"><div><strong id="employeeWeekShifts">0</strong><span>Смен</span></div><div><strong id="employeeWeekHours">0 ч</strong><span>Отработано</span></div></div></div>\n      <div id="nfcResult" class="nfc-result" hidden></div>
     </section>
   </main>
 
@@ -152,6 +152,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-shift-duration1"></script>
+  <script src="./app.js?v=20261221-employee-home2"></script>
 </body>
 </html>
