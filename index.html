@@ -124,7 +124,8 @@
         <p id="employeeMessage" class="form-hint">Отметьтесь у NFC-метки на входе.</p>
         <p id="employeeLastMark" class="employee-last-mark">Отметок пока нет.</p>
       </div>
-      <div class="panel employee-week-card"><h2>За последние 7 дней</h2><div class="employee-week-stats"><div><strong id="employeeWeekShifts">0</strong><span>Смен</span></div><div><strong id="employeeWeekHours">0 ч</strong><span>Отработано</span></div></div></div>\n      <div id="nfcResult" class="nfc-result" hidden></div>
+      <div class="panel employee-week-card"><h2>За последние 7 дней</h2><div class="employee-week-stats"><div><strong id="employeeWeekShifts">0</strong><span>Смен</span></div><div><strong id="employeeWeekHours">0 ч</strong><span>Отработано</span></div></div></div>
+      <button id="employeeHistoryBtn" class="primary-button history-open-button" type="button">История смен</button>\n      <div id="nfcResult" class="nfc-result" hidden></div>
     </section>
   </main>
 
@@ -153,6 +154,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261221-employee-home2"></script>
+  <script src="./app.js?v=20261221-shift-history1"></script>
 </body>
 </html>
