@@ -21,6 +21,8 @@ let editingManualShiftId = null;
 let scheduleCalendarDate = new Date();
 let scheduleCalendarMode = "month";
 let scheduleCalendarEntries = [];
+let editingScheduleEntryId = null;
+let selectedScheduleDate = null;
 
 function toast(message) {
   const node = $("toast");
@@ -881,19 +883,85 @@ async function refreshScheduleCalendar() {
   renderScheduleDayDetails(localDateKey(scheduleCalendarDate));
 }
 function renderScheduleDayDetails(key) {
+  selectedScheduleDate=key;
   const entries=scheduleCalendarEntries.filter(e=>e.work_date===key);
   const namesNode=$("scheduleCalendarDetails");
-  const date=parseLocalDate(key);
-  $("scheduleSelectedDate").textContent=formatLongDate(date);
-  if(!entries.length){namesNode.innerHTML='<div class="empty-state">На эту дату нет записей графика.</div>';return;}
+  $("scheduleSelectedDate").textContent=formatLongDate(parseLocalDate(key));
+  const addButton='<button type="button" class="primary-button schedule-add-button" id="addScheduleEntryBtn">＋ Добавить запись</button>';
+  if(!entries.length){namesNode.innerHTML=addButton+'<div class="empty-state">На эту дату нет записей графика.</div>';bindScheduleEntryButtons();return;}
   const order={work:0,extra_work:1,free_visit:2,day_off:3,vacation:4,sick_leave:5};
   entries.sort((a,b)=>(order[a.status]??9)-(order[b.status]??9));
-  namesNode.innerHTML=entries.map(e=>{
+  namesNode.innerHTML=addButton+entries.map(e=>{
     const profileName=window.__scheduleProfileNames?.[e.employee_id]||"Сотрудник";
     const time=e.planned_start?(String(e.planned_start).slice(0,5)+"–"+String(e.planned_end).slice(0,5)):"Без фиксированного времени";
     const hours=e.planned_hours!=null?" · "+Number(e.planned_hours).toLocaleString("ru-RU")+" ч":"";
-    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b><small>'+escapeHtml(time)+hours+(e.note?' · '+escapeHtml(e.note):'')+'</small></div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span></div>';
+    return '<div class="schedule-detail-row"><div><b>'+escapeHtml(profileName)+'</b><small>'+escapeHtml(time)+hours+(e.note?' · '+escapeHtml(e.note):'')+'</small></div><span class="schedule-status '+escapeHtml(e.status)+'">'+scheduleStatusLabel(e)+'</span><button type="button" class="secondary-button schedule-edit-button" data-edit-schedule="'+e.id+'">Изменить</button></div>';
   }).join("");
+  bindScheduleEntryButtons();
+}
+function bindScheduleEntryButtons(){
+  $("addScheduleEntryBtn")?.addEventListener("click",()=>openScheduleEntryEditor(null,selectedScheduleDate));
+  document.querySelectorAll("[data-edit-schedule]").forEach(button=>button.addEventListener("click",()=>{
+    const entry=scheduleCalendarEntries.find(e=>e.id===button.dataset.editSchedule);
+    if(entry) openScheduleEntryEditor(entry,entry.work_date);
+  }));
+}
+function openScheduleEntryEditor(entry,date){
+  editingScheduleEntryId=entry?.id||null;
+  $("scheduleEntryTitle").textContent=entry?"Изменить запись графика":"Добавить запись графика";
+  $("scheduleEntryId").value=entry?.id||"";
+  $("scheduleEntryDate").value=date;
+  $("scheduleEntryEmployee").innerHTML='<option value="">Выберите сотрудника</option>'+Object.entries(window.__scheduleProfileNames||{}).map(([id,name])=>'<option value="'+id+'">'+escapeHtml(name)+'</option>').join("");
+  $("scheduleEntryEmployee").value=entry?.employee_id||"";
+  $("scheduleEntryStatus").value=entry?.status||"work";
+  $("scheduleEntryStart").value=entry?.planned_start?String(entry.planned_start).slice(0,5):"09:00";
+  $("scheduleEntryEnd").value=entry?.planned_end?String(entry.planned_end).slice(0,5):"18:00";
+  $("scheduleEntryBreak").value=entry?.break_minutes??60;
+  $("scheduleEntryNote").value=entry?.note||"";
+  $("scheduleEntryDeleteBtn").hidden=!entry;
+  $("scheduleEntryModal").hidden=false;
+  scheduleEntryStatusChanged();
+}
+function scheduleEntryStatusChanged(){
+  const timed=["work","extra_work"].includes($("scheduleEntryStatus").value);
+  $("scheduleEntryTimeFields").hidden=!timed;
+  $("scheduleEntryStart").required=timed;
+  $("scheduleEntryEnd").required=timed;
+}
+async function saveScheduleEntry(event){
+  event.preventDefault();
+  const employeeId=$("scheduleEntryEmployee").value, date=$("scheduleEntryDate").value, status=$("scheduleEntryStatus").value;
+  const timed=["work","extra_work"].includes(status);
+  const start=$("scheduleEntryStart").value, end=$("scheduleEntryEnd").value;
+  if(!employeeId||!date){toast("Выберите сотрудника и дату.");return;}
+  if(timed&&(!start||!end||end<=start)){toast("Проверьте время начала и окончания смены.");return;}
+  const breakMinutes=timed?Number($("scheduleEntryBreak").value||0):0;
+  const hours=timed?Math.max(0,(new Date("2000-01-01T"+end)-new Date("2000-01-01T"+start))/3600000-breakMinutes/60):null;
+  const payload={employee_id:employeeId,work_date:date,status,planned_start:timed?start:null,planned_end:timed?end:null,break_minutes:breakMinutes,planned_hours:hours,note:$("scheduleEntryNote").value.trim()||null,source:"manual",updated_by:currentUser.id};
+  const button=$("scheduleEntrySaveBtn");button.disabled=true;
+  try{
+    let result;
+    if(editingScheduleEntryId) result=await db.from("pfc_schedule_entries").update(payload).eq("id",editingScheduleEntryId);
+    else result=await db.from("pfc_schedule_entries").insert({...payload,created_by:currentUser.id});
+    if(result.error)throw result.error;
+    $("scheduleEntryModal").hidden=true;
+    toast("Запись графика сохранена.");
+    await refreshScheduleCalendar();
+    renderScheduleDayDetails(date);
+  }catch(error){toast(error.message||"Не удалось сохранить запись.");}
+  finally{button.disabled=false;}
+}
+async function deleteScheduleEntry(){
+  if(!editingScheduleEntryId||!confirm("Удалить эту запись из графика?"))return;
+  try{
+    const {error}=await db.from("pfc_schedule_entries").delete().eq("id",editingScheduleEntryId);
+    if(error)throw error;
+    const date=$("scheduleEntryDate").value;
+    $("scheduleEntryModal").hidden=true;
+    toast("Запись удалена.");
+    await refreshScheduleCalendar();
+    renderScheduleDayDetails(date);
+  }catch(error){toast(error.message||"Не удалось удалить запись.");}
 }
 async function shiftScheduleCalendar(delta) {
   const unit=scheduleCalendarMode==="month"?"month":scheduleCalendarMode==="14days"?"day":"week";
@@ -1038,6 +1106,12 @@ document.querySelectorAll("[data-calendar-mode]").forEach(button=>button.addEven
   document.querySelectorAll("[data-calendar-mode]").forEach(item=>item.classList.toggle("active",item===button));
   refreshScheduleCalendar().catch(error=>toast(error.message));
 }));
+$("scheduleEntryStatus").addEventListener("change",scheduleEntryStatusChanged);
+$("scheduleEntryForm").addEventListener("submit",saveScheduleEntry);
+$("scheduleEntryDeleteBtn").addEventListener("click",deleteScheduleEntry);
+$("closeScheduleEntryBtn").addEventListener("click",()=>$("scheduleEntryModal").hidden=true);
+$("cancelScheduleEntryBtn").addEventListener("click",()=>$("scheduleEntryModal").hidden=true);
+$("scheduleEntryModal").addEventListener("click",event=>{if(event.target===$("scheduleEntryModal"))$("scheduleEntryModal").hidden=true;});
 $("scheduleCalendarGrid").addEventListener("click",event=>{
   const cell=event.target.closest("[data-schedule-date]");
   if(!cell)return;
