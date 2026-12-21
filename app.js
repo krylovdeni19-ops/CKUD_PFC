@@ -186,7 +186,7 @@ async function refreshTimesheet() {
   }
   const [profilesResult,scheduleResult] = await Promise.all([
     db.from("profiles").select("id,full_name,is_active,hourly_rate").eq("role","employee").order("full_name"),
-    db.from("pfc_schedule_entries").select("employee_id,work_date,status,planned_hours").gte("work_date",fromKey).lt("work_date",toKey).order("work_date")
+    db.from("pfc_schedule_entries").select("employee_id,work_date,status,planned_hours").gte("work_date",fromKey).lte("work_date",toKey).order("work_date")
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (scheduleResult.error) throw scheduleResult.error;
