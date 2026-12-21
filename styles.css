@@ -291,3 +291,10 @@ button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 .schedule-entry-actions{display:flex;gap:7px;flex-wrap:wrap}
 .schedule-entry-actions button{flex:1;min-width:72px}
 .danger-button{border:1px solid #f0caca;background:#fff0f0;color:#b43e3e;border-radius:10px;padding:11px 12px;font-weight:700}
+
+.timesheet-plan-difference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin-top:8px;border-radius:12px;background:var(--surface-2,#f4f5f7);font-size:13px}
+.timesheet-plan-difference b{font-size:15px}
+.timesheet-plan-difference.positive b{color:#16834a}
+.timesheet-plan-difference.negative b{color:#c04444}
+.timesheet-plan-difference.neutral b{color:var(--text)}
+.timesheet-plan-difference small{color:var(--muted);margin-left:auto}
