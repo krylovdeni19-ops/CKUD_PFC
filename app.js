@@ -971,7 +971,7 @@ function renderScheduleDayDetails(key) {
   const actual=window.__scheduleActualByDay?.get(key)||[];
   const namesNode=$("scheduleCalendarDetails");
   $("scheduleSelectedDate").textContent=formatLongDate(parseLocalDate(key));
-  const addButton='<button type="button" class="primary-button schedule-add-button" id="addScheduleEntryBtn">＋ Добавить запись</button>';
+  const addButton='<div class="schedule-legend"><span><i class="plan-dot"></i> План</span><span><i class="fact-dot"></i> Факт</span><span><i class="warning-dot"></i> Отклонение</span></div><button type="button" class="primary-button schedule-add-button" id="addScheduleEntryBtn">＋ Добавить запись</button>';
   const actualByEmployee=new Map();actual.forEach(s=>{if(!actualByEmployee.has(s.employee_id))actualByEmployee.set(s.employee_id,[]);actualByEmployee.get(s.employee_id).push(s);});
   const actualMarkup=(id,entry)=>{
     const summary=summarizeActualShifts(actualByEmployee.get(id)||[]);
