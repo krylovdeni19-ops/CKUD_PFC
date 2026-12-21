@@ -301,3 +301,20 @@ button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 
 .schedule-actual-time{display:block!important;margin-top:5px;color:#16834a!important;font-weight:600}
 .schedule-detail-row.actual-only{border:1px dashed var(--border-color,#d7dbe0);border-radius:12px;padding:10px}
+
+/* Plan / fact visual comparison */
+.schedule-day-person{display:block;min-width:0;margin:2px 0;padding:2px 3px;border-radius:5px;background:rgba(255,255,255,.72);overflow:hidden}
+.schedule-day-person>b{display:block;font-size:8px;line-height:1.2;color:var(--text)}
+.schedule-day-person small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:7px;line-height:1.35;font-weight:700}
+.schedule-plan-chip,.schedule-plan-line{color:#315fba!important;background:#edf3ff}
+.schedule-fact-chip,.schedule-fact-line{color:#187747!important;background:#e8f5ed}
+.schedule-plan-line,.schedule-fact-line{padding:4px 7px;border-radius:6px;margin-top:5px;font-size:11px!important;font-weight:700}
+.schedule-fact-line.fact-warning{color:#a73535!important;background:#fff0ef}
+.schedule-day-person .schedule-fact-chip{margin-top:1px}
+.schedule-plan-line.flexible-plan{color:#52627d!important;background:#eef1f6}
+.schedule-legend{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 9px;font-size:10px;font-weight:700}
+.schedule-legend span{display:inline-flex;align-items:center;gap:5px}
+.schedule-legend i{display:inline-block;width:8px;height:8px;border-radius:50%}
+.schedule-legend .plan-dot{background:#4778d5}
+.schedule-legend .fact-dot{background:#26945c}
+.schedule-legend .warning-dot{background:#d45a55}
