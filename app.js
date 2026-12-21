@@ -307,6 +307,7 @@ $("loginForm").addEventListener("submit", async event => {
 $("createEmployeeForm").addEventListener("submit",createEmployee);
 $("editEmployeeForm").addEventListener("submit",saveEmployeeEdits);
 $("cancelEmployeeEditBtn").addEventListener("click",() => $("editEmployeeModal").hidden = true);
+$("cancelEmployeeEditBtn2").addEventListener("click",() => $("editEmployeeModal").hidden = true);
 $("editEmployeeModal").addEventListener("click",event => { if (event.target === $("editEmployeeModal")) $("editEmployeeModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => refreshManager().then(() => toast("Данные обновлены.")).catch(error => toast(error.message)));
