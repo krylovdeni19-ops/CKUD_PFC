@@ -179,26 +179,63 @@ function formatDuration(ms) {
   return Math.floor(minutes/60) + " ч " + String(minutes%60).padStart(2,"0") + " мин";
 }
 async function loadEmployeeHistory(profile) {
-  $("historyEmployeeName").textContent = profile.full_name;
+  $("historyEmployeeName").textContent = profile.id === currentUser.id && currentProfile.role === "employee"
+    ? "Моя история смен" : profile.full_name;
   $("historyContent").innerHTML = '<div class="loading-state">Загружаем историю…</div>';
   $("historyModal").hidden = false;
-  const {data,error} = await db.from("attendance_events").select("id,event_type,occurred_at").eq("user_id",profile.id).order("occurred_at",{ascending:false}).limit(300);
+  const {data,error} = await db.from("attendance_events")
+    .select("id,event_type,occurred_at")
+    .eq("user_id",profile.id)
+    .order("occurred_at",{ascending:true})
+    .limit(1000);
   if (error) throw error;
-  const events = (data || []).sort((a,b)=>new Date(a.occurred_at)-new Date(b.occurred_at));
-  if (!events.length) { $("historyContent").innerHTML = '<div class="empty-state">У этого сотрудника пока нет отметок.</div>'; return; }
+  const events = data || [];
+  if (!events.length) {
+    $("historyContent").innerHTML = '<div class="empty-state">Пока нет завершённых смен и отметок.</div>';
+    return;
+  }
+
   const days = new Map();
-  events.forEach(event => { const key = localDateKey(event.occurred_at); if (!days.has(key)) days.set(key,[]); days.get(key).push(event); });
-  const html = [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([key,list]) => {
-    let openAt = null, total = 0;
-    const items = list.map(event => {
-      if (event.event_type === "check_in") { openAt = new Date(event.occurred_at); return {label:"Приход",time:formatTime(event.occurred_at),kind:"in"}; }
-      const start = openAt; if (start) total += new Date(event.occurred_at)-start; openAt = null;
-      return {label:"Уход",time:formatTime(event.occurred_at),kind:"out"};
-    });
-    const stillOpen = !!openAt; const duration = total + (stillOpen ? Date.now()-openAt : 0);
-    return '<section class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(duration)+(stillOpen ? " · открыта" : "")+'</span></div><div class="history-events">'+items.map(item=>'<div class="history-event"><i class="'+item.kind+'"></i><span>'+item.label+'</span><b>'+item.time+'</b></div>').join("")+'</div></section>';
+  let openShift = null;
+  events.forEach(event => {
+    if (event.event_type === "check_in") {
+      if (openShift) {
+        openShift.unclosed = true;
+        addShiftToDay(openShift);
+      }
+      openShift = {date:localDateKey(event.occurred_at),arrival:event.occurred_at,departure:null,open:true};
+    } else if (event.event_type === "check_out") {
+      if (openShift) {
+        openShift.departure = event.occurred_at;
+        openShift.open = false;
+        addShiftToDay(openShift);
+        openShift = null;
+      } else {
+        const date = localDateKey(event.occurred_at);
+        if (!days.has(date)) days.set(date,[]);
+        days.get(date).push({date,arrival:null,departure:event.occurred_at,orphan:true,duration:0});
+      }
+    }
+  });
+  if (openShift) addShiftToDay(openShift);
+
+  function addShiftToDay(shift) {
+    if (!days.has(shift.date)) days.set(shift.date,[]);
+    const start = shift.arrival ? new Date(shift.arrival).getTime() : 0;
+    const end = shift.departure ? new Date(shift.departure).getTime() : Date.now();
+    shift.duration = shift.arrival ? Math.max(0,end-start) : 0;
+    days.get(shift.date).push(shift);
+  }
+
+  const html = [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([key,shifts]) => {
+    const total = shifts.reduce((sum,shift)=>sum+(shift.duration||0),0);
+    const rows = shifts.map(shift => {
+      if (shift.orphan) return '<div class="history-shift anomaly"><div class="history-shift-times"><span>Нет пары прихода</span><b>Уход · '+formatTime(shift.departure)+'</b></div></div>';
+      return '<div class="history-shift'+(shift.open ? ' is-open' : '')+'"><div class="history-shift-times"><span>Приход <b>'+formatTime(shift.arrival)+'</b></span><span>Уход <b>'+(shift.departure ? formatTime(shift.departure) : '—:—')+'</b></span></div><div class="history-shift-total">'+formatDuration(shift.duration)+(shift.open ? ' · смена открыта' : '')+'</div></div>';
+    }).join("");
+    return '<section class="history-day"><div class="history-day-head"><b>'+formatDateKey(key)+'</b><span>'+formatDuration(total)+(shifts.some(shift=>shift.open) ? ' · открыта' : '')+'</span></div>'+rows+'</section>';
   }).join("");
-  $("historyContent").innerHTML = html + '<p class="form-hint">Показаны последние 300 отметок. Продолжительность считается по парам приход–уход.</p>';
+  $("historyContent").innerHTML = html + '<p class="form-hint">Показаны последние 1000 отметок. Время считается по фактической паре приход–уход.</p>';
 }
 function plural(value, forms) {
   const n = Math.abs(value) % 100, last = n % 10;
@@ -395,6 +432,7 @@ $("cancelEmployeeEditBtn").addEventListener("click",() => $("editEmployeeModal")
 $("cancelEmployeeEditBtn2").addEventListener("click",() => $("editEmployeeModal").hidden = true);
 $("editEmployeeModal").addEventListener("click",event => { if (event.target === $("editEmployeeModal")) $("editEmployeeModal").hidden = true; });
 $("closeHistoryBtn").addEventListener("click",() => $("historyModal").hidden = true);
+$("employeeHistoryBtn").addEventListener("click",() => loadEmployeeHistory(currentProfile).catch(error => toast(error.message || "Не удалось загрузить историю.")));
 $("historyModal").addEventListener("click",event => { if (event.target === $("historyModal")) $("historyModal").hidden = true; });
 $("logoutBtn").addEventListener("click",logout);
 $("refreshBtn").addEventListener("click",() => refreshManager().then(() => toast("Данные обновлены.")).catch(error => toast(error.message)));
