@@ -60,7 +60,7 @@ begin
       v_hours := null;
 
       if s.pattern_type = 'five_two' then
-        is_work := coalesce((s.config->'work_days') ? dow::text, false);
+        is_work := coalesce((s.config->'work_days') @> to_jsonb(array[dow]), false);
         if is_work then
           v_start := nullif(s.config->>'start_time','')::time;
           v_end := nullif(s.config->>'end_time','')::time;
