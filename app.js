@@ -356,6 +356,9 @@ async function saveManualShift(event) {
   button.disabled = true;
   button.textContent = "Сохраняем…";
   try {
+    const selectedMonth = start.getFullYear()+"-"+String(start.getMonth()+1).padStart(2,"0");
+    $("timesheetMonth").value = selectedMonth;
+    activeTimesheetMonth = selectedMonth;
     const params = {
       p_employee_id:activeTimesheetProfile.id,
       p_arrival:start.toISOString(),
@@ -408,7 +411,7 @@ async function loadEmployeeHistory(profile) {
   $("historyContent").innerHTML = '<div class="loading-state">Загружаем историю…</div>';
   $("historyModal").hidden = false;
   const {data,error} = await db.from("attendance_events")
-    .select("id,event_type,occurred_at")
+    .select("id,event_type,occurred_at,source,note")
     .eq("user_id",profile.id)
     .order("occurred_at",{ascending:true})
     .limit(1000);
@@ -427,7 +430,7 @@ async function loadEmployeeHistory(profile) {
         openShift.unclosed = true;
         addShiftToDay(openShift);
       }
-      openShift = {date:localDateKey(event.occurred_at),arrival:event.occurred_at,departure:null,open:true};
+      openShift = {date:localDateKey(event.occurred_at),arrival:event.occurred_at,departure:null,open:true,source:event.source,note:event.note};
     } else if (event.event_type === "check_out") {
       if (openShift) {
         openShift.departure = event.occurred_at;
@@ -706,11 +709,6 @@ $("historyContent").addEventListener("click",event => {
   const editButton = event.target.closest("[data-edit-manual-shift]");
   if (editButton) {
     const id = editButton.dataset.editManualShift;
-    const day = [...$("historyContent").querySelectorAll(".history-day")];
-    const eventRow = editButton.closest(".history-event");
-    const text = eventRow?.querySelector("span")?.textContent || "";
-    const times = text.match(/(\\d{1,2}:\\d{2}) — (\\d{1,2}:\\d{2})/);
-    const dateText = eventRow?.closest(".history-day")?.querySelector(".history-day-head b")?.textContent;
     const allEvents = window.__ckudManualShifts || [];
     const shift = allEvents.find(item => item.manual_shift_id === id);
     if (shift) openManualShiftModal(shift);
