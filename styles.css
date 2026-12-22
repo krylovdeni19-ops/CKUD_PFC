@@ -432,3 +432,63 @@ body{background:#f4f6f5}
  .schedule-calendar-toolbar{grid-template-columns:38px minmax(0,1fr) 38px auto;gap:5px}
  .schedule-calendar-toolbar button{padding:0 8px;font-size:11px}
 }
+
+
+/* Visual refresh — stage 3: monthly timesheet */
+.timesheet-heading{align-items:flex-end;gap:12px;margin:18px 0 15px}
+.timesheet-heading h2{font-size:20px;letter-spacing:-.55px;color:#29382f}
+.timesheet-heading p{font-size:11px;line-height:1.4;color:#849087;margin-top:5px}
+.month-picker{height:42px;min-width:132px;border:1px solid #e1e9e3;border-radius:12px;background:#fff;color:#315d43;font-weight:700;box-shadow:0 2px 7px rgba(25,55,40,.035)}
+.timesheet-totals{gap:8px;margin:15px 0}
+.timesheet-totals>div{padding:13px 11px;border:1px solid #e7ece8;border-radius:15px;background:#fff;box-shadow:0 2px 8px rgba(25,55,40,.025)}
+.timesheet-totals span{font-size:9px;letter-spacing:.1px;color:#87928a}
+.timesheet-totals b{font-size:18px;letter-spacing:-.45px;color:#2c4033;margin-top:6px}
+.timesheet-totals>div:first-child b{color:#23734a}
+.timesheet-totals>div:last-child b{color:#286b4a}
+.timesheet-note{padding:12px 13px;margin:0 0 15px;border:1px solid #e5ece7;border-radius:13px;background:#f1f6f2;color:#64766a;font-size:10px;line-height:1.5}
+.timesheet-list{gap:11px}
+.timesheet-employee-card{padding:15px;border:1px solid #e5ebe6;border-radius:17px;background:#fff;box-shadow:0 3px 11px rgba(25,55,40,.035);transition:border-color .15s,transform .15s}
+.timesheet-employee-card.is-open{border-color:#9bc9ac;background:#fbfefc}
+.timesheet-employee-card:active{transform:scale(.992)}
+.timesheet-employee-top b{font-size:14px;letter-spacing:-.2px;color:#2c3b31}
+.timesheet-employee-top small{font-size:10px;color:#89938c}
+.timesheet-badge{padding:6px 9px;border-radius:8px;font-size:9px;font-weight:750;background:#f0f3f1;color:#68756c}
+.timesheet-badge.open{background:#e8f5ed;color:#207448}
+.timesheet-badge.warning{background:#fff3e5;color:#a76513}
+.timesheet-metrics{gap:7px;margin:14px 0 10px}
+.timesheet-metrics>span{padding:9px 8px;border-radius:11px;background:#f5f7f5}
+.timesheet-metrics span>span{font-size:9px;color:#89938c}
+.timesheet-metrics b{font-size:16px;letter-spacing:-.3px;color:#34443a}
+.timesheet-metrics>span:first-child b{color:#23734a}
+.timesheet-metrics>span:nth-child(2) b{color:#356d9a}
+.timesheet-plan-difference{margin-top:0;padding:10px 11px;border:1px solid #edf0ed;border-radius:11px;background:#fafbfa;font-size:10px;color:#718077}
+.timesheet-plan-difference b{font-size:13px;font-weight:800}
+.timesheet-plan-difference.positive{background:#f0f8f2;border-color:#e0eee4}
+.timesheet-plan-difference.negative{background:#fff5f4;border-color:#f4e4e2}
+.timesheet-plan-difference small{font-size:9px}
+.timesheet-pay{padding-top:11px;margin-top:11px;border-top:1px solid #edf0ed}
+.timesheet-pay>span{font-size:10px;color:#7e8981}
+.timesheet-pay b{font-size:17px;letter-spacing:-.35px;color:#23734a}
+.timesheet-card-hint{margin-top:10px;padding-top:9px;font-size:10px;color:#929b95}
+.timesheet-card-hint b{font-size:21px;color:#5a8067}
+.timesheet-detail-summary>div{border:1px solid #e7ece8;background:#f5f8f5;border-radius:13px}
+.timesheet-detail-summary>div:first-child b{color:#23734a}
+.history-day{border:1px solid #e8ede9;border-radius:13px;padding:12px;margin:9px 0;background:#fff}
+.history-day-head{gap:8px}
+.history-day-head b{font-size:12px;color:#35443a}
+.history-day-head span{font-size:11px;font-weight:750;color:#23734a}
+.history-event{padding:9px 0;font-size:11px;color:#65736a}
+.history-event b{font-size:11px;color:#34443a}
+@media(max-width:390px){
+ .timesheet-heading{align-items:flex-start;flex-wrap:wrap}
+ .timesheet-heading>div{flex:1 1 100%}
+ .month-picker{width:100%;max-width:none}
+ .timesheet-totals{gap:6px}
+ .timesheet-totals>div{padding:11px 8px}
+ .timesheet-totals span{font-size:8px}
+ .timesheet-totals b{font-size:16px}
+ .timesheet-employee-card{padding:13px}
+ .timesheet-metrics{gap:5px}
+ .timesheet-metrics>span{padding:8px 6px}
+ .timesheet-metrics b{font-size:14px}
+}
