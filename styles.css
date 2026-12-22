@@ -815,3 +815,6 @@ body{background:#f4f6f5}
  .admin-staff-meta span{font-size:8px;padding:3px 6px}
  .admin-staff-row>.employee-manage{padding:7px 8px;font-size:10px}
 }
+
+/* PFC brand icon */
+.brand-icon{object-fit:cover;background:#f7f2ff;border:1px solid #eadcf8;box-shadow:0 2px 8px rgba(81,19,154,.16)}
