@@ -335,3 +335,57 @@ button:focus-visible{outline:3px solid rgba(35,132,91,.28);outline-offset:2px}
 .schedule-detail-row .schedule-person-name.name-plan{color:#315fba!important;background:#edf3ff}
 .schedule-detail-row .schedule-person-name.name-fact{color:#187747!important;background:#e8f5ed}
 .schedule-detail-row .schedule-person-name.name-warning{color:#b33434!important;background:#fff0ef}
+
+
+/* Visual refresh — stage 1: manager dashboard and daily overview */
+:root{--accent:#247653;--surface:#fff;--line:#e9edf0;--muted:#7d8791}
+body{background:#f4f6f5}
+.app-shell{padding-left:18px;padding-right:18px}
+.topbar{height:68px;border-bottom:1px solid #e8ece9}
+.brand{gap:10px}
+.brand-icon{width:38px;height:38px;border-radius:12px;background:#1f6849;box-shadow:0 3px 8px rgba(31,104,73,.16)}
+.brand b{font-size:14px;letter-spacing:-.25px}
+.brand small{font-size:10px;color:#89938d}
+.page-heading{padding:25px 0 19px}
+.page-heading .eyebrow{color:#668575;letter-spacing:1.25px}
+.page-heading h1{font-size:29px;letter-spacing:-1.15px;margin:7px 0 5px}
+.page-heading p{font-size:13px;color:#7c8781}
+.refresh-button{width:44px;height:44px;border:1px solid #e2e9e4;border-radius:14px;background:#fff;color:#26714f;box-shadow:0 2px 7px rgba(25,55,40,.04);font-size:22px}
+.summary-card{position:relative;overflow:hidden;background:#1e3028;border:1px solid #29483a;border-radius:22px;padding:22px 22px 19px;margin-bottom:15px;box-shadow:0 8px 20px rgba(28,57,43,.08)}
+.summary-card:after{content:"";position:absolute;width:150px;height:150px;right:-62px;top:-76px;border:1px solid rgba(255,255,255,.09);border-radius:50%;box-shadow:0 0 0 18px rgba(255,255,255,.025),0 0 0 38px rgba(255,255,255,.02);pointer-events:none}
+.summary-label{color:#b7c9be;font-size:10px;letter-spacing:1.35px}
+.summary-number{margin:11px 0 11px;gap:10px}
+.summary-number strong{font-size:58px;letter-spacing:-2.5px}
+.summary-number span{color:#c6d3cb;font-size:13px}
+.summary-foot{color:#c2d0c7;font-size:11px}
+.live-dot{background:#58d69a;box-shadow:0 0 0 4px rgba(88,214,154,.14)}
+.daily-counters{gap:9px;margin:0 0 20px}
+.counter{border:1px solid #e8ece9;border-radius:15px;padding:12px 5px 11px;box-shadow:0 2px 8px rgba(20,40,30,.025)}
+.counter b{font-size:23px;margin-bottom:6px;letter-spacing:-.5px}
+.counter span{font-size:9px;letter-spacing:-.1px;color:#707b74}
+.counter.green{background:#f5fbf7}.counter.red{background:#fff8f7}.counter.orange{background:#fffbf4}
+.section-tabs{padding:4px;background:#e9eeeb;border:1px solid #e5eae6;border-radius:15px;gap:4px;margin-bottom:22px}
+.section-tab{height:42px;min-height:42px;border-radius:11px;font-size:12px;color:#77827b}
+.section-tab.active{background:#fff;color:#205d40;box-shadow:0 2px 6px rgba(25,55,40,.09)}
+.section-heading{margin-bottom:13px}
+.section-heading h2{font-size:18px;letter-spacing:-.45px}
+.date-chip{background:#e8f0eb;color:#3e6e55;border-radius:10px;font-weight:650}
+.status-legend{gap:9px 12px;padding:11px 12px;border-color:#e8ece9;border-radius:14px;box-shadow:0 2px 8px rgba(20,40,30,.025)}
+.staff-list{gap:10px}
+.staff-card{border:1px solid #e8ece9;border-left-width:4px;border-radius:16px;padding:15px 15px 14px;box-shadow:0 2px 9px rgba(20,40,30,.035)}
+.staff-card-top{align-items:center}
+.staff-name{font-size:14px;letter-spacing:-.15px}
+.staff-status{padding:6px 9px;font-size:10px;border-radius:8px}
+.staff-times{gap:24px;margin-top:13px}
+.staff-time span{font-size:10px;color:#89928c}
+.staff-time b{font-size:15px;letter-spacing:-.2px}
+.staff-shift-duration{margin-top:12px;padding-top:10px}
+.updated-at{margin:18px 0 8px;color:#929b95}
+@media(max-width:390px){
+ .app-shell{padding-left:15px;padding-right:15px}
+ .daily-counters{gap:6px}
+ .counter{padding:11px 3px 10px}
+ .counter span{font-size:8px}
+ .counter b{font-size:21px}
+ .section-tab{font-size:11px;padding:0 2px}
+}
