@@ -642,3 +642,6 @@ body{background:#f4f6f5}
 .employee-calendar-legend i.fact{background:#2c8a55}.employee-calendar-legend i.missed{background:#cf6556}
 .employee-calendar-detail{display:flex;flex-direction:column;gap:4px;margin-top:12px;padding:11px 12px;border-radius:11px;background:#f7f8fa;font-size:12px;color:var(--muted)}
 .employee-calendar-detail strong{color:var(--text);font-size:13px}
+
+.employee-month-card{margin-top:14px}
+.employee-month-card h2{font-size:16px;margin:0 0 15px}
