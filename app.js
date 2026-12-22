@@ -309,7 +309,6 @@ async function loadTimesheetEmployeeDetails(profile, monthValue) {
     if (overlap <= 0 && !shift.orphan) return;
     shift.duration = overlap;
     totalMs += overlap;
-    if (!shift.orphan) shiftCount++;
     const key = shift.date || localDateKey(shift.departure);
     if (!days.has(key)) days.set(key,[]);
     days.get(key).push(shift);
@@ -333,6 +332,9 @@ async function loadTimesheetEmployeeDetails(profile, monthValue) {
     }
   });
   if (open) addShift(open);
+  shiftCount = new Set([...days.entries()]
+    .filter(([,items]) => items.some(item => !item.orphan))
+    .map(([date]) => date)).size;
   const dayHtml = [...days.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([key,shifts]) => {
     const dayTotal = shifts.reduce((sum,shift)=>sum+(shift.duration||0),0);
     const dayPay = dayTotal / 3600000 * Number(profile.hourly_rate || 0);
@@ -539,10 +541,11 @@ async function refreshEmployee() {
     ? "Последняя отметка: " + (lastEvent.event_type === "check_in" ? "приход" : "уход") + " · " + formatDateKey(localDateKey(lastEvent.occurred_at)) + " в " + formatTime(lastEvent.occurred_at)
     : "Отметок пока нет.";
 
-  let shifts = 0, workedMs = 0, openAt = null;
+  let workedMs = 0, openAt = null;
+  const workedDays = new Set();
   events.forEach(event => {
     if (event.event_type === "check_in") {
-      shifts++;
+      workedDays.add(localDateKey(event.occurred_at));
       if (openAt === null) openAt = new Date(event.occurred_at).getTime();
     } else if (event.event_type === "check_out" && openAt !== null) {
       workedMs += Math.max(0,new Date(event.occurred_at).getTime()-openAt);
@@ -550,7 +553,7 @@ async function refreshEmployee() {
     }
   });
   if (openAt !== null) workedMs += Math.max(0,Date.now()-openAt);
-  $("employeeWeekShifts").textContent = String(shifts);
+  $("employeeWeekShifts").textContent = String(workedDays.size);
   $("employeeWeekHours").textContent = (workedMs/3600000).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1}) + " ч";
 }
 async function recordAttendance(eventType) {
