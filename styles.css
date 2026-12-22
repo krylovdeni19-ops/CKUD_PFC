@@ -389,3 +389,46 @@ body{background:#f4f6f5}
  .counter b{font-size:21px}
  .section-tab{font-size:11px;padding:0 2px}
 }
+
+
+/* Visual refresh — stage 2: schedule calendar */
+.schedule-calendar-toolbar{grid-template-columns:42px minmax(0,1fr) 42px auto;gap:8px;margin:14px 0 12px}
+.schedule-calendar-toolbar b{font-size:15px;font-weight:750;letter-spacing:-.3px;color:#27372e}
+.schedule-calendar-toolbar button{height:42px;min-height:42px;border:1px solid #e4eae5;border-radius:12px;background:#fff;color:#35684d;font-size:12px;font-weight:700;box-shadow:0 2px 6px rgba(25,55,40,.035)}
+.schedule-calendar-toolbar button:active,.schedule-calendar-modes button:active{transform:scale(.97)}
+.schedule-calendar-modes{padding:4px;gap:4px;background:#e9eeeb;border:1px solid #e5eae6;border-radius:14px;margin:10px 0 13px}
+.schedule-calendar-modes button{min-height:40px;border-radius:10px;color:#758078;font-size:12px}
+.schedule-calendar-modes button.active{background:#fff;color:#205d40;box-shadow:0 2px 6px rgba(25,55,40,.08)}
+.schedule-calendar-grid{gap:5px}
+.schedule-weekday{padding:7px 0 6px;color:#849087;font-size:10px;font-weight:750}
+.schedule-day-cell{min-height:91px;padding:7px 5px 6px;border:1px solid #e8ede9;border-radius:12px;background:#fff;box-shadow:0 1px 4px rgba(25,55,40,.025);gap:5px;transition:border-color .15s,background .15s}
+.schedule-day-cell:active{background:#f4f8f5}
+.schedule-day-cell.today{border:2px solid #32815a;background:#f7fbf8;padding:6px 4px}
+.schedule-day-cell.outside{background:#f1f3f2;opacity:.48;box-shadow:none}
+.schedule-day-number{font-size:12px;font-weight:800;color:#35443a}
+.schedule-day-cell.today .schedule-day-number{color:#1d754b}
+.schedule-day-count{font-size:8px;color:#89948c;font-weight:600}
+.schedule-day-chips{gap:3px}
+.schedule-day-chip{border-radius:5px;padding:3px 4px;background:#e9f4ed;color:#26714d;font-size:8px;line-height:1.2;font-weight:700}
+.schedule-day-chip.flexible{background:#eef1f7;color:#526486}
+.schedule-day-chips i{font-size:8px;color:#7e8981}
+.schedule-calendar-details{margin-top:15px;padding:16px;border:1px solid #e7ece8;border-radius:17px;box-shadow:0 3px 12px rgba(25,55,40,.035)}
+.schedule-calendar-details .section-heading{margin-bottom:12px}
+.schedule-calendar-details h3{font-size:17px;letter-spacing:-.35px;color:#29382f}
+.schedule-detail-row{padding:13px 0;border-top:1px solid #edf0ed;align-items:center}
+.schedule-detail-row>div{min-width:0}
+.schedule-detail-row .schedule-person-name{font-size:13px!important}
+.schedule-detail-row small{font-size:11px;line-height:1.45;color:#77827a}
+.schedule-edit-button{min-height:36px!important;border:1px solid #e2e9e3;border-radius:10px;background:#f8faf8;color:#397153;font-weight:700}
+.schedule-add-button{min-height:46px!important;border:1px dashed #b9d1c1;border-radius:12px;background:#f5faf6;color:#286c49;font-weight:750}
+.schedule-legend{gap:10px 14px;padding:10px 12px;border:1px solid #e8ece9;border-radius:12px;background:#fff;color:#69756d}
+.schedule-legend i{width:9px;height:9px}
+@media(max-width:390px){
+ .schedule-calendar-grid{gap:3px}
+ .schedule-day-cell{min-height:79px;padding:5px 3px}
+ .schedule-day-cell.today{padding:4px 2px}
+ .schedule-day-number{font-size:11px}
+ .schedule-day-chip{font-size:7px;padding:2px 3px}
+ .schedule-calendar-toolbar{grid-template-columns:38px minmax(0,1fr) 38px auto;gap:5px}
+ .schedule-calendar-toolbar button{padding:0 8px;font-size:11px}
+}
