@@ -744,3 +744,59 @@ body{background:#f4f6f5}
  #employeeView .employee-day-card .time-pair strong{font-size:18px}
  #employeeView .employee-calendar-day{height:30px}
 }
+
+
+/* Manual shift modal must sit above the employee history modal */
+#manualShiftModal{z-index:40}
+#historyModal{z-index:20}
+#manualShiftModal .manual-shift-modal{
+  width:min(100%,480px);
+  max-height:min(88dvh,760px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#manualShiftModal .manual-shift-modal input[type="datetime-local"],
+#manualShiftModal .manual-shift-modal textarea{
+  display:block;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+#manualShiftModal .manual-shift-modal input[type="datetime-local"]{
+  min-height:48px;
+  margin:0 0 10px;
+  padding:0 10px;
+  border:1px solid #dfe6e1;
+  border-radius:11px;
+  background:#fff;
+  color:#26372c;
+  font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  appearance:auto;
+}
+#manualShiftModal .manual-shift-modal textarea{
+  min-height:66px;
+  margin-top:5px;
+  padding:10px 11px;
+  font-size:14px;
+}
+#manualShiftModal .manual-shift-modal label{
+  display:block;
+  margin:12px 0 6px;
+  font-size:10px;
+  font-weight:750;
+  color:#52675a;
+}
+@media(max-width:390px){
+  #manualShiftModal{z-index:40;align-items:center;padding:10px}
+  #manualShiftModal .manual-shift-modal{
+    width:100%;
+    max-height:84dvh;
+    padding:14px;
+    border-radius:18px;
+  }
+  #manualShiftModal .manual-shift-modal input[type="datetime-local"]{
+    min-height:46px;
+    padding:0 8px;
+  }
+}
