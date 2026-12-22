@@ -10,6 +10,6 @@
   "theme_color": "#f7f8fa",
   "lang": "ru",
   "icons": [
-    {"src": "./icons/icon.svg?v=20261222-pfc-icon1", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+    {"src": "./icons/apple-touch-icon.png?v=20261222-pfc-icon3", "sizes": "180x180", "type": "image/png", "purpose": "any"}
   ]
 }
