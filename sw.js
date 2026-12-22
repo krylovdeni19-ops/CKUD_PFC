@@ -1,5 +1,5 @@
-const CACHE_NAME = "ckud-pfc-shell-v28";
-const APP_SHELL = ["./", "./index.html", "./styles.css?v=20261221-planfact10", "./app.js?v=20261221-planfact10", "./manifest.webmanifest", "./icons/icon.svg"];
+const CACHE_NAME = "ckud-pfc-shell-v29";
+const APP_SHELL = ["./", "./index.html", "./styles.css?v=20261222-visual1", "./app.js?v=20261222-visual1", "./manifest.webmanifest", "./icons/icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
 });
