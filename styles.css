@@ -492,3 +492,43 @@ body{background:#f4f6f5}
  .timesheet-metrics>span{padding:8px 6px}
  .timesheet-metrics b{font-size:14px}
 }
+
+
+/* Visual refresh — stage 4: employee shift history */
+.history-modal{width:min(100%,520px);max-height:min(88dvh,820px);padding:19px 17px 17px;border:1px solid #e6ece7;border-radius:22px;background:#f9fbf9;box-shadow:0 20px 65px rgba(20,45,30,.2)}
+.history-modal .modal-heading{position:sticky;top:-19px;z-index:2;margin:-19px -17px 13px;padding:17px 17px 13px;border-bottom:1px solid #e9eee9;border-radius:22px 22px 0 0;background:rgba(249,251,249,.97);backdrop-filter:blur(12px)}
+.history-modal .eyebrow{font-size:9px;letter-spacing:1px;color:#7e9184;font-weight:800}
+.history-modal .modal-heading h2{margin-top:4px;font-size:19px;line-height:1.25;letter-spacing:-.45px;color:#29382f}
+.history-modal .modal-close{width:36px;height:36px;border:1px solid #e4ebe5;border-radius:12px;background:#fff;color:#5e7565;font-size:22px}
+.timesheet-detail-summary{gap:9px;margin:12px 0 14px}
+.timesheet-detail-summary>div{padding:14px;border:1px solid #e4ebe5;border-radius:15px;background:#fff;box-shadow:0 2px 7px rgba(25,55,40,.025)}
+.timesheet-detail-summary span{font-size:9px;font-weight:650;color:#89948c}
+.timesheet-detail-summary b{font-size:19px;letter-spacing:-.35px;color:#2e4034}
+.timesheet-detail-summary>div:first-child b{color:#23734a}
+.manual-shift-add{min-height:44px!important;margin:2px 0 13px;border:1px dashed #b9d1c1;border-radius:12px;background:#f1f7f2;color:#286c49;font-size:12px;font-weight:750}
+.history-day{padding:12px 13px;margin:9px 0;border:1px solid #e7ece8;border-radius:15px;background:#fff;box-shadow:0 2px 7px rgba(25,55,40,.025)}
+.history-day-head{padding-bottom:9px;margin-bottom:8px;border-bottom:1px solid #edf1ed}
+.history-day-head b{font-size:12px;font-weight:800;color:#35443a}
+.history-day-head span{font-size:11px;font-weight:750;color:#23734a}
+.history-events{gap:5px}
+.history-event{grid-template-columns:8px minmax(0,1fr) auto;gap:8px;padding:7px 2px;font-size:11px;line-height:1.4;color:#66746b}
+.history-event i{width:7px;height:7px;background:#2c9a60}
+.history-event i.out{background:#9aa59d}
+.history-event b{font-size:11px;font-weight:800;color:#34443a}
+.history-event.manual{padding:9px 10px;border:1px solid #e1ece4;background:#f2f8f3}
+.history-shift{padding:11px 12px;margin-top:8px;border:1px solid #e8eee9;border-radius:12px;background:#f7faf7}
+.history-shift.is-open{border-color:#b9dfc9;background:#edf8f0}
+.history-shift.anomaly{border-color:#f0dfc7;background:#fff8ee}
+.history-shift-times{font-size:10px;color:#7b887f}
+.history-shift-times b{font-size:15px;color:#2d4034}
+.history-shift-total{margin-top:9px;font-size:12px;font-weight:800;color:#23734a}
+.manual-shift-footnote{padding:10px 11px;border-radius:11px;background:#f0f5f1;color:#748078;font-size:10px;line-height:1.45}
+.manual-shift-modal{border:1px solid #e5ebe6;border-radius:20px}
+@media(max-width:390px){
+ .history-modal{padding:16px 13px 13px;border-radius:19px}
+ .history-modal .modal-heading{top:-16px;margin:-16px -13px 11px;padding:14px 13px 11px}
+ .history-modal .modal-heading h2{font-size:17px}
+ .timesheet-detail-summary>div{padding:12px 10px}
+ .timesheet-detail-summary b{font-size:17px}
+ .history-day{padding:11px;border-radius:13px}
+}
