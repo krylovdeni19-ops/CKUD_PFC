@@ -508,10 +508,12 @@ function plural(value, forms) {
 async function refreshEmployee() {
   const {start:todayStart,end:todayEnd} = dayBounds();
   const weekStart = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const monthStart = new Date(new Date().getFullYear(),new Date().getMonth(),1);
+  const queryStart = monthStart < weekStart ? monthStart : weekStart;
   const {data,error} = await db.from("attendance_events")
     .select("id,event_type,occurred_at")
     .eq("user_id",currentUser.id)
-    .gte("occurred_at",weekStart.toISOString())
+    .gte("occurred_at",queryStart.toISOString())
     .order("occurred_at",{ascending:true});
   if (error) throw error;
   const events = data || [];
@@ -543,20 +545,29 @@ async function refreshEmployee() {
     ? "Последняя отметка: " + (lastEvent.event_type === "check_in" ? "приход" : "уход") + " · " + formatDateKey(localDateKey(lastEvent.occurred_at)) + " в " + formatTime(lastEvent.occurred_at)
     : "Отметок пока нет.";
 
-  let workedMs = 0, openAt = null;
-  const workedDays = new Set();
-  events.forEach(event => {
-    if (event.event_type === "check_in") {
-      workedDays.add(localDateKey(event.occurred_at));
-      if (openAt === null) openAt = new Date(event.occurred_at).getTime();
-    } else if (event.event_type === "check_out" && openAt !== null) {
-      workedMs += Math.max(0,new Date(event.occurred_at).getTime()-openAt);
-      openAt = null;
-    }
-  });
-  if (openAt !== null) workedMs += Math.max(0,Date.now()-openAt);
-  $("employeeWeekShifts").textContent = String(workedDays.size);
-  $("employeeWeekHours").textContent = (workedMs/3600000).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1}) + " ч";
+  function summarizeAttendance(list, includeOpen) {
+    let milliseconds=0, openAt=null;
+    const days=new Set();
+    list.forEach(event=>{
+      if(event.event_type==="check_in"){
+        days.add(localDateKey(event.occurred_at));
+        if(openAt===null) openAt=new Date(event.occurred_at).getTime();
+      }else if(event.event_type==="check_out"&&openAt!==null){
+        milliseconds+=Math.max(0,new Date(event.occurred_at).getTime()-openAt);
+        openAt=null;
+      }
+    });
+    if(includeOpen&&openAt!==null) milliseconds+=Math.max(0,Date.now()-openAt);
+    return {days:days.size,milliseconds};
+  }
+  const weekEvents=events.filter(event=>new Date(event.occurred_at)>=weekStart);
+  const weekSummary=summarizeAttendance(weekEvents,true);
+  const monthSummary=summarizeAttendance(events,true);
+  const hoursText=ms=>(ms/3600000).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1})+" ч";
+  $("employeeWeekShifts").textContent=String(weekSummary.days);
+  $("employeeWeekHours").textContent=hoursText(weekSummary.milliseconds);
+  $("employeeMonthShifts").textContent=String(monthSummary.days);
+  $("employeeMonthHours").textContent=hoursText(monthSummary.milliseconds);
 }
 function employeeCalendarKey(date) {
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
