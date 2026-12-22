@@ -800,3 +800,18 @@ body{background:#f4f6f5}
     padding:0 8px;
   }
 }
+
+
+/* Manager employee cards — compact personnel overview */
+.admin-staff-row{align-items:center;padding:12px 13px;gap:10px}
+.admin-staff-info{flex:1;min-width:0}
+.admin-staff-info>b{font-size:13px;line-height:1.3}
+.admin-staff-meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.admin-staff-meta span{display:inline-flex;align-items:center;min-height:23px;padding:3px 7px;border:1px solid #e6eee8;border-radius:7px;background:#f5f8f5;color:#52675a;font-size:9px;font-weight:700;white-space:nowrap}
+.admin-staff-info .rate-line{margin-top:7px;font-size:10px}
+@media(max-width:390px){
+ .admin-staff-row{align-items:flex-start;padding:11px 10px}
+ .admin-staff-meta{gap:4px}
+ .admin-staff-meta span{font-size:8px;padding:3px 6px}
+ .admin-staff-row>.employee-manage{padding:7px 8px;font-size:10px}
+}
