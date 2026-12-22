@@ -165,6 +165,20 @@
         <p id="employeeLastMark" class="employee-last-mark">Отметок пока нет.</p>
       </div>
       <div class="panel employee-week-card"><h2>За последние 7 дней</h2><div class="employee-week-stats"><div><strong id="employeeWeekShifts">0</strong><span>Смен</span></div><div><strong id="employeeWeekHours">0 ч</strong><span>Отработано</span></div></div></div>
+      <section class="panel employee-calendar-card" aria-label="Календарь смен">
+        <div class="employee-calendar-heading">
+          <h2>Мои смены</h2>
+          <div class="employee-calendar-nav">
+            <button id="employeeCalendarPrev" type="button" aria-label="Предыдущий месяц">‹</button>
+            <strong id="employeeCalendarMonth">Месяц</strong>
+            <button id="employeeCalendarNext" type="button" aria-label="Следующий месяц">›</button>
+          </div>
+        </div>
+        <div class="employee-calendar-weekdays"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+        <div id="employeeCalendarGrid" class="employee-calendar-grid"><div class="loading-state">Загружаем календарь…</div></div>
+        <div class="employee-calendar-legend"><span><i class="plan"></i> План</span><span><i class="fact"></i> Факт</span><span><i class="missed"></i> Неявка</span></div>
+        <div id="employeeCalendarDetail" class="employee-calendar-detail" aria-live="polite">Выберите день, чтобы увидеть подробности.</div>
+      </section>
       <button id="employeeHistoryBtn" class="primary-button history-open-button" type="button">История смен</button>
       <div id="nfcResult" class="nfc-result" hidden></div>
     </section>
@@ -270,6 +284,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-shift-days3"></script>
+  <script src="./app.js?v=20261222-employee-calendar1"></script>
 </body>
 </html>
