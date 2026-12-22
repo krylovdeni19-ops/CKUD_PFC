@@ -691,3 +691,56 @@ body{background:#f4f6f5}
  #employeeView .employee-calendar-weekdays,.employee-calendar-grid{gap:4px}
  #employeeView .employee-calendar-day{height:37px}
 }
+
+
+/* Employee cabinet — compact layout */
+#employeeView{max-width:520px;padding-bottom:18px}
+#employeeView .page-heading{margin:0 0 10px;padding:0 1px}
+#employeeView .page-heading h1{font-size:23px;margin:3px 0 0}
+#employeeView .page-heading .eyebrow{font-size:9px}
+#employeeView .page-heading p{margin-top:3px;font-size:11px}
+#employeeView .employee-status-card{min-height:0;margin-bottom:8px;padding:12px 14px;gap:10px;border-radius:14px}
+#employeeView .employee-status-card strong{margin-top:3px;font-size:17px}
+#employeeView .employee-status-card .summary-label{font-size:8px}
+#employeeView .employee-shift-duration{margin-top:3px;font-size:10px}
+#employeeView .panel.employee-day-card,
+#employeeView .panel.employee-week-card,
+#employeeView .panel.employee-month-card,
+#employeeView .panel.employee-calendar-card{margin-top:8px;padding:12px;border-radius:14px;box-shadow:none}
+#employeeView .employee-day-card h2,
+#employeeView .employee-week-card h2,
+#employeeView .employee-month-card h2,
+#employeeView .employee-calendar-card h2{margin-bottom:9px;font-size:13px}
+#employeeView .employee-day-card .time-pair{gap:7px}
+#employeeView .employee-day-card .time-pair>div{padding:9px 10px;border-radius:10px}
+#employeeView .employee-day-card .time-pair span{font-size:9px}
+#employeeView .employee-day-card .time-pair strong{margin-top:2px;font-size:19px}
+#employeeView .employee-day-card .form-hint{margin-top:7px;font-size:10px}
+#employeeView .employee-last-mark{margin-top:7px;padding-top:7px;font-size:9px}
+#employeeView .employee-week-stats{gap:7px}
+#employeeView .employee-week-stats>div{padding:10px;border-radius:11px}
+#employeeView .employee-week-stats strong{font-size:21px}
+#employeeView .employee-week-stats span{font-size:9px}
+#employeeView .employee-calendar-heading h2{margin:0;font-size:13px}
+#employeeView .employee-calendar-nav{gap:5px}
+#employeeView .employee-calendar-nav strong{min-width:100px;font-size:11px}
+#employeeView .employee-calendar-nav button{width:29px;height:29px;font-size:20px}
+#employeeView .employee-calendar-weekdays{margin-top:10px;margin-bottom:5px;font-size:9px}
+#employeeView .employee-calendar-weekdays,
+#employeeView .employee-calendar-grid{gap:3px}
+#employeeView .employee-calendar-day{height:32px;border-radius:8px;font-size:11px}
+#employeeView .employee-calendar-day i{bottom:3px;width:4px;height:4px}
+#employeeView .employee-calendar-legend{gap:10px;margin-top:9px;font-size:9px}
+#employeeView .employee-calendar-detail{gap:3px;margin-top:8px;padding:9px 10px;font-size:10px}
+#employeeView .employee-calendar-detail strong{font-size:11px}
+#employeeView .history-open-button{min-height:43px;margin-top:9px;border-radius:11px;font-size:12px;box-shadow:none}
+@media(max-width:390px){
+ #employeeView .page-heading h1{font-size:22px}
+ #employeeView .employee-status-card{padding:11px 12px}
+ #employeeView .panel.employee-day-card,
+ #employeeView .panel.employee-week-card,
+ #employeeView .panel.employee-month-card,
+ #employeeView .panel.employee-calendar-card{padding:11px}
+ #employeeView .employee-day-card .time-pair strong{font-size:18px}
+ #employeeView .employee-calendar-day{height:30px}
+}
