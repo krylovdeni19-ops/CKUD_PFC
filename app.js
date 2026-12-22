@@ -503,9 +503,7 @@ function plural(value, forms) {
 }
 async function refreshEmployee() {
   const {start:todayStart,end:todayEnd} = dayBounds();
-  const weekStart = new Date();
-  weekStart.setHours(0,0,0,0);
-  weekStart.setDate(weekStart.getDate()-6);
+  const weekStart = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const {data,error} = await db.from("attendance_events")
     .select("id,event_type,occurred_at")
     .eq("user_id",currentUser.id)
