@@ -1,26 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#f7f2ff"/>
-  <path d="M0 250C92 207 161 229 232 276s156 57 280 4v232H0Z" fill="#e7d2ff"/>
-  <path d="M0 370c99-50 178-39 258 5 88 48 165 49 254 3v134H0Z" fill="#b65ae9"/>
-  <text x="256" y="172" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="116" font-weight="900" font-style="italic" letter-spacing="-7" fill="#421080">PFC</text>
-  <g transform="translate(48 238) rotate(-13 92 112)">
-    <rect x="7" y="8" width="172" height="220" rx="28" fill="#6d22b6"/>
-    <rect x="0" y="0" width="172" height="220" rx="28" fill="#51139a"/>
-    <circle cx="86" cy="72" r="31" fill="#fff"/>
-    <path d="M35 166c6-34 25-51 51-51s45 17 51 51c2 10-5 17-15 17H50c-10 0-17-7-15-17Z" fill="#fff"/>
-  </g>
-  <g fill="none" stroke="#51139a" stroke-width="16" stroke-linecap="round">
-    <path d="M178 235c21-21 55-21 76 0"/>
-    <path d="M194 254c12-12 32-12 44 0"/>
-  </g>
-  <g transform="translate(257 245)">
-    <circle cx="122" cy="122" r="119" fill="#421080"/>
-    <circle cx="122" cy="122" r="104" fill="#fff"/>
-    <g stroke="#51139a" stroke-width="12" stroke-linecap="round">
-      <path d="M122 39v19M122 186v19M39 122h19M186 122h19"/>
-      <path d="m63 63 13 13M168 168l13 13M181 63l-13 13M76 168l-13 13"/>
-    </g>
-    <path d="M122 122V65M122 122l49-39" stroke="#421080" stroke-width="14" stroke-linecap="round"/>
-    <circle cx="122" cy="122" r="17" fill="#e500b8" stroke="#421080" stroke-width="7"/>
-  </g>
+<rect width="512" height="512" rx="112" fill="#202522"/>
+<path d="M145 126h222v54H205v76h142v52H205v78h162v54H145z" fill="#fff"/>
+<circle cx="365" cy="365" r="36" fill="#48c68b"/>
 </svg>
