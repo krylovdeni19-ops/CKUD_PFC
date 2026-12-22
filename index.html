@@ -165,6 +165,13 @@
         <p id="employeeLastMark" class="employee-last-mark">Отметок пока нет.</p>
       </div>
       <div class="panel employee-week-card"><h2>За последние 7 дней</h2><div class="employee-week-stats"><div><strong id="employeeWeekShifts">0</strong><span>Смен</span></div><div><strong id="employeeWeekHours">0 ч</strong><span>Отработано</span></div></div></div>
+      <div class="panel employee-month-card">
+        <h2>Итого за месяц</h2>
+        <div class="employee-week-stats">
+          <div><strong id="employeeMonthShifts">0</strong><span>Смен</span></div>
+          <div><strong id="employeeMonthHours">0 ч</strong><span>Отработано</span></div>
+        </div>
+      </div>
       <section class="panel employee-calendar-card" aria-label="Календарь смен">
         <div class="employee-calendar-heading">
           <h2>Мои смены</h2>
@@ -284,6 +291,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-employee-calendar1"></script>
+  <script src="./app.js?v=20261222-employee-month1"></script>
 </body>
 </html>
