@@ -84,15 +84,43 @@ async function openAccount(user) {
 }
 async function refreshManager() {
   const {start,end} = dayBounds();
-  const [profilesResult,eventsResult] = await Promise.all([
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(),now.getMonth(),1).toISOString();
+  const [profilesResult,eventsResult,monthEventsResult,scheduleResult] = await Promise.all([
     db.from("profiles").select("id,full_name,is_active,username,hourly_rate").eq("role","employee").order("full_name"),
-    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",start).lt("occurred_at",end).order("occurred_at",{ascending:true})
+    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",start).lt("occurred_at",end).order("occurred_at",{ascending:true}),
+    db.from("attendance_events").select("id,user_id,event_type,occurred_at").gte("occurred_at",monthStart).lte("occurred_at",now.toISOString()).order("occurred_at",{ascending:true}),
+    db.from("pfc_employee_schedule_settings").select("employee_id,pattern_type,config").eq("is_active",true)
   ]);
   if (profilesResult.error) throw profilesResult.error;
   if (eventsResult.error) throw eventsResult.error;
+  if (monthEventsResult.error) throw monthEventsResult.error;
+  if (scheduleResult.error) throw scheduleResult.error;
   const profiles = profilesResult.data || [];
   const active = profiles.filter(p => p.is_active);
-  const events = eventsResult.data || [];
+  const monthByEmployee = new Map();
+  (monthEventsResult.data || []).forEach(event => {
+    if (!monthByEmployee.has(event.user_id)) monthByEmployee.set(event.user_id,[]);
+    monthByEmployee.get(event.user_id).push(event);
+  });
+  const monthStats = new Map();
+  monthByEmployee.forEach((list,id) => {
+    let openAt = null, milliseconds = 0;
+    const days = new Set();
+    list.forEach(event => {
+      if (event.event_type === "check_in") {
+        days.add(localDateKey(event.occurred_at));
+        if (openAt === null) openAt = new Date(event.occurred_at).getTime();
+      } else if (event.event_type === "check_out" && openAt !== null) {
+        milliseconds += Math.max(0,new Date(event.occurred_at).getTime()-openAt);
+        openAt = null;
+      }
+    });
+    if (openAt !== null) milliseconds += Math.max(0,Date.now()-openAt);
+    monthStats.set(id,{days:days.size,milliseconds});
+  });
+  const scheduleByEmployee = new Map((scheduleResult.data || []).map(item => [item.employee_id,item]));
+  const scheduleLabels = {five_two:"5/2",rotation:"Сменный",weekly_custom:"По дням недели",individual:"Индивидуальный",free_norm:"Свободный · с нормой",free_unlimited:"Свободный · без нормы"};
   const byEmployee = new Map();
   events.forEach(event => {
     if (!byEmployee.has(event.user_id)) byEmployee.set(event.user_id,[]);
@@ -145,11 +173,22 @@ async function refreshManager() {
   $("updatedAt").textContent = "Обновлено в " + formatTime(new Date());
   setLastUpdated();
   $("staffTotal").textContent = profiles.length + " " + plural(profiles.length,["сотрудник","сотрудника","сотрудников"]);
-  $("staffAdminList").innerHTML = profiles.length ? profiles.map(profile => `
+  $("staffAdminList").innerHTML = profiles.length ? profiles.map(profile => {
+    const stats = monthStats.get(profile.id) || {days:0,milliseconds:0};
+    const schedule = scheduleByEmployee.get(profile.id);
+    const scheduleLabel = scheduleLabels[schedule?.pattern_type] || "График не задан";
+    const monthHours = (stats.milliseconds/3600000).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1});
+    return `
     <div class="admin-staff-row">
-      <div class="admin-staff-info"><b>${escapeHtml(profile.full_name)}</b><small>${profile.is_active ? "Активен" : "Отключён"} · ${profile.username ? "Логин: " + escapeHtml(profile.username) : "Логин не указан"}</small><small class="rate-line">${Number(profile.hourly_rate || 0).toLocaleString("ru-RU")} ₽/час</small></div>
+      <div class="admin-staff-info">
+        <b>${escapeHtml(profile.full_name)}</b>
+        <small>${profile.is_active ? "Активен" : "Отключён"} · ${profile.username ? "Логин: " + escapeHtml(profile.username) : "Логин не указан"}</small>
+        <div class="admin-staff-meta"><span>${escapeHtml(scheduleLabel)}</span><span>${stats.days} ${plural(stats.days,["смена","смены","смен"])}</span><span>${monthHours} ч за месяц</span></div>
+        <small class="rate-line">Ставка: ${Number(profile.hourly_rate || 0).toLocaleString("ru-RU")} ₽/час</small>
+      </div>
       <button class="secondary-button employee-manage" data-id="${profile.id}" type="button">Управление <span aria-hidden="true">›</span></button>
-    </div>`).join("") : '<div class="empty-state">Список сотрудников пуст.</div>';
+    </div>`;
+  }).join("") : '<div class="empty-state">Список сотрудников пуст.</div>';
   document.querySelectorAll(".employee-manage").forEach(button => button.addEventListener("click", () => {
     selectedEmployeeForActions = profiles.find(item => item.id === button.dataset.id) || null;
     if (!selectedEmployeeForActions) return;
