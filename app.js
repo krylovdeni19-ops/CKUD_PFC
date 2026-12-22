@@ -122,7 +122,7 @@ async function refreshManager() {
   const scheduleByEmployee = new Map((scheduleResult.data || []).map(item => [item.employee_id,item]));
   const scheduleLabels = {five_two:"5/2",rotation:"Сменный",weekly_custom:"По дням недели",individual:"Индивидуальный",free_norm:"Свободный · с нормой",free_unlimited:"Свободный · без нормы"};
   const byEmployee = new Map();
-  events.forEach(event => {
+  (eventsResult.data || []).forEach(event => {
     if (!byEmployee.has(event.user_id)) byEmployee.set(event.user_id,[]);
     byEmployee.get(event.user_id).push(event);
   });
