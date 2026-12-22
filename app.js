@@ -19,6 +19,9 @@ let activeTimesheetProfile = null;
 let activeTimesheetMonth = null;
 let editingManualShiftId = null;
 let scheduleCalendarDate = new Date();
+let employeeCalendarDate = new Date();
+let employeeCalendarEntries = [];
+let employeeCalendarActual = new Map();
 let scheduleCalendarMode = "month";
 let scheduleCalendarEntries = [];
 let editingScheduleEntryId = null;
@@ -74,6 +77,7 @@ async function openAccount(user) {
   } else {
     showView("employeeView");
     await refreshEmployee();
+    await loadEmployeeCalendar();
     startAutoRefresh();
   }
   await handleNfcAction();
@@ -553,6 +557,60 @@ async function refreshEmployee() {
   if (openAt !== null) workedMs += Math.max(0,Date.now()-openAt);
   $("employeeWeekShifts").textContent = String(workedDays.size);
   $("employeeWeekHours").textContent = (workedMs/3600000).toLocaleString("ru-RU",{minimumFractionDigits:1,maximumFractionDigits:1}) + " ч";
+}
+function employeeCalendarKey(date) {
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+}
+function employeeCalendarMove(delta) {
+  employeeCalendarDate = new Date(employeeCalendarDate.getFullYear(),employeeCalendarDate.getMonth()+delta,1);
+  loadEmployeeCalendar().catch(error => toast(error.message || "Не удалось загрузить календарь."));
+}
+async function loadEmployeeCalendar() {
+  const year=employeeCalendarDate.getFullYear(), month=employeeCalendarDate.getMonth();
+  const first=new Date(year,month,1), last=new Date(year,month+1,0);
+  const fromKey=employeeCalendarKey(first), toKey=employeeCalendarKey(last);
+  $("employeeCalendarMonth").textContent=new Intl.DateTimeFormat("ru-RU",{month:"long",year:"numeric"}).format(first);
+  $("employeeCalendarGrid").innerHTML='<div class="loading-state">Загружаем…</div>';
+  const fromTs=new Date(year,month,1).toISOString(), toTs=new Date(year,month+1,1).toISOString();
+  const [planResult,eventResult]=await Promise.all([
+    db.from("pfc_schedule_entries").select("id,work_date,status,planned_start,planned_end,planned_hours,note,source").eq("employee_id",currentUser.id).gte("work_date",fromKey).lte("work_date",toKey),
+    db.from("attendance_events").select("event_type,occurred_at").eq("user_id",currentUser.id).gte("occurred_at",fromTs).lt("occurred_at",toTs).order("occurred_at",{ascending:true})
+  ]);
+  if(planResult.error) throw planResult.error;
+  if(eventResult.error) throw eventResult.error;
+  employeeCalendarEntries=planResult.data||[];
+  employeeCalendarActual=new Map();
+  (eventResult.data||[]).forEach(event=>{
+    const key=localDateKey(event.occurred_at);
+    if(!employeeCalendarActual.has(key)) employeeCalendarActual.set(key,[]);
+    employeeCalendarActual.get(key).push(event);
+  });
+  const firstOffset=(first.getDay()+6)%7, days=[];
+  for(let n=0;n<firstOffset;n++) days.push(null);
+  for(let day=1;day<=last.getDate();day++) days.push(new Date(year,month,day));
+  const todayKey=employeeCalendarKey(new Date());
+  $("employeeCalendarGrid").innerHTML=days.map(date=>{
+    if(!date)return '<span class="employee-calendar-empty"></span>';
+    const key=employeeCalendarKey(date);
+    const plan=employeeCalendarEntries.find(e=>e.work_date===key&&["work","extra_work"].includes(e.status));
+    const actual=employeeCalendarActual.has(key);
+    const state=actual?"fact":plan?(key<todayKey?"missed":"plan"):"";
+    return '<button type="button" class="employee-calendar-day '+state+(key===todayKey?' today':'')+'" data-employee-day="'+key+'">'+date.getDate()+(state?'<i></i>':'')+'</button>';
+  }).join("");
+  const selected=todayKey>=fromKey&&todayKey<=toKey?todayKey:fromKey;
+  renderEmployeeCalendarDetail(selected);
+}
+function renderEmployeeCalendarDetail(key) {
+  const date=new Date(Number(key.slice(0,4)),Number(key.slice(5,7))-1,Number(key.slice(8,10)));
+  const plan=employeeCalendarEntries.find(e=>e.work_date===key&&["work","extra_work"].includes(e.status));
+  const actual=employeeCalendarActual.get(key)||[];
+  const arrivals=actual.filter(e=>e.event_type==="check_in"), departures=actual.filter(e=>e.event_type==="check_out");
+  const actualText=arrivals.length?"Факт: "+formatTime(arrivals[0].occurred_at)+(departures.length?" – "+formatTime(departures[departures.length-1].occurred_at):" · смена открыта"):"";
+  let planText="";
+  if(plan) planText="План: "+(plan.planned_start&&plan.planned_end?formatTime("2000-01-01T"+plan.planned_start)+" – "+formatTime("2000-01-01T"+plan.planned_end):"рабочий день");
+  else if(employeeCalendarEntries.some(e=>e.work_date===key&&e.status==="day_off")) planText="По графику выходной";
+  $("employeeCalendarDetail").innerHTML='<strong>'+escapeHtml(formatDateKey(key))+'</strong><span>'+escapeHtml([planText,actualText].filter(Boolean).join(" · ")||"На этот день записей нет.")+'</span>';
+  document.querySelectorAll(".employee-calendar-day").forEach(button=>button.classList.toggle("selected",button.dataset.employeeDay===key));
 }
 async function recordAttendance(eventType) {
   if (attendanceBusy) return;
@@ -1125,6 +1183,9 @@ $("cancelEmployeeEditBtn2").addEventListener("click",() => $("editEmployeeModal"
 $("editEmployeeModal").addEventListener("click",event => { if (event.target === $("editEmployeeModal")) $("editEmployeeModal").hidden = true; });
 $("closeHistoryBtn").addEventListener("click",() => $("historyModal").hidden = true);
 $("employeeHistoryBtn").addEventListener("click",() => loadEmployeeHistory(currentProfile).catch(error => toast(error.message || "Не удалось загрузить историю.")));
+$("employeeCalendarPrev").addEventListener("click",()=>employeeCalendarMove(-1));
+$("employeeCalendarNext").addEventListener("click",()=>employeeCalendarMove(1));
+$("employeeCalendarGrid").addEventListener("click",event=>{const day=event.target.closest("[data-employee-day]");if(day)renderEmployeeCalendarDetail(day.dataset.employeeDay);});
 $("historyModal").addEventListener("click",event => { if (event.target === $("historyModal")) $("historyModal").hidden = true; });
 $("historyContent").addEventListener("click",event => {
   if (event.target.closest("[data-add-manual-shift]")) { openManualShiftModal(); return; }
