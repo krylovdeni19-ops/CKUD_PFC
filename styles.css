@@ -575,3 +575,45 @@ body{background:#f4f6f5}
  .schedule-modal .schedule-field-group{padding:10px}
  .schedule-modal .schedule-days{gap:4px}
 }
+
+
+/* Stage 5 correction: make employee forms visibly distinct */
+.create-form{
+  padding:20px!important;border:1px solid #d5e5d9!important;border-top:4px solid #348457!important;
+  border-radius:17px!important;background:linear-gradient(180deg,#f3f8f4 0,#fff 120px)!important;
+  box-shadow:0 5px 18px rgba(32,83,52,.08)!important
+}
+.create-form h3{display:flex;align-items:center;gap:9px;margin:0 -2px 17px!important;padding:0 0 13px;border-bottom:1px solid #e1ebe3}
+.create-form h3:before{content:"+";display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#dff0e4;color:#267347;font-size:21px;font-weight:600}
+.create-form label,.edit-modal label{margin:15px 0 7px!important;font-size:10px!important;letter-spacing:.35px;text-transform:uppercase;color:#52675a!important}
+.create-form input,.edit-modal input:not([type=checkbox]),.edit-modal select,.edit-modal textarea{
+  min-height:49px!important;padding:12px 14px!important;border:1.5px solid #d8e3da!important;border-radius:12px!important;
+  background:#fff!important;font-size:14px!important;box-shadow:0 1px 3px rgba(30,60,40,.035)!important
+}
+.create-form input:focus,.edit-modal input:focus,.edit-modal select:focus,.edit-modal textarea:focus{
+  border-color:#368456!important;box-shadow:0 0 0 4px rgba(54,132,86,.13)!important
+}
+.create-form .primary-button,.edit-modal .primary-button{min-height:49px!important;border-radius:12px!important;box-shadow:0 4px 10px rgba(39,112,68,.16)}
+.modal-backdrop:not([hidden]){background:rgba(19,35,25,.58)!important;backdrop-filter:blur(7px)!important}
+.edit-modal,.employee-actions-modal{
+  border:1px solid #dce8df!important;border-top:4px solid #348457!important;border-radius:22px!important;
+  background:#fff!important;box-shadow:0 24px 70px rgba(12,35,20,.27)!important
+}
+.modal-heading{padding-bottom:15px!important;border-bottom:1px solid #e7eee8!important}
+.modal-heading .eyebrow{display:inline-block;padding:5px 8px;border-radius:6px;background:#eaf4ed;color:#32734b!important}
+.modal-heading h2{margin-top:8px!important;font-size:21px!important}
+.schedule-modal .schedule-field-group{
+  margin:15px 0!important;padding:14px!important;border:1px solid #dce9df!important;border-left:3px solid #8db99a!important;
+  border-radius:13px!important;background:#f5f9f6!important
+}
+.schedule-modal .schedule-days label{
+  min-height:42px!important;justify-content:center!important;border:1px solid #dce7de!important;border-radius:10px!important;
+  font-weight:700!important
+}
+.schedule-modal .schedule-days label:has(input:checked){background:#dff0e4!important;border:1.5px solid #5b9b70!important;color:#205e39!important}
+.employee-action-button{min-height:54px!important;border-radius:13px!important;background:#f8faf8!important}
+@media(max-width:390px){
+ .create-form{padding:16px!important}
+ .edit-modal,.employee-actions-modal{border-radius:22px 22px 14px 14px!important}
+ .edit-modal input:not([type=checkbox]),.edit-modal select{min-height:47px!important}
+}
