@@ -11,7 +11,7 @@
   "lang": "ru",
   "icons": [
     {
-      "src": "./icons/icon.svg?v=20261222-old-icon",
+      "src": "./icons/icon.svg?v=20261222-no-letter",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
