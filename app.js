@@ -662,12 +662,78 @@ function renderEmployeeCalendarDetail(key) {
   $("employeeCalendarDetail").innerHTML='<strong>'+escapeHtml(formatDateKey(key))+'</strong><span>'+escapeHtml([planText,actualText].filter(Boolean).join(" · ")||"На этот день записей нет.")+'</span>';
   document.querySelectorAll(".employee-calendar-day").forEach(button=>button.classList.toggle("selected",button.dataset.employeeDay===key));
 }
+function getBrowserPosition() {
+  return new Promise((resolve,reject)=>{
+    if(!navigator.geolocation){reject(new Error("Геолокация не поддерживается этим браузером."));return;}
+    navigator.geolocation.getCurrentPosition(
+      position=>resolve({
+        latitude:position.coords.latitude,
+        longitude:position.coords.longitude,
+        accuracy:position.coords.accuracy
+      }),
+      error=>{
+        const messages={
+          1:"Нет доступа к геолокации. Разрешите доступ к местоположению в настройках браузера.",
+          2:"Не удалось определить местоположение. Проверьте GPS и попробуйте ещё раз.",
+          3:"Истекло время ожидания GPS. Попробуйте ещё раз на улице или возле окна."
+        };
+        reject(new Error(messages[error.code]||"Не удалось получить геолокацию."));
+      },
+      {enableHighAccuracy:true,maximumAge:0,timeout:25000}
+    );
+  });
+}
+async function loadGeofenceSettings(){
+  const status=$("geofenceStatus");
+  if(!status)return;
+  status.textContent="Загружаем настройки…";
+  try{
+    const {data,error}=await db.rpc("get_pfc_geofence_settings");
+    if(error)throw error;
+    const row=Array.isArray(data)?data[0]:data;
+    $("geofenceRadius").value=row?.radius_m||100;
+    $("geofenceCoordinates").textContent=row?.is_configured
+      ? Number(row.latitude).toFixed(6)+", "+Number(row.longitude).toFixed(6)
+      : "Не установлены";
+    status.textContent=row?.is_configured?"Геоконтроль настроен · радиус "+row.radius_m+" м":"Координаты ПФЦ ещё не установлены";
+  }catch(error){
+    status.textContent="Не удалось загрузить настройки";
+    $("geofenceHint").textContent=error.message||"Ошибка загрузки настроек.";
+  }
+}
+async function setGeofenceLocation(){
+  const button=$("setGeofenceLocationBtn"), hint=$("geofenceHint");
+  button.disabled=true;button.textContent="Определяем координаты…";hint.textContent="Разрешите доступ к геолокации и дождитесь определения позиции.";
+  try{
+    const position=await getBrowserPosition();
+    if(position.accuracy>100)throw new Error("Точность GPS сейчас "+Math.round(position.accuracy)+" м. Нужна точность 100 м или лучше. Попробуйте ещё раз на территории ПФЦ.");
+    const radius=Number($("geofenceRadius").value||100);
+    const {error}=await db.rpc("manager_set_pfc_geofence",{
+      p_latitude:position.latitude,
+      p_longitude:position.longitude,
+      p_radius_m:radius
+    });
+    if(error)throw error;
+    $("geofenceCoordinates").textContent=position.latitude.toFixed(6)+", "+position.longitude.toFixed(6);
+    $("geofenceStatus").textContent="Геоконтроль настроен · радиус "+radius+" м";
+    hint.textContent="Координаты ПФЦ сохранены. Точность GPS: "+Math.round(position.accuracy)+" м.";
+    toast("Координаты ПФЦ сохранены.");
+  }catch(error){hint.textContent=error.message||"Не удалось сохранить координаты.";}
+  finally{button.disabled=false;button.textContent="Установить координаты ПФЦ по GPS";}
+}
 async function recordAttendance(eventType) {
   if (attendanceBusy) return;
   attendanceBusy = true;
   try {
-    const {data,error} = await db.rpc("record_attendance",{p_event_type:eventType});
+    const position=await getBrowserPosition();
+    const {data,error} = await db.rpc("record_attendance_geofenced",{
+      p_event_type:eventType,
+      p_latitude:position.latitude,
+      p_longitude:position.longitude,
+      p_accuracy_m:position.accuracy
+    });
     if (error) throw error;
+    if(data?.success===false) throw new Error(data.message||"Отметка отклонена геоконтролем.");
     const message = eventType === "check_in" ? "Приход записан" : "Уход записан";
     $("nfcResult").textContent = "✓ " + message + " · " + formatTime(data?.occurred_at || new Date());
     $("nfcResult").hidden = false;
@@ -1227,6 +1293,7 @@ $("loginForm").addEventListener("submit", async event => {
   }
 });
 $("createEmployeeForm").addEventListener("submit",createEmployee);
+$("setGeofenceLocationBtn").addEventListener("click",setGeofenceLocation);
 $("editEmployeeForm").addEventListener("submit",saveEmployeeEdits);
 $("cancelEmployeeEditBtn").addEventListener("click",() => $("editEmployeeModal").hidden = true);
 $("cancelEmployeeEditBtn2").addEventListener("click",() => $("editEmployeeModal").hidden = true);
@@ -1319,6 +1386,7 @@ $("employeeToggleAction").addEventListener("click",async () => {
 document.querySelectorAll(".section-tab").forEach(button => button.addEventListener("click",() => {
   setSection(button.dataset.section);
   if (button.dataset.section === "scheduleCalendarSection") refreshScheduleCalendar().catch(error => toast(error.message || "Не удалось загрузить календарь."));
+  if (button.dataset.section === "staffSection") loadGeofenceSettings();
   if (button.dataset.section === "timesheetSection") refreshTimesheet().catch(error => {
     $("timesheetList").innerHTML = '<div class="empty-state">Не удалось загрузить табель: '+escapeHtml(error.message)+'</div>';
   });
