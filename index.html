@@ -142,6 +142,16 @@
           <button id="createEmployeeBtn" class="primary-button" type="submit">Добавить сотрудника</button>
           <p class="form-hint">Логин и пароль сотрудник использует для первого входа на своём телефоне. После входа авторизация сохраняется.</p>
         </form>
+        <div class="panel" id="geofenceSettingsPanel" style="margin-top:16px">
+          <div class="section-heading"><div><h3>Геоконтроль ПФЦ</h3><p id="geofenceStatus">Проверка местоположения сотрудников</p></div></div>
+          <div class="form-grid">
+            <div><label for="geofenceRadius">Радиус, метров</label><input id="geofenceRadius" type="number" min="20" max="1000" value="100" inputmode="numeric"></div>
+            <div><label>Координаты склада</label><div id="geofenceCoordinates" class="form-hint">Не установлены</div></div>
+          </div>
+          <button id="setGeofenceLocationBtn" class="primary-button" type="button">Установить координаты ПФЦ по GPS</button>
+          <p class="form-hint">Нажмите на территории склада. Браузер запросит доступ к геолокации. Радиус по умолчанию — 100 метров.</p>
+          <div id="geofenceHint" class="form-hint" aria-live="polite"></div>
+        </div>
         <div class="section-heading staff-heading"><div><h2>Список</h2><p id="staffTotal">0 сотрудников</p></div></div>
         <div id="staffAdminList" class="staff-list"><div class="loading-state">Загружаем…</div></div>
       </section>
@@ -291,6 +301,6 @@
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261222-employee-design1"></script>
+  <script src="./app.js?v=20261223-geofence1"></script>
 </body>
 </html>
