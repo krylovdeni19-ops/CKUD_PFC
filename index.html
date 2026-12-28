@@ -118,6 +118,7 @@
           <div><span>К начислению</span><b id="timesheetTotalPay">0 ₽</b></div>
         </div>
         <div class="timesheet-note">Расчёт предварительный: факт считается по отметкам прихода и ухода, план — по графику смен. Разница показывает отклонение фактических часов от плановых.</div>
+        <button id="exportTimesheetBtn" class="primary-button" type="button" style="width:100%;margin:12px 0">📥 Скачать Excel</button>
         <div id="timesheetList" class="timesheet-list"><div class="loading-state">Выберите месяц…</div></div>
         <div id="timesheetUpdated" class="updated-at"></div>
       </section>
@@ -300,7 +301,8 @@
     </form>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./app.js?v=20261223-geofence1"></script>
+  <script src="./app.js?v=20261228-excel1"></script>
 </body>
 </html>
