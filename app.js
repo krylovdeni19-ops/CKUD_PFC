@@ -326,6 +326,239 @@ async function refreshTimesheet() {
   }).join("") : '<div class="empty-state">Сотрудников пока нет.</div>';
   $("timesheetUpdated").textContent = "Обновлено в "+formatTime(new Date());
 }
+
+async function exportTimesheetExcel() {
+  if (currentProfile?.role !== "manager") {
+    toast("Экспорт доступен руководителю.");
+    return;
+  }
+  if (!window.XLSX) {
+    toast("Модуль Excel не загрузился. Обновите страницу.");
+    return;
+  }
+
+  const monthValue = $("timesheetMonth").value;
+  if (!monthValue) {
+    toast("Сначала выберите месяц.");
+    return;
+  }
+
+  const button = $("exportTimesheetBtn");
+  button.disabled = true;
+  button.textContent = "Формируем Excel…";
+
+  try {
+    const {start,end,queryStart} = monthRange(monthValue);
+    const fromKey = monthValue + "-01";
+    const lastDay = new Date(end.getTime() - 86400000);
+    const toKey = lastDay.getFullYear() + "-" +
+      String(lastDay.getMonth()+1).padStart(2,"0") + "-" +
+      String(lastDay.getDate()).padStart(2,"0");
+
+    const [profilesResult, scheduleResult] = await Promise.all([
+      db.from("profiles")
+        .select("id,full_name,is_active,hourly_rate")
+        .eq("role","employee")
+        .order("full_name"),
+      db.from("pfc_schedule_entries")
+        .select("employee_id,work_date,status,planned_start,planned_end,break_minutes,planned_hours,note")
+        .gte("work_date",fromKey)
+        .lte("work_date",toKey)
+        .order("work_date")
+    ]);
+    if (profilesResult.error) throw profilesResult.error;
+    if (scheduleResult.error) throw scheduleResult.error;
+
+    const profiles = profilesResult.data || [];
+    const profileMap = new Map(profiles.map(p => [p.id,p]));
+    const schedules = scheduleResult.data || [];
+    const allEvents = [];
+    let offset = 0;
+    while (true) {
+      const {data,error} = await db.from("attendance_events")
+        .select("id,user_id,event_type,occurred_at,source,note,manual_shift_id,latitude,longitude,accuracy_m,distance_m,geofence_verified")
+        .gte("occurred_at",queryStart.toISOString())
+        .lt("occurred_at",end.toISOString())
+        .order("occurred_at",{ascending:true})
+        .range(offset,offset+999);
+      if (error) throw error;
+      const batch = data || [];
+      allEvents.push(...batch);
+      if (batch.length < 1000) break;
+      offset += 1000;
+    }
+
+    const eventsByEmployee = new Map();
+    allEvents.forEach(event => {
+      if (!eventsByEmployee.has(event.user_id)) eventsByEmployee.set(event.user_id,[]);
+      eventsByEmployee.get(event.user_id).push(event);
+    });
+
+    const monthStart = start.getTime();
+    const monthEnd = end.getTime();
+    const now = Date.now();
+    const detailRows = [];
+    const employeeStats = new Map();
+
+    profiles.forEach(profile => employeeStats.set(profile.id,{
+      name:profile.full_name || "Без имени",
+      plannedHours:0,
+      actualHours:0,
+      shifts:0,
+      lateMinutes:0,
+      earlyMinutes:0,
+      anomalies:0,
+      pay:0
+    }));
+
+    const scheduleByEmployeeDate = new Map();
+    schedules.forEach(item => {
+      const key = item.employee_id + "|" + item.work_date;
+      if (!scheduleByEmployeeDate.has(key)) scheduleByEmployeeDate.set(key,[]);
+      scheduleByEmployeeDate.get(key).push(item);
+      const stats = employeeStats.get(item.employee_id);
+      if (stats && ["work","extra_work"].includes(item.status)) {
+        stats.plannedHours += Number(item.planned_hours || 0);
+      }
+    });
+
+    const pushShift = (profileId, shift, orphan=false) => {
+      const profile = profileMap.get(profileId);
+      if (!profile) return;
+      const from = shift.arrival ? new Date(shift.arrival).getTime() : null;
+      const to = shift.departure ? new Date(shift.departure).getTime() : (shift.open ? now : null);
+      const overlap = from !== null && to !== null
+        ? Math.max(0,Math.min(to,monthEnd)-Math.max(from,monthStart))
+        : 0;
+      const dateKey = shift.date || (shift.departure ? localDateKey(shift.departure) : "");
+      if (!orphan && overlap <= 0) return;
+
+      const plans = scheduleByEmployeeDate.get(profileId + "|" + dateKey) || [];
+      const plan = plans.find(p => ["work","extra_work"].includes(p.status)) || null;
+      const actualStart = shift.arrival ? new Date(shift.arrival) : null;
+      const actualEnd = shift.departure ? new Date(shift.departure) : null;
+      let late = 0, early = 0;
+      if (plan && actualStart && plan.planned_start) {
+        const planned = new Date(dateKey + "T" + String(plan.planned_start).slice(0,5) + ":00");
+        late = Math.max(0,Math.round((actualStart.getTime()-planned.getTime())/60000));
+      }
+      if (plan && actualEnd && plan.planned_end) {
+        const planned = new Date(dateKey + "T" + String(plan.planned_end).slice(0,5) + ":00");
+        early = Math.max(0,Math.round((planned.getTime()-actualEnd.getTime())/60000));
+      }
+
+      const hours = overlap/3600000;
+      const stats = employeeStats.get(profileId);
+      if (stats) {
+        stats.actualHours += hours;
+        if (!orphan) stats.shifts++;
+        stats.lateMinutes += late;
+        stats.earlyMinutes += early;
+        if (orphan || shift.unclosed) stats.anomalies++;
+        stats.pay += hours * Number(profile.hourly_rate || 0);
+      }
+
+      detailRows.push({
+        "Сотрудник":profile.full_name || "Без имени",
+        "Дата":dateKey,
+        "План":plan ? (plan.planned_start ? String(plan.planned_start).slice(0,5)+"–"+String(plan.planned_end || "").slice(0,5) : plan.status) : "Нет записи",
+        "Статус плана":plan?.status || "—",
+        "Приход":actualStart ? formatTime(shift.arrival) : "—",
+        "Уход":actualEnd ? formatTime(shift.departure) : (shift.open ? "Смена открыта" : "—"),
+        "Фактически, ч":Number(hours.toFixed(2)),
+        "Опоздание, мин":late,
+        "Ранний уход, мин":early,
+        "Источник":shift.source || "—",
+        "Геопроверка":shift.arrivalEvent?.geofence_verified === true ? "Подтверждена" : shift.arrivalEvent?.geofence_verified === false ? "Не пройдена" : "Нет данных",
+        "Точность GPS, м":shift.arrivalEvent?.accuracy_m ?? "",
+        "Расстояние до ПФЦ, м":shift.arrivalEvent?.distance_m ?? "",
+        "Широта":shift.arrivalEvent?.latitude ?? "",
+        "Долгота":shift.arrivalEvent?.longitude ?? "",
+        "Примечание":shift.note || shift.arrivalEvent?.note || "",
+        "Аномалия":orphan ? "Уход без прихода" : shift.unclosed ? "Нет закрытия смены" : ""
+      });
+    };
+
+    profiles.forEach(profile => {
+      const events = eventsByEmployee.get(profile.id) || [];
+      let open = null;
+      events.forEach(event => {
+        if (event.event_type === "check_in") {
+          if (open) {
+            open.unclosed = true;
+            pushShift(profile.id,open);
+          }
+          open = {
+            date:localDateKey(event.occurred_at),
+            arrival:event.occurred_at,
+            departure:null,
+            source:event.source,
+            note:event.note,
+            arrivalEvent:event,
+            open:true
+          };
+        } else if (event.event_type === "check_out") {
+          if (open) {
+            open.departure = event.occurred_at;
+            open.open = false;
+            open.note = event.note || open.note;
+            pushShift(profile.id,open);
+            open = null;
+          } else if (new Date(event.occurred_at).getTime() >= monthStart) {
+            pushShift(profile.id,{
+              date:localDateKey(event.occurred_at),
+              departure:event.occurred_at,
+              source:event.source,
+              note:event.note,
+              arrivalEvent:event
+            },true);
+          }
+        }
+      });
+      if (open) pushShift(profile.id,open);
+    });
+
+    detailRows.sort((a,b) => a["Дата"].localeCompare(b["Дата"]) || a["Сотрудник"].localeCompare(b["Сотрудник"]));
+
+    const summaryRows = [...employeeStats.values()].map(stats => ({
+      "Сотрудник":stats.name,
+      "Смен":stats.shifts,
+      "План, ч":Number(stats.plannedHours.toFixed(2)),
+      "Факт, ч":Number(stats.actualHours.toFixed(2)),
+      "Отклонение, ч":Number((stats.actualHours-stats.plannedHours).toFixed(2)),
+      "Опоздание, мин":stats.lateMinutes,
+      "Ранний уход, мин":stats.earlyMinutes,
+      "Аномалии":stats.anomalies,
+      "Предварительное начисление, ₽":Number(stats.pay.toFixed(2))
+    }));
+
+    const workbook = XLSX.utils.book_new();
+    const detailSheet = XLSX.utils.json_to_sheet(detailRows.length ? detailRows : [{"Информация":"За выбранный месяц смен нет"}]);
+    const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+    detailSheet["!cols"] = [
+      {wch:24},{wch:13},{wch:20},{wch:16},{wch:12},{wch:16},
+      {wch:14},{wch:16},{wch:16},{wch:14},{wch:18},{wch:16},
+      {wch:20},{wch:14},{wch:14},{wch:30},{wch:24}
+    ];
+    summarySheet["!cols"] = [
+      {wch:24},{wch:10},{wch:13},{wch:13},{wch:16},
+      {wch:17},{wch:17},{wch:12},{wch:27}
+    ];
+    XLSX.utils.book_append_sheet(workbook,detailSheet,"Детализация");
+    XLSX.utils.book_append_sheet(workbook,summarySheet,"Сводка");
+
+    const fileName = "Табель_ПФЦ_" + monthValue + ".xlsx";
+    XLSX.writeFile(workbook,fileName);
+    toast("Excel-файл сформирован.");
+  } catch (error) {
+    console.error("Excel export error:",error);
+    toast(error.message || "Не удалось сформировать Excel.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "📥 Скачать Excel";
+  }
+}
+
 async function loadTimesheetEmployeeDetails(profile, monthValue) {
   activeTimesheetProfile = profile;
   activeTimesheetMonth = monthValue;
@@ -1328,6 +1561,7 @@ $("refreshBtn").addEventListener("click",() => {
   task.then(() => toast("Данные обновлены.")).catch(error => toast(error.message));
 });
 $("timesheetMonth").addEventListener("change",() => refreshTimesheet().catch(error => toast(error.message || "Не удалось сформировать табель.")));
+$("exportTimesheetBtn").addEventListener("click",() => exportTimesheetExcel());
 $("timesheetList").addEventListener("click",event => {
   const card = event.target.closest("[data-timesheet-employee]");
   if (!card) return;
