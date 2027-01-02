@@ -6,7 +6,7 @@ const money=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽',day=86
 const stamp=t=>new Date(+new Date(t)+10800000).toISOString(),date=t=>stamp(t).slice(0,10),hm=t=>stamp(t).slice(11,16)
 const local=(t,options)=>new Date(t).toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',...options})
 const short=t=>local(t,{day:'2-digit',month:'short'}),duration=t=>Math.floor(t/3600000)+' ч '+String(Math.floor(t/60000)%60).padStart(2,'0')+' мин'
-const names={home:'Обзор',team:'Сотрудники',plan:'График',time:'Табель',pay:'Зарплата',history:'История',settings:'Настройки',rate:'Изменить ставку',manual:'Добавить смену',correct:'Исправить смену',bonus:'Премия',payment:'Учесть выплату',lock:'Закрыть период'}
+const names={create:'Добавить сотрудника',reverse:'Отмена выплаты',home:'Обзор',team:'Сотрудники',plan:'График',time:'Табель',pay:'Зарплата',history:'История',settings:'Настройки',rate:'Изменить ставку',manual:'Добавить смену',correct:'Исправить смену',bonus:'Премия',payment:'Учесть выплату',lock:'Закрыть период'}
 const labels={...names,rate:'Изменение ставки',manual:'Ручная смена',correct:'Исправление смены',payment:'Выплата',plan:'План смены',lock:'Закрытие периода'}
 const navIcons={home:'LayoutDashboard',team:'Users',plan:'CalendarDays',time:'Clock3',pay:'Wallet',history:'History',settings:'Settings'}
 const demo=!!window.sandbox,modal=$('modal'),today=()=>date(Date.now())
@@ -76,6 +76,7 @@ function home(){
  stat('Clock3','Отработано',duration(sum(rows,'ms')),count(sum(rows.map(x=>({n:x.shifts.length})),'n'),'смена','смены','смен')+' · '+range())+
  stat('Wallet',manager?'ФОТ за месяц':'Начислено',money(sum(rows,'pay')),'По закрытым сменам')+'</section>'
  if(!manager)return top+'<section class="card"><div class="line"><h2>Мои отметки</h2>'+(demo?btn(r.open?'check-out':'check-in',r.open?'Отметить уход':'Отметить вход','Radio','primary'):'')+'</div>'+shiftTable([r])+'</section>'
+ if(!rows.length)return top+'<section class="card settings"><h2>Добавьте первого сотрудника</h2><p>'+(demo?'Это локальная демонстрация. Изменения хранятся только в этом браузере. Используйте вымышленные данные.':'Создайте профиль и укажите часовую ставку.')+'</p>'+btn('create','Добавить сотрудника','Plus','primary')+(demo?btn('reset','Загрузить демопример','Users','soft'):'')+'</section>'
  return top+'<section class="card"><div class="line"><h2>Присутствие</h2><label class="find">'+icon('Search')+'<input id="find" placeholder="Поиск сотрудника" value="'+esc(query)+'"></label></div><div class="chips">'+[['all','Все',rows.length],['on','На смене',n],['late','Без отметки',late]].map(([k,t,v])=>btn('filter',t+' <small>'+v+'</small>','',filter===k?'selected':'',k)).join('')+'</div><div id="roster">'+roster()+'</div></section>'
 }
 function shiftTable(rows){
@@ -83,15 +84,15 @@ function shiftTable(rows){
 }
 function payment(){
  const {rows,manager}=state
- return '<div class="line"><div class="chips">'+btn('period','14 — 27','',period==='first'?'selected':'','first')+btn('period','28 — 13','',period==='second'?'selected':'','second')+'</div><b>'+range()+' включительно</b></div><section class="summary equal">'+stat('Wallet','Начислено',money(sum(rows,'pay')+sum(rows,'bonus')),'С премиями')+stat('CircleCheck','Выплачено',money(sum(rows,'paid')),'Включая авансы')+stat('Banknote','Остаток',money(sum(rows,'due')),'За выбранный период')+'</section><section class="card"><div class="line"><h2>Ведомость</h2><div>'+bare('print','Printer','Печать / PDF')+btn('excel','Excel','Download','soft')+btn('csv','CSV','','soft')+'</div></div>'+table(['Сотрудник','Часы','Премии','Выплачено','Остаток',''],rows.map((r,i)=>[person(r,i),duration(r.ms),money(r.bonus),money(r.paid),'<b>'+money(r.due)+'</b>',btn('finance',r.locked?'Закрыт':'Расчёт','ChevronRight','soft',r.id)]))+'<p>Выплаты отражают уже выданные суммы. Переводы денег не выполняются.</p></section>'
+ return '<div class="line"><div class="chips">'+btn('period','14 — 27','',period==='first'?'selected':'','first')+btn('period','28 — 13','',period==='second'?'selected':'','second')+'</div><b>'+range()+' включительно</b></div><section class="summary equal">'+stat('Wallet','Начислено',money(sum(rows,'pay')+sum(rows,'bonus')),'С премиями')+stat('CircleCheck','Выплачено',money(sum(rows,'paid')),'Включая авансы')+stat('Banknote','Остаток',money(sum(rows,'due')),'За выбранный период')+'</section><section class="card"><div class="line"><h2>Ведомость</h2><div>'+bare('print','Printer','Печать / PDF')+btn('excel','Excel','Download','soft')+btn('csv','CSV','','soft')+'</div></div>'+table(['Сотрудник','Часы','Премии','Выплачено','Остаток',''],rows.map((r,i)=>[person(r,i),duration(r.ms),money(r.bonus),money(r.paid)+'<small class="paystate">'+(r.due<0?'Переплата':r.due===0?(r.paid?'Выплачено':'Нет начислений'):r.paid?'Частично':'Не выплачено')+'</small>','<b>'+money(r.due)+'</b>',btn('finance',r.locked?'Закрыт':'Расчёт','ChevronRight','soft',r.id)]))+'<p>Выплаты отражают уже выданные суммы. Переводы денег не выполняются.</p></section>'
 }
 function page(){
  const {rows,plan,manager}=state
  if(tab==='home')return home()
  if(tab==='pay')return payment()
- if(tab==='settings')return '<section class="card settings"><h2>'+esc(state.name)+'</h2><p>'+(manager?'Руководитель':'Сотрудник')+' · Москва, UTC+3</p>'+btn('theme','Сменить тему','Moon','soft')+(demo?btn('switch',manager?'Кабинет сотрудника':'Кабинет руководителя','UserRound','soft')+btn('reset','Сбросить демоданные','RefreshCw','soft'):btn('logout','Выйти','LogOut','soft'))+'<p>'+(demo?'Учебные данные хранятся только в этом браузере.':'Для регистрации входа и ухода приложите телефон к NFC-метке и разрешите доступ к геопозиции.')+'</p></section>'
- if(tab==='history')return '<section class="card"><h2>Журнал операций</h2>'+table(['Сотрудник','Действие','Дата','Сумма','Комментарий'],state.history.map(h=>[esc(rows.find(r=>r.id===h.id)?.name),esc(labels[h.entry]||h.entry)+(h.key?' · '+esc(h.key.split('/')[0])+(h.key.endsWith('/first')?' (14–27)':' (28–13)'):''),short(h.time)+' '+hm(h.time),h.amount?money(h.amount):'—',esc(h.reason)]))+'</section>'
- if(tab==='team')return '<section class="card"><h2>Команда · '+rows.length+'</h2>'+table(['Сотрудник','Ставка','Часы','Начислено',''],rows.map((r,i)=>[person(r,i),money(r.rate)+'/ч',duration(r.ms),money(r.pay),btn('rate','Ставка','Pencil','soft',r.id)]))+'</section>'
+ if(tab==='settings')return '<section class="card settings"><h2>'+esc(state.name)+'</h2><p>'+(manager?'Руководитель':'Сотрудник')+' · Москва, UTC+3</p>'+btn('theme','Сменить тему','Moon','soft')+(demo?btn('switch',manager?'Кабинет сотрудника':'Кабинет руководителя','UserRound','soft')+btn('empty','Начать с пустой команды','Plus','soft')+btn('reset','Загрузить демопример','RefreshCw','soft'):btn('logout','Выйти','LogOut','soft'))+'<p>'+(demo?'Учебные данные хранятся только в этом браузере.':'Для регистрации входа и ухода приложите телефон к NFC-метке и разрешите доступ к геопозиции.')+'</p></section>'
+ if(tab==='history')return '<section class="card"><h2>Журнал операций</h2>'+table(['Сотрудник','Действие','Дата','Сумма','Комментарий',''],state.history.map(h=>[esc(rows.find(r=>r.id===h.id)?.name),esc(labels[h.entry]||h.entry)+(h.key?' · '+esc(h.key.split('/')[0])+(h.key.endsWith('/first')?' (14–27)':' (28–13)'):''),short(h.time)+' '+hm(h.time),h.amount?money(h.amount):'—',esc(h.reason),h.entry==='payment'?(h.reversed?'Отменена':manager?btn('reverse','Отменить','','soft',h.id+'|'+h.target):''):'']))+'</section>'
+ if(tab==='team')return '<section class="card"><div class="line"><h2>Команда · '+rows.length+'</h2>'+btn('create','Добавить сотрудника','Plus','primary')+'</div>'+table(['Сотрудник','Ставка','Часы','Начислено',''],rows.map((r,i)=>[person(r,i),money(r.rate)+'/ч',duration(r.ms),money(r.pay),btn('rate','Ставка','Pencil','soft',r.id)]))+'</section>'
  if(tab==='time')return '<section class="card"><div class="line"><h2>Закрытые смены</h2>'+btn('excel','Excel','Download','soft')+'</div>'+shiftTable(rows)+'</section>'
  return calendar()
 }
@@ -120,17 +121,19 @@ function editor(op,raw){
  const endDay=op==='plan'&&plan?.planned_start&&plan?.planned_end<=plan.planned_start?date(Date.parse(d)+day):d
  const input=(key,title,val,type='datetime-local')=>'<label>'+title+'<input required type="'+type+'" name="'+key+'" value="'+esc(val)+'" '+(type==='number'?'step="0.01" min="0.01"':'')+'></label>'
  let fields=r?'<b>'+esc(r.name)+'</b>':'<label>Сотрудник<select required name="id">'+state.rows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')+'</select></label>'
- if(op==='rate')fields+=input('rate','Ставка за час, ₽',r.rate,'number')+'<small>Только для новых смен</small>'
+ if(op==='create')fields=input('full_name','ФИО','','text')+input('username','Логин латиницей','','text')+input('rate','Ставка за час, ₽','','number')+'<small>'+(demo?'Используйте только вымышленные данные.':'Пароль задаётся отдельно администратором.')+'</small>'
+ else if(op==='reverse')fields+='<p>Вернуть в остаток '+money(state.history.find(h=>h.target===extra).amount)+'? Исходная запись останется в истории. Денежные средства не переводятся.</p>'
+ else if(op==='rate')fields+=input('rate','Ставка за час, ₽',r.rate,'number')+'<small>Только для новых смен</small>'
  else if(op==='lock')fields+='<p>Зафиксировать '+money(r.pay+r.bonus)+' за '+range()+'? Изменять смены и премии за этот период больше нельзя.</p>'
  else if(['payment','bonus'].includes(op))fields+=input('amount',op==='payment'?'Уже выдано, ₽':'Премия, ₽',op==='payment'?r.due:'','number')+'<small>'+range()+' · Без перевода денег</small>'
  else fields+=input('start','Начало, МСК',shift?stamp(shift.start).slice(0,16):d+'T'+(op==='plan'&&plan?.planned_start?.slice(0,5)||'09:00'))+input('end','Окончание, МСК',shift?stamp(shift.end).slice(0,16):endDay+'T'+(op==='plan'&&plan?.planned_end?.slice(0,5)||'18:00'))
- show(op==='plan'?'Запланировать смену':names[op],'<form id="operation">'+fields+'<label>Комментарий<input required maxlength="200" name="reason" placeholder="Укажите основание"></label><button class="primary">'+(op==='lock'?'Подтвердить закрытие':'Сохранить')+'</button></form>')
+ show(op==='plan'?'Запланировать смену':names[op],'<form id="operation">'+fields+(op==='create'?'':'<label>Комментарий<input required maxlength="200" name="reason" placeholder="Укажите основание"></label>')+'<button class="primary">'+(op==='lock'?'Подтвердить закрытие':'Сохранить')+'</button></form>')
  const requestId=crypto.randomUUID()
  $('operation').onsubmit=e=>{
   e.preventDefault()
   const b=Object.fromEntries(new FormData(e.target))
   if(id)b.id=id
-  if(extra)b.shift=extra
+  if(op==='reverse')b.target=extra;else if(extra)b.shift=extra
   for(const k of ['rate','amount'])if(b[k])b[k]=Number(b[k])
   call(op,{...b,requestId})
  }
@@ -164,8 +167,11 @@ document.onclick=e=>{
  if(a==='filter'){filter=id;return render()}
  if(a==='period'){period=id;return call()}
  if(a==='refresh')return call()
+ if(demo&&a==='switch'&&state.manager&&!state.rows.length)return toast('Сначала добавьте сотрудника')
+ if(a==='empty'&&!confirm('Начать заново? Локальные демозаписи этого браузера будут удалены.'))return
+ if(a==='add'&&!state.rows.length)return editor('create','')
  if(a==='reset'&&!confirm('Заменить изменения демонстрационными данными?'))return
- if(a==='logout'||a==='reset'||a==='switch'||navIcons[a]){
+ if(a==='empty'||a==='logout'||a==='reset'||a==='switch'||navIcons[a]){
   modal.close();tab=navIcons[a]?a:'home';filter='all';query=''
   if(tab==='home'||state.period!=='month'&&tab!=='pay')month=today().slice(0,7)
   const n=+today().slice(-2)

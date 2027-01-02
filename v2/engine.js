@@ -20,7 +20,9 @@ function runOffice(db,me,b,now=Date.now()){
   for(const x of ledger.filter(x=>x.id===r.id&&x.key===key)){
    if(x.entry==='bonus')bonus+=x.amount
    if(x.entry==='payment')paid+=x.amount
+   if(x.entry==='reverse')paid-=x.amount
   }
+  paid=Math.round(paid*100)/100;bonus=Math.round(bonus*100)/100
   const lock=frozen.find(x=>x.id===r.id&&x.key===key)
   const pay=lock?.pay??r.pay
   return {...r,pay,ms:lock?.ms??r.ms,locked:!!lock,bonus,paid,due:Math.round((pay+bonus-paid)*100)/100}
@@ -34,11 +36,25 @@ function runOffice(db,me,b,now=Date.now()){
   if(entry)check(me.hourly_rate>0,'Обратитесь к руководителю для настройки ставки')
   write('attendance_events',{id:uuid(),user_id:me.id,event_type:entry?'check_in':'check_out',occurred_at:time,source:'nfc',rate:me.hourly_rate})
   message=entry?'Приход записан':'Уход записан'
+ }else if(action==='create'){
+  check(manager,'Доступ только руководителю')
+  const username=String(b.username||'').trim().toLowerCase(),full_name=String(b.full_name||'').trim()
+  check(/^[a-z0-9._-]{3,48}$/.test(username)&&!profiles.some(x=>x.username===username),'Нужен уникальный логин латиницей от 3 символов')
+  check(full_name.length>1&&full_name.length<=100&&!profiles.some(x=>String(x.full_name).toLowerCase()===full_name.toLowerCase()),'Укажите уникальные ФИО, при необходимости добавьте номер')
+  check(Number.isFinite(b.rate)&&b.rate>0&&b.rate<=1e6,'Проверьте ставку')
+  const id=uuid()
+  write('profiles',{id,full_name,username,hourly_rate:b.rate,is_active:true,role:'employee'})
+  write('audit',{id:uuid(),time,manager_id:me.id,reason:'Создание сотрудника',after:JSON.stringify({entry:'create',id})})
+  message='Сотрудник добавлен'
  }else if(!['login','view'].includes(action)){
   check(manager&&p&&typeof b.reason==='string'&&b.reason.trim(),'Нужны права руководителя, сотрудник и причина')
   const r=totals().find(x=>x.id===p.id)
   let before=null,after
-  if(['payment','bonus','lock'].includes(action)){
+  if(action==='reverse'){
+   const src=ledger.find(x=>x.entry==='payment'&&x.id===p.id&&x.requestId===b.target)
+   check(src&&src.requestId&&!ledger.some(x=>x.entry==='reverse'&&x.target===src.requestId),'Выплата не найдена или уже отменена')
+   after={entry:'reverse',key:src.key,id:p.id,amount:src.amount,target:src.requestId,requestId:uuid()}
+  }else if(['payment','bonus','lock'].includes(action)){
    check(period!=='month','Выберите расчётный период')
    check(typeof b.requestId==='string'&&b.requestId.length>=16&&!ledger.some(x=>x.requestId===b.requestId),'Запрос уже обработан')
    const amount=b.amount
@@ -101,8 +117,8 @@ function runOffice(db,me,b,now=Date.now()){
  const allowed=new Set(people.map(x=>x.id))
  const history=audit.slice().reverse().flatMap(a=>{
   const x=JSON.parse(a.after||'null')
-  if(!x||!allowed.has(x.id)||!manager&&!['bonus','payment','lock'].includes(x.entry))return []
-  return [{id:x.id,time:a.time,reason:manager?a.reason:'',amount:x.amount,entry:x.entry,key:x.key}]
+  if(!x||!allowed.has(x.id)||!manager&&!['bonus','payment','lock','reverse'].includes(x.entry))return []
+  return [{id:x.id,target:x.requestId,reversed:x.entry==='payment'&&ledger.some(y=>y.entry==='reverse'&&y.target===x.requestId),time:a.time,reason:manager?a.reason:'',amount:x.amount,entry:x.entry,key:x.key}]
  })
  return {changes,result:{manager,week:Array.from({length:7},(_,i)=>timeline.reduce((s,d)=>s+d[i],0)),name:me.full_name,rows:totals(),month,period,history,
  plan:plan.filter(x=>allowed.has(x.employee_id)&&(x.work_date.startsWith(month)||x.work_date===today||Date.parse(x.work_date+'T00:00+03:00')>=bounds[0]&&Date.parse(x.work_date+'T00:00+03:00')<bounds[1]))}}
