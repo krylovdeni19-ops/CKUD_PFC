@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"start":"node server.js","test":"node test.js && node office.test.js"},"dependencies":{"google-auth-library":"^9.15.1"}}

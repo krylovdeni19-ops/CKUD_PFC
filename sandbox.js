@@ -19,10 +19,12 @@ function example(){
  return {profiles,attendance_events,pfc_schedule_entries,audit:[]}
 }
 window.sandbox=async b=>{
- let db=JSON.parse(localStorage.getItem('pfc.sample.v2')||'null')||example()
+ let db=JSON.parse(localStorage.getItem('pfc.clean.v1')||'null')||{profiles:[{id:'0',role:'manager',is_active:true,full_name:'Руководитель'}],audit:[],attendance_events:[],pfc_schedule_entries:[]}
+ if(b.action==='empty'){db={profiles:[db.profiles[0]],audit:[],attendance_events:[],pfc_schedule_entries:[]};localStorage.role='boss';b.action='view'}
  if(b.action==='reset'){db=example();b.action='view'}
  if(b.action==='switch'){localStorage.role=localStorage.role==='staff'?'boss':'staff';b.action='view'}
+ if(!db.profiles[1])localStorage.role='boss'
  const out=runOffice(db,db.profiles[localStorage.role==='staff'?1:0],b)
- localStorage.setItem('pfc.sample.v2',JSON.stringify(db))
+ localStorage.setItem('pfc.clean.v1',JSON.stringify(db))
  return {...out.result,demo:true}
 }

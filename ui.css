@@ -71,3 +71,4 @@ dialog>.primary,dialog>.soft{display:inline-flex;margin:8px 8px 0 0}.option{widt
 .calday{display:flex;justify-content:space-between;background:var(--bg);border:1px solid transparent}
 .calday.current{border-color:var(--green)}.calday.chosen{background:#166448;color:#fff}.calday.chosen small{color:#cff4cf}
 @media(max-width:760px){.calendar{gap:3px}.calday{padding:5px 0;flex-direction:column;gap:1px;border-radius:8px}.calday small{font-size:10px}}
+.paystate{display:block;font-size:12px;margin-top:3px}
