@@ -3,6 +3,6 @@
 <main><aside id="msg" role="status"></aside>
 <form id="login" hidden><label>СКУД ПФЦ</label><h1>Вход в кабинет</h1><input placeholder="Логин" name="username" autocomplete="username" required><input type="password" placeholder="Пароль" name="password" autocomplete="current-password" required><button>Войти</button></form>
 <section id="panel" hidden><div class="line"><h1 id="title"></h1><input type="month" id="month" aria-label="Месяц"></div>
-<div id="stats"></div><nav id="tabs"></nav><div class="line"><input type="search" id="search" placeholder="Найти сотрудника"><button id="csv">Скачать CSV</button></div><div id="list"></div><footer id="stamp"></footer></section>
+<label>Период начисления по месяцу начала<select id="period"><option value="month">Календарный месяц</option><option value="first">С 14-го по 27-е включительно</option><option value="second">С 28-го по 13-е следующего месяца</option></select></label><p id="range"></p><div id="stats"></div><nav id="tabs"></nav><div class="line"><input type="search" id="search" placeholder="Найти сотрудника"><button id="csv">Ведомость CSV</button></div><div id="list"></div><footer id="stamp"></footer></section>
 <dialog id="edit"><form id="change"><h2 id="caption"></h2><div id="fields"></div><label>Причина или примечание<input name="reason" required maxlength="200"></label><button>Сохранить</button><button type="button" id="cancel">Отмена</button></form></dialog>
 </main><script src="/ui.js"></script></html>

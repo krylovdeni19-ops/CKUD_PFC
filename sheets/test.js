@@ -11,3 +11,7 @@ assert.equal(calc([a]).pay,0)
 assert.equal(calc([a]).open,a.occurred_at)
 assert.equal(calc([b]).warnings.length,1)
 assert.equal(calc([a,b,mark('02-01T12:00'),mark('02-01T13:00',true)]).pay,2200)
+const payment=(period,month='2026-01')=>report(p,[mark('01-27T22:00'),mark('01-28T04:30',true),mark('02-13T23:00'),mark('02-14T01:00',true)],month,Date.UTC(2026,3),period)[0].pay
+assert.equal(payment('first'),800)
+assert.equal(payment('second'),2200)
+assert.equal(payment('first','2026-02'),400)

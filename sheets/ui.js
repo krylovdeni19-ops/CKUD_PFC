@@ -8,9 +8,9 @@ let data,tab='Обзор',busy=false,edit,action=new URLSearchParams(location.se
 function notice(s,error=false){$('msg').className=error?'error':'';$('msg').textContent=s}
 async function call(op='view',params={}){
  if(busy)return
- busy=true
+ busy=true;$('period').disabled=$('month').disabled=$('csv').disabled=true
  try{
- const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...params,action:op,month:$('month').value})})
+ const response=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...params,action:op,month:$('month').value,period:$('period').value})})
  const result=await response.json()
  if(result.error)throw Error(result.error)
  if(op==='logout'){location.replace('/');return}
@@ -29,15 +29,21 @@ async function call(op='view',params={}){
  busy=false;return await call(mark,pos)
  }
  }catch(e){if($('edit').open)$('edit').close();notice(e.message,true)}
- finally{busy=false}
+ finally{busy=false;$('period').disabled=$('month').disabled=false;$('csv').disabled=!data||data.month!==$('month').value||data.period!==$('period').value}
 }
 function rows(){return data.rows.filter(r=>r.name.toLowerCase().includes($('search').value.toLowerCase())&&(tab!=='На смене'||r.open))}
+function bounds(){
+ const [y,m]=data.month.split('-').map(Number)
+ const d=(offset,day)=>new Date(Date.UTC(y,m-1+offset,day)).toLocaleDateString('ru-RU',{timeZone:'UTC'})
+ return data.period==='first'?[d(0,14),d(0,27)]:data.period==='second'?[d(0,28),d(1,13)]:[d(0,1),d(1,0)]
+}
 function render(){
+ $('range').textContent='Начисления за '+bounds().join(' — ')+' · включительно'+(tab==='График'?' · График за календарный месяц':'')
  const {manager,rows:all,plan}=data
  const sum=k=>all.reduce((a,r)=>a+r[k],0)
  $('title').textContent=manager?'Рабочее время':'Мои смены'
  $('search').hidden=!manager
- $('stats').innerHTML=[[manager?'На смене сейчас':'Статус',manager?all.filter(r=>r.open).length:all[0]?.open?'На смене':'Вне смены'],['Отработано',hours(sum('ms'))],[manager?'ФОТ за месяц':'Начислено',money(sum('pay'))]].map(([k,v])=>'<article><small>'+k+'</small><strong>'+v+'</strong></article>').join('')
+ $('stats').innerHTML=[[manager?'На смене сейчас':'Статус',manager?all.filter(r=>r.open).length:all[0]?.open?'На смене':'Вне смены'],['Отработано',hours(sum('ms'))],[manager?'ФОТ за период':'Начислено',money(sum('pay'))]].map(([k,v])=>'<article><small>'+k+'</small><strong>'+v+'</strong></article>').join('')
  $('tabs').innerHTML=(manager?['Обзор','На смене','Табель','График','Команда']:['Обзор','Табель','График']).map(t=>'<button class="'+(tab===t?'active':'')+'">'+t+'</button>').join('')
  $('list').innerHTML=rows().map(r=>{
  const button=(k,v)=>'<button data-op="'+k+'" data-id="'+esc(r.id)+'">'+v+'</button>'
@@ -53,7 +59,7 @@ function render(){
 $('login').onsubmit=e=>{e.preventDefault();call('login',Object.fromEntries(new FormData(e.target)))}
 $('exit').onclick=()=>call('logout')
 $('tabs').onclick=e=>{if(e.target.tagName==='BUTTON'){tab=e.target.textContent;render()}}
-$('month').onchange=()=>call()
+$('period').onchange=$('month').onchange=()=>call()
 $('search').oninput=render
 $('list').onclick=e=>{
  const {op,id}=e.target.dataset
@@ -67,9 +73,9 @@ $('list').onclick=e=>{
 $('cancel').onclick=()=>$('edit').close()
 $('change').onsubmit=e=>{e.preventDefault();const p=Object.fromEntries(new FormData(e.target));call(edit.op,{...p,id:edit.id,rate:Number(p.rate)})}
 $('csv').onclick=()=>{
- const table=[['Месяц','ФИО','Часы','Начислено, руб.'],...rows().map(r=>[$('month').value,r.name,(r.ms/3600000).toFixed(4).replace('.',','),String(r.pay).replace('.',',')])]
+ const table=[['С','По включительно','ID','ФИО','Часы','Начислено, руб.'],...data.rows.map(r=>[...bounds(),String(r.id),r.name,(r.ms/3600000).toFixed(4).replace('.',','),String(r.pay).replace('.',',')])]
  const csv=table.map(row=>row.map(v=>'"'+v.replace(/^([\s=+@-])/,"'$1").replaceAll('"','""')+'"').join(';')).join('\r\n')
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));a.download='ФОТ-'+$('month').value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv'}));a.download='Ведомость-'+bounds().join('_')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 call()
 setInterval(()=>{if(data&&!document.hidden&&!$('edit').open)call()},30000)

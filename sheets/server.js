@@ -15,7 +15,8 @@ function password(login,value){
  return !!r&&crypto.timingSafeEqual(crypto.scryptSync(value,r.salt,64),Buffer.from(r.hash,'hex'))
 }
 async function request(req,res,b){
- const {action,month}=b
+ const {action,month,period='month'}=b
+ check(['first','second','month'].includes(period),'Неверный период')
  check(/^20\d\d-(0[1-9]|1[012])$/.test(month),'Неверный месяц')
  const key=req.headers.cookie?.match(/(?:^|; *)pfc=([\da-f-]+)/)?.[1]
  let session=sessions.get(key)
@@ -87,7 +88,7 @@ async function request(req,res,b){
  if(!demo){readAt=0;await store.save(changes)}
  for(const [k,i,[obj]] of changes)db[k][i]=obj
  }
- return {manager,name:me.full_name,message,demo,rows:report(profiles.filter(p=>people.some(x=>x.id===p.id)),events,month),plan:plan.filter(x=>people.some(p=>p.id===x.employee_id)&&x.work_date.startsWith(month))}
+ return {manager,name:me.full_name,message,demo,rows:report(profiles.filter(p=>people.some(x=>x.id===p.id)),events,month,Date.now(),period),month,period,plan:plan.filter(x=>people.some(p=>p.id===x.employee_id)&&x.work_date.startsWith(month))}
 }
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')

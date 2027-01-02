@@ -1,6 +1,7 @@
-function report(people,events,month,now=Date.now()){
+function report(people,events,month,now=Date.now(),period='month'){
   const [y,m]=month.split('-').map(Number)
-  const from=Date.UTC(y,m-1,1,-3),to=Date.UTC(y,m,1,-3)
+  const from=Date.UTC(y,m-1,period==='first'?14:period==='second'?28:1,-3)
+  const to=period==='first'?Date.UTC(y,m-1,28,-3):Date.UTC(y,m,period==='second'?14:1,-3)
   return people.map(p=>{
     const shifts=[],warnings=[]
     let open=null,ms=0,pay=0
